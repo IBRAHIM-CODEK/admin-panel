@@ -108,8 +108,11 @@ export function NotificationFormDialog({
 
     async function loadRecipients() {
       try {
-        const loadedUsers = await fetchUserOptions();
-        const loadedDrivers = await fetchDriverOptions();
+        // Start the requests together instead of one after another.
+        const [loadedUsers, loadedDrivers] = await Promise.all([
+          fetchUserOptions(),
+          fetchDriverOptions(),
+        ]);
         if (cancelled) {
           return;
         }

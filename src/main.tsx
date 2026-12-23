@@ -10,7 +10,10 @@ import { store } from "./Redux/store";
 import { clearSession, setSession } from "./Redux/slices/authSlice";
 import { supabase } from "./utils/supabase";
 
-const router = createRouter({ routeTree });
+// defaultPreload "intent": when the mouse rests on a link (or it gets
+// keyboard focus), the router loads that page in the background, so it
+// opens straight away when clicked.
+const router = createRouter({ routeTree, defaultPreload: "intent" });
 
 declare module "@tanstack/react-router" {
   interface Register {

@@ -62,9 +62,12 @@ function AccessControlPage() {
 
     async function loadPage() {
       try {
-        const loadedRoles = await fetchRolesWithCounts();
-        const loadedPermissions = await fetchPermissions();
-        const loadedLinks = await fetchRolePermissions();
+        // Start the requests together instead of one after another.
+        const [loadedRoles, loadedPermissions, loadedLinks] = await Promise.all([
+          fetchRolesWithCounts(),
+          fetchPermissions(),
+          fetchRolePermissions(),
+        ]);
         if (cancelled) {
           return;
         }

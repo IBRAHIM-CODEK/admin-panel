@@ -62,11 +62,16 @@ function CarDetailsPage() {
 
     async function loadPage() {
       try {
-        const loadedCar = await fetchCarById(carId);
-        const loadedDriver = await fetchDriverForCar(carId);
-        const loadedLocation = await fetchLatestLocationForCar(carId);
-        const loadedComplaints = await fetchComplaintsForCar(carId);
-        const loadedQueries = await fetchQueriesForCar(carId);
+        // Start every request at the same time and wait for all of them,
+        // instead of waiting for each one before starting the next.
+        const [loadedCar, loadedDriver, loadedLocation, loadedComplaints, loadedQueries] =
+          await Promise.all([
+            fetchCarById(carId),
+            fetchDriverForCar(carId),
+            fetchLatestLocationForCar(carId),
+            fetchComplaintsForCar(carId),
+            fetchQueriesForCar(carId),
+          ]);
         if (cancelled) {
           return;
         }
