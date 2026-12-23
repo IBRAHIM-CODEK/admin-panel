@@ -36,6 +36,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import type { PermissionKey } from "@/config/permissions";
 import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/Redux/hooks";
 import { clearSession } from "@/Redux/slices/authSlice";
 import { formatLabel } from "@/lib/format";
@@ -46,6 +47,9 @@ interface NavItem {
   tooltip: string;
   to: LinkProps["to"];
   icon: LucideIcon;
+  // Only show the link to admins with this permission
+  // (keys are listed in src/config/permissions.ts).
+  permission?: PermissionKey;
   // True for links only the super admin should see.
   superAdminOnly?: boolean;
 }
@@ -64,61 +68,91 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: "Users",
     items: [
-      { title: "All users", tooltip: "View and manage accounts", to: "/Users", icon: Users },
+      {
+        title: "All users",
+        tooltip: "View and manage accounts",
+        to: "/Users",
+        icon: Users,
+        permission: "users.read",
+      },
       {
         title: "Verification",
         tooltip: "Review identity checks",
         to: "/Verification",
         icon: ShieldCheck,
+        permission: "verification.read",
       },
     ],
   },
   {
     label: "Cars",
     items: [
-      { title: "All cars", tooltip: "View and manage vehicles", to: "/Cars", icon: Car },
+      {
+        title: "All cars",
+        tooltip: "View and manage vehicles",
+        to: "/Cars",
+        icon: Car,
+        permission: "cars.read",
+      },
       {
         title: "Locations",
         tooltip: "See where cars are",
         to: "/Cars/Locations",
         icon: MapPinned,
+        permission: "locations.read",
       },
       {
         title: "Complaints",
         tooltip: "Review car complaints",
         to: "/Cars/Complaints",
         icon: MessageSquareWarning,
+        permission: "complaints.read",
       },
       {
         title: "Queries",
         tooltip: "Answer open questions",
         to: "/Cars/Queries",
         icon: CircleQuestionMark,
+        permission: "queries.read",
       },
     ],
   },
   {
     label: "Drivers",
     items: [
-      { title: "All drivers", tooltip: "View and manage drivers", to: "/Drivers", icon: IdCard },
+      {
+        title: "All drivers",
+        tooltip: "View and manage drivers",
+        to: "/Drivers",
+        icon: IdCard,
+        permission: "drivers.read",
+      },
       {
         title: "Locations",
         tooltip: "See where drivers are",
         to: "/Drivers/Locations",
         icon: Navigation,
+        permission: "locations.read",
       },
       {
         title: "Complaints",
         tooltip: "Review driver complaints",
         to: "/Drivers/Complaints",
         icon: MessageCircleWarning,
+        permission: "complaints.read",
       },
     ],
   },
   {
     label: "Admins",
     items: [
-      { title: "All admins", tooltip: "Manage admin accounts", to: "/Admins", icon: UserCog },
+      {
+        title: "All admins",
+        tooltip: "Manage admin accounts",
+        to: "/Admins",
+        icon: UserCog,
+        permission: "admins.read",
+      },
       {
         title: "Access control",
         tooltip: "Roles and permissions",
@@ -126,12 +160,19 @@ const NAV_SECTIONS: NavSection[] = [
         icon: KeyRound,
         superAdminOnly: true,
       },
-      { title: "Logs", tooltip: "Review system activity", to: "/Logs", icon: ScrollText },
+      {
+        title: "Logs",
+        tooltip: "Review system activity",
+        to: "/Logs",
+        icon: ScrollText,
+        permission: "logs.read",
+      },
       {
         title: "Notifications",
         tooltip: "Send alerts and updates",
         to: "/Notifications",
         icon: Bell,
+        permission: "notifications.read",
       },
     ],
   },
@@ -162,6 +203,7 @@ export function AppSidebar() {
   const admin = useAppSelector((state) => state.auth.admin);
   const roleName = useAppSelector((state) => state.auth.roleName);
   const isSuperAdmin = useIsSuperAdmin();
+  const permissions = useAppSelector((state) => state.auth.permissions);
   const { isMobile, setOpenMobile } = useSidebar();
 
   const activeLink = findActiveLink(pathname);
@@ -172,6 +214,17 @@ export function AppSidebar() {
     if (isMobile) {
       setOpenMobile(false);
     }
+  }
+
+  // Should this admin see this link?
+  function canSeeLink(item: NavItem): boolean {
+    if (item.superAdminOnly === true && !isSuperAdmin) {
+      return false;
+    }
+    if (item.permission !== undefined && !permissions.includes(item.permission)) {
+      return false;
+    }
+    return true;
   }
 
   async function handleLogout() {
@@ -191,34 +244,37 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
-        {NAV_SECTIONS.map((section) => (
-          <SidebarGroup key={section.label}>
-            {section.label !== "" && <SidebarGroupLabel>{section.label}</SidebarGroupLabel>}
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {section.items.map((item) => {
-                  // Hide super-admin-only links from everyone else.
-                  if (item.superAdminOnly && !isSuperAdmin) {
-                    return null;
-                  }
-                  const Icon = item.icon;
-                  return (
-                    <SidebarMenuItem key={String(item.to)}>
-                      <SidebarMenuButton
-                        tooltip={item.tooltip}
-                        isActive={activeLink === String(item.to)}
-                        render={<Link to={item.to} onClick={handleLinkClick} />}
-                      >
-                        <Icon data-icon="inline-start" />
-                        {item.title}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        {NAV_SECTIONS.map((section) => {
+          const visibleItems = section.items.filter(canSeeLink);
+          // Skip a section when none of its links are visible.
+          if (visibleItems.length === 0) {
+            return null;
+          }
+          return (
+            <SidebarGroup key={section.label}>
+              {section.label !== "" && <SidebarGroupLabel>{section.label}</SidebarGroupLabel>}
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <SidebarMenuItem key={String(item.to)}>
+                        <SidebarMenuButton
+                          tooltip={item.tooltip}
+                          isActive={activeLink === String(item.to)}
+                          render={<Link to={item.to} onClick={handleLinkClick} />}
+                        >
+                          <Icon data-icon="inline-start" />
+                          {item.title}
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          );
+        })}
       </SidebarContent>
 
       <SidebarFooter>

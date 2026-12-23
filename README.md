@@ -29,12 +29,13 @@ Formik + Yup, shadcn/ui, Tailwind CSS, Supabase.
 
 ## Scripts
 
-| Command              | What it does                                   |
-| -------------------- | ---------------------------------------------- |
-| `pnpm dev`           | Start the dev server                           |
-| `pnpm build`         | Type-check (`tsc -b`) and build for production |
-| `pnpm lint`          | Lint with Oxlint (type-aware)                  |
-| `pnpm exec vp check` | Format check + lint + type check               |
+| Command                 | What it does                                       |
+| ----------------------- | -------------------------------------------------- |
+| `pnpm dev`              | Start the dev server                               |
+| `pnpm build`            | Type-check (`tsc -b`) and build for production     |
+| `pnpm lint`             | Lint with Oxlint (type-aware)                      |
+| `pnpm exec vp check`    | Format check + lint + type check                   |
+| `pnpm permissions:sync` | Write a migration from `src/config/permissions.ts` |
 
 ## Folder structure
 
@@ -55,8 +56,11 @@ src/
     shared/            PageHeader, SearchInput, TablePagination, StatusBadge...
     form/              Formik fields: TextField, SelectField, TextareaField
     layout/            AppSidebar (add new pages to NAV_SECTIONS here)
+  config/permissions.ts  THE list of permissions (see "Adding a permission")
   types/database.ts    One TypeScript interface per database table
   lib/                 Small helpers (formatDate, getErrorMessage...)
+scripts/
+  sync-permissions.ts  Run by `pnpm permissions:sync`
 supabase/
   migrations/          SQL for every table, policy and trigger
   seed.sql             Sample data for local development
@@ -99,6 +103,36 @@ and wait on the "Access pending" screen until they are approved.
 ```tsx
 const isSuperAdmin = useIsSuperAdmin();
 ```
+
+### Adding a permission
+
+Every permission is listed once, in `src/config/permissions.ts`.
+
+1. Add an entry there:
+
+   ```ts
+   {
+     key: "reports.read",           // "area.action", lowercase
+     group: "Reports",              // heading on the Access control page
+     description: "View reports",   // text next to its checkbox
+     defaultRoles: ["admin"],       // built-in roles that get it straight away
+   },
+   ```
+
+2. Run `pnpm permissions:sync`. It writes a new migration in
+   `supabase/migrations` that adds the permission to the database and
+   gives it to the super admin and the default roles. Commit that file.
+3. Use it:
+   - a page or button: `useHasPermission("reports.read")`
+   - a sidebar link: `permission: "reports.read"` in `NAV_SECTIONS`
+   - the database: `private.has_permission('reports.read')` in an RLS policy
+4. Apply the migration (see `supabase/README.md`).
+
+The key is type-checked: `useHasPermission("report.raed")` fails the
+build. To rename a group or description, or remove a permission, edit
+the list and run step 2 again. After a permission exists, the super
+admin decides which roles have it on the Access control page; running
+the sync again never undoes that.
 
 ## Git flow
 
