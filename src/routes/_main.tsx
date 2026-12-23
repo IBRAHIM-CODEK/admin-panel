@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -13,8 +14,18 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
+import { supabase } from "@/utils/supabase";
 import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+import {
+  ArrowLeft,
   Bell,
   Car,
   CircleQuestionMark,
@@ -31,19 +42,30 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_main")({
   component: RouteComponent,
+  beforeLoad: async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) throw redirect({ to: "/Login" });
+  },
 });
+
+console.log("Landed on: ", window.location.href);
 
 function RouteComponent() {
   const pathname = useLocation({ select: (location) => location.pathname });
+  const navigate = useNavigate();
+  const router = useRouter();
 
   return (
     <SidebarProvider>
       <Sidebar variant="floating" collapsible="icon" className="group-data-[side=left]:border-r-0">
         <SidebarHeader>Flux</SidebarHeader>
-        <SidebarContent>
+        <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -190,7 +212,17 @@ function RouteComponent() {
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Log out of your account">
+              <SidebarMenuButton
+                tooltip="Log out of your account"
+                onClick={async () => {
+                  const { error } = await supabase.auth.signOut({ scope: "local" });
+                  if (error) {
+                    toast.error("Couldn't Signout!");
+                    return;
+                  }
+                  await navigate({ to: "/", replace: true });
+                }}
+              >
                 <LogOut />
                 <span>Logout</span>
               </SidebarMenuButton>
@@ -201,6 +233,12 @@ function RouteComponent() {
 
       <SidebarInset>
         <SidebarTrigger />
+        {pathname !== "/Home" && (
+          <Button className="mt-2 w-fit" variant="ghost" onClick={() => router.history.back()}>
+            <ArrowLeft data-icon="inline-start" />
+            Back
+          </Button>
+        )}
         <Outlet />
       </SidebarInset>
     </SidebarProvider>

@@ -9,11 +9,7 @@ export const Route = createFileRoute("/")({
       data: { session },
     } = await supabase.auth.getSession();
 
-    if (!session) {
-      throw redirect({ to: "/Login" });
-    }
-
-    throw redirect({ to: "/Home" });
+    throw redirect({ to: session ? "/Home" : "/Login", replace: true });
   },
 });
 
