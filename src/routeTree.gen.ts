@@ -9,50 +9,133 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as HelloWorldRouteImport } from './routes/HelloWorld'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as MainRouteImport } from './routes/_main'
+import { Route as MainHomeRouteImport } from './routes/_main/Home'
+import { Route as MainUsersIndexRouteImport } from './routes/_main/Users/index'
+import { Route as MainUsersUserIdRouteImport } from './routes/_main/Users/$userId'
 
-const HelloWorldRoute = HelloWorldRouteImport.update({
-  id: '/HelloWorld',
-  path: '/HelloWorld',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MainRoute = MainRouteImport.update({
+  id: '/_main',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MainHomeRoute = MainHomeRouteImport.update({
+  id: '/Home',
+  path: '/Home',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainUsersIndexRoute = MainUsersIndexRouteImport.update({
+  id: '/Users/',
+  path: '/Users/',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainUsersUserIdRoute = MainUsersUserIdRouteImport.update({
+  id: '/Users/$userId',
+  path: '/Users/$userId',
+  getParentRoute: () => MainRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/HelloWorld': typeof HelloWorldRoute
+  '/': typeof IndexRoute
+  '/Home': typeof MainHomeRoute
+  '/Users/$userId': typeof MainUsersUserIdRoute
+  '/Users/': typeof MainUsersIndexRoute
 }
 export interface FileRoutesByTo {
-  '/HelloWorld': typeof HelloWorldRoute
+  '/': typeof IndexRoute
+  '/Home': typeof MainHomeRoute
+  '/Users/$userId': typeof MainUsersUserIdRoute
+  '/Users': typeof MainUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/HelloWorld': typeof HelloWorldRoute
+  '/': typeof IndexRoute
+  '/_main': typeof MainRouteWithChildren
+  '/_main/Home': typeof MainHomeRoute
+  '/_main/Users/$userId': typeof MainUsersUserIdRoute
+  '/_main/Users/': typeof MainUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/HelloWorld'
+  fullPaths: '/' | '/Home' | '/Users/$userId' | '/Users/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/HelloWorld'
-  id: '__root__' | '/HelloWorld'
+  to: '/' | '/Home' | '/Users/$userId' | '/Users'
+  id:
+    | '__root__'
+    | '/'
+    | '/_main'
+    | '/_main/Home'
+    | '/_main/Users/$userId'
+    | '/_main/Users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  HelloWorldRoute: typeof HelloWorldRoute
+  IndexRoute: typeof IndexRoute
+  MainRoute: typeof MainRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/HelloWorld': {
-      id: '/HelloWorld'
-      path: '/HelloWorld'
-      fullPath: '/HelloWorld'
-      preLoaderRoute: typeof HelloWorldRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_main': {
+      id: '/_main'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof MainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_main/Home': {
+      id: '/_main/Home'
+      path: '/Home'
+      fullPath: '/Home'
+      preLoaderRoute: typeof MainHomeRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/Users/': {
+      id: '/_main/Users/'
+      path: '/Users'
+      fullPath: '/Users/'
+      preLoaderRoute: typeof MainUsersIndexRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/Users/$userId': {
+      id: '/_main/Users/$userId'
+      path: '/Users/$userId'
+      fullPath: '/Users/$userId'
+      preLoaderRoute: typeof MainUsersUserIdRouteImport
+      parentRoute: typeof MainRoute
     }
   }
 }
 
+interface MainRouteChildren {
+  MainHomeRoute: typeof MainHomeRoute
+  MainUsersUserIdRoute: typeof MainUsersUserIdRoute
+  MainUsersIndexRoute: typeof MainUsersIndexRoute
+}
+
+const MainRouteChildren: MainRouteChildren = {
+  MainHomeRoute: MainHomeRoute,
+  MainUsersUserIdRoute: MainUsersUserIdRoute,
+  MainUsersIndexRoute: MainUsersIndexRoute,
+}
+
+const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  HelloWorldRoute: HelloWorldRoute,
+  IndexRoute: IndexRoute,
+  MainRoute: MainRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
