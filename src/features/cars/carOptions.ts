@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options for cars. Values must match the database checks.
 // ---------------------------------------------------------------------
+import type { CarChoice } from "@/services/carsService";
 import type { SelectOption } from "@/types/options";
 
 // For the create/edit form.
@@ -52,4 +53,14 @@ export function getCategoryLabel(category: string): string {
     }
   }
   return category;
+}
+
+// "FLX-101 · Toyota Camry", for "pick a car" dropdowns. The first
+// option (value "") is the placeholder, e.g. "Choose a car".
+export function buildCarChoiceOptions(cars: CarChoice[], placeholder: string): SelectOption[] {
+  const options: SelectOption[] = [{ value: "", label: placeholder }];
+  for (const car of cars) {
+    options.push({ value: car.id, label: `${car.plate_number} · ${car.make} ${car.model}` });
+  }
+  return options;
 }

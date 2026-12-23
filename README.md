@@ -113,6 +113,16 @@ into local state, because no other page needs it.
   (see `src/lib/changeReason.ts`). The database saves it in the log next
   to the change, shows it on the Logs page, and refuses an admin's update or
   delete without one. Adding something new needs no reason.
+- **Dates: always use dayjs.** Show them with the helpers in
+  `src/lib/format.ts` (`formatDate`, `formatDateTime`, `formatTime`), and
+  do date maths with dayjs too (`dayjs().add(1, "day")`,
+  `dayjs(a).diff(b, "hour")`, `dayjs(a).isAfter(b)`), never `new Date()`.
+- **Admins can do everything a customer can.** If a customer can do
+  something in the app (send a verification document, raise a complaint,
+  ask a question, book a car), an admin can do it for them from the panel:
+  from the list page, or from the customer's own page with them already
+  picked. Pick a customer with `<UserPickerField name="user_id" />`
+  (search by name, email, phone or a pasted id).
 
 ## Permissions
 

@@ -15,7 +15,7 @@ import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
-import type { Booking, BookingStatus, VerificationStatus } from "@/types/database";
+import type { Booking, BookingStatus } from "@/types/database";
 
 // The filters the Bookings page can apply.
 export interface BookingFilters {
@@ -316,15 +316,6 @@ export async function markBookingNoShow(bookingId: string, reason: string): Prom
 
 // ----- Pickers for the booking form -----
 
-// A customer to pick in the booking form.
-export interface CustomerOption {
-  id: string;
-  full_name: string;
-  email: string;
-  // The booking form warns when the customer's licence isn't checked yet.
-  verification_status: VerificationStatus;
-}
-
 // A car to pick in the booking form, with its price.
 export interface CarOption {
   id: string;
@@ -332,23 +323,6 @@ export interface CarOption {
   make: string;
   model: string;
   daily_rate: number;
-}
-
-// How many customers the dropdown lists.
-const CUSTOMER_LIST_LIMIT = 500;
-
-// Active customers, A to Z.
-export async function fetchCustomerOptions(): Promise<CustomerOption[]> {
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, full_name, email, verification_status")
-    .eq("status", "active")
-    .order("full_name", { ascending: true })
-    .limit(CUSTOMER_LIST_LIMIT);
-  if (error) {
-    throw new Error(error.message);
-  }
-  return data as CustomerOption[];
 }
 
 // Every car that can be booked (not inactive), by plate.

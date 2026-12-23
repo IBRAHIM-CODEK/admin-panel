@@ -10,12 +10,6 @@ import { PAGE_SIZE } from "@/types/lists";
 import type { AppNotification, AppVersionInUse, NotificationAudience } from "@/types/database";
 import type { PagedResult } from "@/types/lists";
 
-// The most matches the "find a user" search shows.
-const RECIPIENT_SEARCH_LIMIT = 8;
-
-// A user id looks like 3b1f7bce-3b30-4780-810a-0efc5e8cedb1.
-const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // The list also shows who a "One user" notification goes to.
 const NOTIFICATION_SELECT = "*, user:users(full_name, email)";
 
@@ -46,14 +40,6 @@ export interface NotificationInput {
   app_versions: string[];
   // "ios", "android", or "" for both.
   app_platform: string;
-}
-
-// A person to pick for a "One user" notification.
-export interface RecipientOption {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
 }
 
 // Load one page of notifications, newest first.
@@ -188,42 +174,6 @@ export async function deleteNotification(notificationId: string, reason: string)
   if (data.length === 0) {
     throw new Error("Only drafts can be deleted.");
   }
-}
-
-// Find users for a "One user" notification.
-// A pasted user id finds exactly that user; anything else is looked
-// for in the name, email and phone number.
-export async function searchRecipients(text: string): Promise<RecipientOption[]> {
-  const search = cleanSearchText(text);
-  if (search === "") {
-    return [];
-  }
-
-  let query = supabase.from("users").select("id, full_name, email, phone");
-  if (USER_ID_PATTERN.test(search)) {
-    query = query.eq("id", search);
-  } else {
-    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
-  }
-
-  const { data, error } = await query.order("full_name").limit(RECIPIENT_SEARCH_LIMIT);
-  if (error) {
-    throw new Error(error.message);
-  }
-  return data as RecipientOption[];
-}
-
-// One user by id (to show who an existing draft goes to).
-export async function fetchRecipient(userId: string): Promise<RecipientOption | null> {
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, full_name, email, phone")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) {
-    throw new Error(error.message);
-  }
-  return data as RecipientOption | null;
 }
 
 // Which app versions customers run, and on how many devices.

@@ -10,9 +10,14 @@ export const VERIFICATION_STATUS_FILTER_OPTIONS: SelectOption[] = [
   { value: "rejected", label: "Rejected" },
 ];
 
+// The documents a customer can send (for the "Add request" form).
+export const DOCUMENT_TYPE_OPTIONS: SelectOption[] = [
+  { value: "driving_license", label: "Driving licence" },
+  { value: "passport", label: "Passport" },
+  { value: "national_id", label: "National ID" },
+];
+
 export const DOCUMENT_TYPE_FILTER_OPTIONS: SelectOption[] = [
   { value: "all", label: "All documents" },
-  { value: "national_id", label: "National ID" },
-  { value: "passport", label: "Passport" },
-  { value: "driving_license", label: "Driving licence" },
+  ...DOCUMENT_TYPE_OPTIONS,
 ];

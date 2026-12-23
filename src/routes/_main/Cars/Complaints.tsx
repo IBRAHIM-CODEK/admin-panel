@@ -2,7 +2,7 @@
 // Car complaints page: problems customers reported with a car.
 // Click a row to open the complaint.
 // ---------------------------------------------------------------------
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Table,
@@ -14,14 +14,17 @@ import {
 } from "@/components/ui/table";
 import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
+import { PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { RaiseComplaintDialog } from "@/features/complaints/RaiseComplaintDialog";
 import { SearchInput } from "@/components/shared/SearchInput";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableCard } from "@/components/shared/TableCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { formatDate } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadComplaints,
   setComplaintsPage,
@@ -65,11 +68,17 @@ function CarComplaintsPage() {
   const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
     (state) => state.complaints,
   );
+  const canEdit = useHasPermission("complaints.write");
+  const [raiseOpen, setRaiseOpen] = useState(false);
 
   // Load the table again whenever a filter or the page changes.
   useEffect(() => {
     void dispatch(loadComplaints(filters));
   }, [dispatch, filters]);
+
+  function reloadTable() {
+    void dispatch(loadComplaints(filters));
+  }
 
   // Decide what goes in the table body.
   let tableBody;
@@ -108,7 +117,18 @@ function CarComplaintsPage() {
 
   return (
     <>
-      <PageHeader title="Car complaints" description="Problems customers reported with a car." />
+      <PageHeader
+        title="Car complaints"
+        description="Problems customers reported with a car."
+        actions={
+          canEdit && (
+            <Button onClick={() => setRaiseOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
+              Raise complaint
+            </Button>
+          )
+        }
+      />
 
       <TableCard
         toolbar={
@@ -154,6 +174,8 @@ function CarComplaintsPage() {
           onPageChange={(page) => dispatch(setComplaintsPage(page))}
         />
       </TableCard>
+
+      <RaiseComplaintDialog open={raiseOpen} onOpenChange={setRaiseOpen} onSaved={reloadTable} />
     </>
   );
 }

@@ -157,3 +157,32 @@ export async function fetchActiveAdmins(): Promise<Admin[]> {
   }
   return data as Admin[];
 }
+
+// The values the "Raise complaint" form sends.
+export interface ComplaintInput {
+  // The customer who complained, or "" for one raised by staff.
+  user_id: string;
+  car_id: string;
+  title: string;
+  description: string;
+  priority: ComplaintPriority;
+}
+
+// Raise a complaint for a customer (or for staff). It starts as open.
+export async function createComplaint(input: ComplaintInput): Promise<void> {
+  let userId: string | null = input.user_id;
+  if (userId === "") {
+    userId = null;
+  }
+
+  const { error } = await supabase.from("complaints").insert({
+    user_id: userId,
+    car_id: input.car_id,
+    title: input.title.trim(),
+    description: input.description.trim(),
+    priority: input.priority,
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+}

@@ -246,3 +246,21 @@ export async function fetchQueriesForCar(carId: string): Promise<CarQuery[]> {
   }
   return data as CarQuery[];
 }
+
+// A car in a "pick a car" list, with the branch it lives at.
+export interface CarChoice extends Car {
+  branch: { name: string } | null;
+}
+
+// Every car, by plate, for "pick a car" lists. The fleet is small, so
+// they all fit in one list.
+export async function fetchCarChoices(): Promise<CarChoice[]> {
+  const { data, error } = await supabase
+    .from("cars")
+    .select("*, branch:branches(name)")
+    .order("plate_number");
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as CarChoice[];
+}

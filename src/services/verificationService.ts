@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
-import type { VerificationRequest } from "@/types/database";
+import type { DocumentType, VerificationRequest } from "@/types/database";
 import type { PagedResult } from "@/types/lists";
 
 // A request together with the name and email of the user who sent it.
@@ -92,6 +92,34 @@ export async function rejectVerification(requestId: string, reason: string): Pro
     .update({ status: "rejected", rejection_reason: reason.trim() })
     .eq("id", requestId)
     .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+// The values the "Add request" form sends.
+export interface VerificationRequestInput {
+  user_id: string;
+  document_type: DocumentType;
+  document_number: string;
+  // A https:// link to the photo of the document, or "".
+  document_url: string;
+}
+
+// Add a request for a customer, as if they had sent it from the app.
+// The database always starts it as pending; approve or reject it after.
+export async function createVerificationRequest(input: VerificationRequestInput): Promise<void> {
+  let documentUrl: string | null = input.document_url.trim();
+  if (documentUrl === "") {
+    documentUrl = null;
+  }
+
+  const { error } = await supabase.from("verification_requests").insert({
+    user_id: input.user_id,
+    document_type: input.document_type,
+    document_number: input.document_number.trim(),
+    document_url: documentUrl,
+  });
   if (error) {
     throw new Error(error.message);
   }

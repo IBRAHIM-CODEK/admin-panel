@@ -99,11 +99,17 @@ function toDatabaseRow(input: BranchInput) {
   };
 }
 
-export async function createBranch(input: BranchInput): Promise<void> {
-  const { error } = await supabase.from("branches").insert(toDatabaseRow(input));
+// Returns the new branch's id.
+export async function createBranch(input: BranchInput): Promise<string> {
+  const { data, error } = await supabase
+    .from("branches")
+    .insert(toDatabaseRow(input))
+    .select("id")
+    .single();
   if (error) {
     throw new Error(explainBranchError(error.message));
   }
+  return (data as { id: string }).id;
 }
 
 export async function updateBranch(
@@ -127,4 +133,20 @@ function explainBranchError(message: string): string {
     return "There is already a branch with this name.";
   }
   return message;
+}
+
+// Make carIds this branch's cars: they move here (from another branch
+// or from none), and cars no longer picked are taken off it.
+// Moving a car changes the car, so it needs a reason like any change.
+export async function setBranchCars(
+  branchId: string,
+  carIds: string[],
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .rpc("set_branch_cars", { target_branch_id: branchId, car_ids: carIds })
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
+  if (error) {
+    throw new Error(error.message);
+  }
 }

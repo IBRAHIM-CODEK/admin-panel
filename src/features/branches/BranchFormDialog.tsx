@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------------
 // Pop-up form to add a branch or edit one.
 // Pass `branch={null}` to add, or a branch to edit.
+// Admins who can also edit cars pick the branch's cars here too.
 // ---------------------------------------------------------------------
+import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
 import { toast } from "sonner";
@@ -19,9 +21,13 @@ import { SelectField, TextField } from "@/components/form/FormFields";
 import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
-import { createBranch, updateBranch } from "@/services/branchesService";
+import { createBranch, setBranchCars, updateBranch } from "@/services/branchesService";
 import type { BranchInput } from "@/services/branchesService";
+import { fetchCarChoices } from "@/services/carsService";
+import type { CarChoice } from "@/services/carsService";
+import { useHasPermission } from "@/store/hooks";
 import type { Branch } from "@/types/database";
+import { BranchCarsField } from "./BranchCarsField";
 import { BRANCH_STATUS_OPTIONS } from "./branchOptions";
 
 // Same rules as the database constraints, so errors show before saving.
@@ -59,17 +65,45 @@ interface BranchFormDialogProps {
   onSaved: () => void;
 }
 
-// The form's values: the branch fields plus the reason for an edit.
+// The form's values: the branch fields, the cars that live there, and
+// the reason for the change.
 interface BranchFormValues extends BranchInput {
+  car_ids: string[];
   reason: string;
 }
 
-// Editing also needs a reason (it is kept in the logs).
+// A new branch needs a reason only when cars are moved to it (moving a
+// car changes the car, and every change to a car is kept in the logs).
+const newBranchSchema = branchSchema.shape({
+  reason: Yup.string().when("car_ids", {
+    is: (carIds: string[]) => carIds.length > 0,
+    then: () => changeReasonRule,
+  }),
+});
+
+// Editing always needs a reason.
 const editBranchSchema = branchSchema.shape({ reason: changeReasonRule });
 
-function getInitialValues(branch: Branch | null): BranchFormValues {
+// The ids of the cars that live at this branch now.
+function getCarIdsAtBranch(cars: CarChoice[], branch: Branch | null): string[] {
+  if (branch === null) {
+    return [];
+  }
+  return cars.filter((car) => car.branch_id === branch.id).map((car) => car.id);
+}
+
+// Did the admin tick or untick any car?
+function haveCarsChanged(before: string[], after: string[]): boolean {
+  if (before.length !== after.length) {
+    return true;
+  }
+  return before.some((carId) => !after.includes(carId));
+}
+
+function getInitialValues(branch: Branch | null, carIds: string[]): BranchFormValues {
   if (branch === null) {
     return {
+      car_ids: carIds,
       name: "",
       address: "",
       city: "",
@@ -94,6 +128,7 @@ function getInitialValues(branch: Branch | null): BranchFormValues {
   }
 
   return {
+    car_ids: carIds,
     name: branch.name,
     address: branch.address,
     city: branch.city,
@@ -105,15 +140,94 @@ function getInitialValues(branch: Branch | null): BranchFormValues {
 }
 
 export function BranchFormDialog({ open, onOpenChange, branch, onSaved }: BranchFormDialogProps) {
+  let title = "Add branch";
+  let description = "A place where customers pick up and return cars.";
+  if (branch !== null) {
+    title = "Edit branch";
+    description = "Closed branches can't be picked for new bookings.";
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        {/* The form is only on screen while the pop-up is open, so it
+            loads fresh cars every time it opens. */}
+        <BranchForm branch={branch} onOpenChange={onOpenChange} onSaved={onSaved} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface BranchFormProps {
+  branch: Branch | null;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
+}
+
+function BranchForm({ branch, onOpenChange, onSaved }: BranchFormProps) {
+  // Picking cars changes the cars, so it needs both permissions.
+  const canReadCars = useHasPermission("cars.read");
+  const canEditCars = useHasPermission("cars.write");
+  const canPickCars = canReadCars && canEditCars;
+
+  const [cars, setCars] = useState<CarChoice[]>([]);
+  const [carsLoading, setCarsLoading] = useState(canPickCars);
+
+  useEffect(() => {
+    if (!canPickCars) {
+      return;
+    }
+    fetchCarChoices()
+      .then(setCars)
+      .catch((error: unknown) => toast.error(getErrorMessage(error)))
+      .finally(() => setCarsLoading(false));
+  }, [canPickCars]);
+
+  // The cars at the branch before any change, to see what changed.
+  const carIdsBefore = getCarIdsAtBranch(cars, branch);
+
   async function handleSubmit(values: BranchFormValues) {
-    try {
-      if (branch === null) {
-        await createBranch(values);
-        toast.success("Branch added");
-      } else {
-        await updateBranch(branch.id, values, values.reason);
-        toast.success("Branch updated");
+    const carsChanged = canPickCars && haveCarsChanged(carIdsBefore, values.car_ids);
+
+    // --- Adding a branch ---
+    if (branch === null) {
+      let newBranchId: string;
+      try {
+        newBranchId = await createBranch(values);
+      } catch (error) {
+        toast.error(getErrorMessage(error));
+        return;
       }
+
+      // The branch is saved now; a problem with the cars shouldn't
+      // leave the form open (saving again would add a second branch).
+      if (carsChanged) {
+        try {
+          await setBranchCars(newBranchId, values.car_ids, values.reason);
+        } catch (error) {
+          toast.error(`Branch added, but its cars weren't moved: ${getErrorMessage(error)}`);
+          onSaved();
+          onOpenChange(false);
+          return;
+        }
+      }
+      toast.success("Branch added");
+      onSaved();
+      onOpenChange(false);
+      return;
+    }
+
+    // --- Editing a branch ---
+    try {
+      await updateBranch(branch.id, values, values.reason);
+      if (carsChanged) {
+        await setBranchCars(branch.id, values.car_ids, values.reason);
+      }
+      toast.success("Branch updated");
       onSaved();
       onOpenChange(false);
     } catch (error) {
@@ -121,58 +235,61 @@ export function BranchFormDialog({ open, onOpenChange, branch, onSaved }: Branch
     }
   }
 
-  let title = "Add branch";
-  let description = "A place where customers pick up and return cars.";
-  let schema = branchSchema;
+  if (carsLoading) {
+    return <p className="text-sm text-muted-foreground">Loading cars...</p>;
+  }
+
+  let schema = newBranchSchema;
   if (branch !== null) {
-    title = "Edit branch";
-    description = "Closed branches can't be picked for new bookings.";
     schema = editBranchSchema;
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+    <Formik
+      initialValues={getInitialValues(branch, carIdsBefore)}
+      validationSchema={schema}
+      onSubmit={handleSubmit}
+    >
+      {(formik) => {
+        // A new branch asks for a reason only once cars are picked.
+        const showReason = branch !== null || formik.values.car_ids.length > 0;
 
-        <Formik
-          initialValues={getInitialValues(branch)}
-          validationSchema={schema}
-          onSubmit={handleSubmit}
-        >
-          {(formik) => (
-            <Form noValidate className="flex flex-col gap-6">
-              <FieldGroup className="gap-4">
-                <TextField name="name" label="Name" placeholder="Sydney Airport" />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="address" label="Address" placeholder="Domestic Terminal 2" />
-                  <TextField name="city" label="City" placeholder="Sydney" />
-                </div>
-                <TextField name="phone" label="Phone (optional)" type="tel" />
-                <TextField
-                  name="opening_hours"
-                  label="Opening hours (optional)"
-                  placeholder="Mon-Fri 7am-7pm, Sat-Sun 8am-5pm"
+        return (
+          <Form noValidate className="flex flex-col gap-6">
+            <FieldGroup className="gap-4">
+              <TextField name="name" label="Name" placeholder="Sydney Airport" />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField name="address" label="Address" placeholder="Domestic Terminal 2" />
+                <TextField name="city" label="City" placeholder="Sydney" />
+              </div>
+              <TextField name="phone" label="Phone (optional)" type="tel" />
+              <TextField
+                name="opening_hours"
+                label="Opening hours (optional)"
+                placeholder="Mon-Fri 7am-7pm, Sat-Sun 8am-5pm"
+              />
+              <SelectField name="status" label="Status" options={BRANCH_STATUS_OPTIONS} />
+              {canPickCars && (
+                <BranchCarsField
+                  name="car_ids"
+                  cars={cars}
+                  branchId={branch === null ? null : branch.id}
                 />
-                <SelectField name="status" label="Status" options={BRANCH_STATUS_OPTIONS} />
-                {branch !== null && <ChangeReasonField />}
-              </FieldGroup>
+              )}
+              {showReason && <ChangeReasonField />}
+            </FieldGroup>
 
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={formik.isSubmitting}>
-                  {formik.isSubmitting ? "Saving..." : "Save"}
-                </Button>
-              </DialogFooter>
-            </Form>
-          )}
-        </Formik>
-      </DialogContent>
-    </Dialog>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={formik.isSubmitting}>
+                {formik.isSubmitting ? "Saving..." : "Save"}
+              </Button>
+            </DialogFooter>
+          </Form>
+        );
+      }}
+    </Formik>
   );
 }

@@ -14,7 +14,10 @@ import {
 } from "@/components/ui/table";
 import { SelectableRow } from "@/components/shared/SelectableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
+import { PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { AddVerificationRequestDialog } from "@/features/verification/AddVerificationRequestDialog";
 import { SearchInput } from "@/components/shared/SearchInput";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableCard } from "@/components/shared/TableCard";
@@ -51,6 +54,7 @@ function VerificationPage() {
     (state) => state.verification,
   );
   const canReview = useHasPermission("verification.review");
+  const [addOpen, setAddOpen] = useState(false);
 
   // The request open in the review dialog (null = dialog closed).
   const [selectedRequest, setSelectedRequest] = useState<VerificationRow | null>(null);
@@ -109,6 +113,14 @@ function VerificationPage() {
       <PageHeader
         title="Verification"
         description="Identity documents sent by users. Oldest requests are shown first."
+        actions={
+          canReview && (
+            <Button onClick={() => setAddOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
+              Add request
+            </Button>
+          )
+        }
       />
 
       <TableCard
@@ -158,6 +170,12 @@ function VerificationPage() {
         request={selectedRequest}
         canReview={canReview}
         onClose={() => setSelectedRequest(null)}
+        onSaved={reloadTable}
+      />
+
+      <AddVerificationRequestDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
         onSaved={reloadTable}
       />
     </>
