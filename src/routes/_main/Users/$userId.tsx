@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------
-// User details page: profile, verification history and complaints.
+// User details page: profile, bookings, verification history and
+// complaints.
 // Admins with "users.write" can edit or delete the user here.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
@@ -33,6 +34,8 @@ import {
   fetchVerificationsForUser,
 } from "@/services/usersService";
 import type { UserComplaint } from "@/services/usersService";
+import { fetchBookingsForUser } from "@/services/bookingsService";
+import type { BookingRow } from "@/services/bookingsService";
 import type { AppUser, VerificationRequest } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
 
@@ -40,6 +43,21 @@ export const Route = createFileRoute("/_main/Users/$userId")({
   beforeLoad: () => requirePermission("users.read"),
   component: UserDetailsPage,
 });
+
+// Bookings are kept for the records, so the database refuses to delete
+// a user who has any. This is what we tell the admin instead.
+const USER_HAS_BOOKINGS_MESSAGE =
+  "Users with bookings can't be deleted — suspend or ban them instead.";
+
+// The database's message for a refused delete is technical, e.g.
+// 'violates foreign key constraint "bookings_user_id_fkey"'. Say it plainly.
+function explainDeleteError(error: unknown): string {
+  const message = getErrorMessage(error);
+  if (message.includes("foreign key") && message.includes("bookings")) {
+    return USER_HAS_BOOKINGS_MESSAGE;
+  }
+  return message;
+}
 
 // The plate of the car the complaint is about, or "—" if there is none.
 function getCarPlate(complaint: UserComplaint): string {
@@ -53,10 +71,12 @@ function UserDetailsPage() {
   const { userId } = Route.useParams();
   const navigate = useNavigate();
   const canEdit = useHasPermission("users.write");
+  const canReadBookings = useHasPermission("bookings.read");
 
   const [user, setUser] = useState<AppUser | null>(null);
   const [verifications, setVerifications] = useState<VerificationRequest[]>([]);
   const [complaints, setComplaints] = useState<UserComplaint[]>([]);
+  const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -68,19 +88,28 @@ function UserDetailsPage() {
 
     async function loadPage() {
       try {
+        // Bookings are only asked for if the admin may read them.
+        let bookingsRequest: Promise<BookingRow[]> = Promise.resolve([]);
+        if (canReadBookings) {
+          bookingsRequest = fetchBookingsForUser(userId);
+        }
+
         // Start every request at the same time and wait for all of them,
         // instead of waiting for each one before starting the next.
-        const [loadedUser, loadedVerifications, loadedComplaints] = await Promise.all([
-          fetchUserById(userId),
-          fetchVerificationsForUser(userId),
-          fetchComplaintsByUser(userId),
-        ]);
+        const [loadedUser, loadedVerifications, loadedComplaints, loadedBookings] =
+          await Promise.all([
+            fetchUserById(userId),
+            fetchVerificationsForUser(userId),
+            fetchComplaintsByUser(userId),
+            bookingsRequest,
+          ]);
         if (cancelled) {
           return;
         }
         setUser(loadedUser);
         setVerifications(loadedVerifications);
         setComplaints(loadedComplaints);
+        setBookings(loadedBookings);
       } catch (error) {
         if (cancelled) {
           return;
@@ -96,7 +125,7 @@ function UserDetailsPage() {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, canReadBookings]);
 
   async function handleDelete() {
     try {
@@ -104,7 +133,7 @@ function UserDetailsPage() {
       toast.success("User deleted");
       await navigate({ to: "/Users" });
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.error(explainDeleteError(error));
     }
   }
 
@@ -137,7 +166,7 @@ function UserDetailsPage() {
               <ConfirmDialog
                 triggerLabel="Delete"
                 title="Delete this user?"
-                description="This removes the user, their verification requests and notifications. Complaints they made are kept. This cannot be undone."
+                description={`This removes the user, their verification requests and notifications. Complaints they made are kept. This cannot be undone. ${USER_HAS_BOOKINGS_MESSAGE}`}
                 confirmLabel="Delete user"
                 destructive
                 onConfirm={handleDelete}
@@ -161,6 +190,8 @@ function UserDetailsPage() {
           <DetailItem label="Last updated">{formatDateTime(user.updated_at)}</DetailItem>
         </DetailGrid>
       </InfoCard>
+
+      {canReadBookings && <BookingsCard bookings={bookings} />}
 
       <InfoCard title="Verification history">
         <Table>
@@ -240,5 +271,61 @@ function UserDetailsPage() {
         onSaved={(savedUser) => setUser(savedUser)}
       />
     </>
+  );
+}
+
+// The plate of the booked car, or "—" when it can't be read.
+function getBookingCarPlate(booking: BookingRow): string {
+  if (booking.car !== null) {
+    return booking.car.plate_number;
+  }
+  return "—";
+}
+
+interface BookingsCardProps {
+  bookings: BookingRow[];
+}
+
+// This user's newest bookings. Click a row to open the booking.
+function BookingsCard({ bookings }: BookingsCardProps) {
+  return (
+    <InfoCard title="Bookings">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Booking</TableHead>
+            <TableHead>Car</TableHead>
+            <TableHead>Pickup</TableHead>
+            <TableHead>Return</TableHead>
+            <TableHead>Status</TableHead>
+            <ArrowColumnHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {bookings.length === 0 && (
+            <TableMessageRow columns={6} message="This user has not made any bookings." />
+          )}
+          {bookings.map((booking) => (
+            <LinkRow key={booking.id} href={`/Bookings/${booking.id}`}>
+              <TableCell className="font-medium">
+                <Link
+                  to="/Bookings/$bookingId"
+                  params={{ bookingId: booking.id }}
+                  className="group-hover/row:underline"
+                >
+                  {booking.booking_number}
+                </Link>
+              </TableCell>
+              <TableCell>{getBookingCarPlate(booking)}</TableCell>
+              <TableCell>{formatDate(booking.pickup_at)}</TableCell>
+              <TableCell>{formatDate(booking.return_at)}</TableCell>
+              <TableCell>
+                <StatusBadge value={booking.status} />
+              </TableCell>
+            </LinkRow>
+          ))}
+        </TableBody>
+      </Table>
+    </InfoCard>
   );
 }

@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------
-// Card for a "how many per day, last 30 days" chart, e.g. new users or
-// complaints opened. It shows the 30-day total as the headline, draws
-// the chart you pass in as children, and adds a hidden table with the
-// same numbers for screen readers.
+// Card for a "how many per day, last 30 days" chart, e.g. new users,
+// complaints opened or money taken. It shows the 30-day total as the
+// headline, draws the chart you pass in as children, and adds a hidden
+// table with the same numbers for screen readers.
 //
 //   <DailyTotalsCard title="New users" seriesLabel="New users" ...>
 //     <AreaChart data={days}>...</AreaChart>
@@ -27,6 +27,9 @@ interface DailyTotalsCardProps {
   days: DailyTotal[];
   // Extra classes, e.g. "lg:col-span-2" to make the card wider.
   className?: string;
+  // Turns a total into text for the headline and the hidden table, e.g.
+  // formatMoney for money. Leave it out for counts: 41 shows as "41".
+  formatTotal?: (total: number) => string;
   // The recharts chart, e.g. <AreaChart> or <BarChart>.
   children: ReactElement;
 }
@@ -48,6 +51,7 @@ export function DailyTotalsCard({
   tableCaption,
   days,
   className,
+  formatTotal,
   children,
 }: DailyTotalsCardProps) {
   // One series, in the theme's chart colour.
@@ -55,18 +59,25 @@ export function DailyTotalsCard({
     total: { label: seriesLabel, color: "var(--chart-3)" },
   };
 
+  function showTotal(total: number): string {
+    if (formatTotal !== undefined) {
+      return formatTotal(total);
+    }
+    return String(total);
+  }
+
   // Add up the 30 days for the headline number.
   let totalForAllDays = 0;
   const tableRows: ChartTableCell[][] = [];
   for (const day of days) {
     totalForAllDays = totalForAllDays + day.total;
-    tableRows.push([formatDay(day.day, "long"), day.total]);
+    tableRows.push([formatDay(day.day, "long"), showTotal(day.total)]);
   }
 
   return (
     <ChartCard
       title={title}
-      headline={String(totalForAllDays)}
+      headline={showTotal(totalForAllDays)}
       note="in the last 30 days"
       className={className}
     >

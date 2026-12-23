@@ -49,6 +49,10 @@ export type PermissionKey =
   | "cars.write"
   | "branches.read"
   | "branches.write"
+  | "bookings.read"
+  | "bookings.write"
+  | "payments.read"
+  | "payments.write"
   | "locations.read"
   | "complaints.read"
   | "complaints.write"
@@ -108,6 +112,34 @@ export const PERMISSIONS: PermissionDefinition[] = [
     group: "Cars",
     description: "Create, edit and delete cars",
     defaultRoles: ["admin"],
+  },
+
+  // ---- Bookings ----
+  {
+    key: "bookings.read",
+    group: "Bookings",
+    description: "View bookings",
+    defaultRoles: ["admin", "support", "viewer"],
+  },
+  {
+    key: "bookings.write",
+    group: "Bookings",
+    description: "Create bookings, hand over and take back cars, cancel bookings",
+    defaultRoles: ["admin", "support"],
+  },
+
+  // ---- Payments ----
+  {
+    key: "payments.read",
+    group: "Payments",
+    description: "View payments and refunds",
+    defaultRoles: ["admin", "support", "viewer"],
+  },
+  {
+    key: "payments.write",
+    group: "Payments",
+    description: "Record payments and refunds",
+    defaultRoles: ["admin", "support"],
   },
 
   // ---- Branches ----

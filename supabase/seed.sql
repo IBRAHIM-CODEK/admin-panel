@@ -196,3 +196,131 @@ from (values
 ) as details (plate_number, category, transmission, fuel_type, daily_rate, odometer_km, branch_name, registration_days, insurance_days)
 where car.plate_number = details.plate_number;
 
+
+-- ---------------------------------------------------------------------
+-- Bookings
+-- ---------------------------------------------------------------------
+
+-- Finished rentals over the last 4 weeks, so the dashboard and the
+-- payments list have history. Each car has at most one rental a week,
+-- so they never overlap. Inactive cars have no history.
+insert into public.bookings (
+  user_id, car_id, pickup_branch_id, return_branch_id, pickup_at, return_at, status,
+  odometer_out, odometer_in, picked_up_at, returned_at, created_at
+)
+select
+  (select app_user.id from public.users as app_user order by app_user.email offset ((car_number * 4 + week) % 45) limit 1),
+  car.id,
+  car.branch_id,
+  car.branch_id,
+  date_trunc('day', now()) - ((28 - week * 7) * interval '1 day') + interval '9 hours',
+  date_trunc('day', now()) - ((28 - week * 7) * interval '1 day') + interval '9 hours'
+    + ((2 + (car_number + week) % 4) * interval '1 day'),
+  'completed',
+  car.odometer_km - 1500 + week * 300,
+  car.odometer_km - 1500 + week * 300 + 120 + (car_number * 37) % 400,
+  date_trunc('day', now()) - ((28 - week * 7) * interval '1 day') + interval '9 hours',
+  date_trunc('day', now()) - ((28 - week * 7) * interval '1 day') + interval '9 hours'
+    + ((2 + (car_number + week) % 4) * interval '1 day'),
+  date_trunc('day', now()) - ((32 - week * 7) * interval '1 day')
+from (
+  select cars.*, row_number() over (order by cars.plate_number) as car_number
+  from public.cars as cars
+  where cars.status <> 'inactive'
+) as car
+cross join generate_series(0, 3) as week
+where (car.car_number + week) % 3 <> 0;
+
+-- Cars that are out right now ("in use") have an active rental.
+-- Two of them come back today.
+insert into public.bookings (
+  user_id, car_id, pickup_branch_id, return_branch_id, pickup_at, return_at, status,
+  odometer_out, picked_up_at, deposit_amount, notes
+) values
+  ((select id from public.users where email = 'olivia.smith@example.com'), (select id from public.cars where plate_number = 'FLX-102'),
+   (select id from public.branches where name = 'Sydney Airport'), (select id from public.branches where name = 'Sydney Airport'),
+   now() - interval '2 days', date_trunc('day', now()) + interval '17 hours', 'active', 32100, now() - interval '2 days', 300, null),
+  ((select id from public.users where email = 'grace.walker@example.com'), (select id from public.cars where plate_number = 'FLX-103'),
+   (select id from public.branches where name = 'Sydney CBD'), (select id from public.branches where name = 'Sydney Airport'),
+   now() - interval '1 day', now() + interval '3 days', 'active', 9800, now() - interval '1 day', 500, 'One-way: returns at the airport.'),
+  ((select id from public.users where email = 'leo.hall@example.com'), (select id from public.cars where plate_number = 'FLX-105'),
+   (select id from public.branches where name = 'Sydney Airport'), (select id from public.branches where name = 'Sydney Airport'),
+   now() - interval '4 days', date_trunc('day', now()) + interval '11 hours', 'active', 21000, now() - interval '4 days', 500, null),
+  ((select id from public.users where email = 'max.young@example.com'), (select id from public.cars where plate_number = 'FLX-108'),
+   (select id from public.branches where name = 'Melbourne CBD'), (select id from public.branches where name = 'Melbourne CBD'),
+   now() - interval '3 days', now() + interval '4 days', 'active', 38900, now() - interval '3 days', 300, 'Child seat requested.'),
+  ((select id from public.users where email = 'henry.harris@example.com'), (select id from public.cars where plate_number = 'FLX-112'),
+   (select id from public.branches where name = 'Melbourne CBD'), (select id from public.branches where name = 'Melbourne CBD'),
+   now() - interval '6 hours', now() + interval '2 days', 'active', 6400, now() - interval '6 hours', 300, null);
+
+-- Coming up: two pickups later today, then the next few days.
+insert into public.bookings (
+  user_id, car_id, pickup_branch_id, return_branch_id, pickup_at, return_at, status, deposit_amount, discount_amount, notes
+) values
+  ((select id from public.users where email = 'archie.wright@example.com'), (select id from public.cars where plate_number = 'FLX-109'),
+   (select id from public.branches where name = 'Sydney Airport'), (select id from public.branches where name = 'Sydney Airport'),
+   date_trunc('day', now()) + interval '15 hours', date_trunc('day', now()) + interval '3 days 15 hours', 'confirmed', 500, 0,
+   'Group of 10 to the Blue Mountains.'),
+  ((select id from public.users where email = 'lily.scott@example.com'), (select id from public.cars where plate_number = 'FLX-101'),
+   (select id from public.branches where name = 'Sydney CBD'), (select id from public.branches where name = 'Sydney CBD'),
+   date_trunc('day', now()) + interval '16 hours 30 minutes', date_trunc('day', now()) + interval '2 days 16 hours', 'confirmed', 300, 20,
+   'Returning customer: $20 off.'),
+  ((select id from public.users where email = 'charlotte.taylor@example.com'), (select id from public.cars where plate_number = 'FLX-104'),
+   (select id from public.branches where name = 'Melbourne CBD'), (select id from public.branches where name = 'Melbourne CBD'),
+   date_trunc('day', now()) + interval '2 days 10 hours', date_trunc('day', now()) + interval '9 days 10 hours', 'confirmed', 500, 0, null),
+  ((select id from public.users where email = 'james.jones@example.com'), (select id from public.cars where plate_number = 'FLX-111'),
+   (select id from public.branches where name = 'Brisbane Airport'), (select id from public.branches where name = 'Brisbane Airport'),
+   date_trunc('day', now()) + interval '3 days 8 hours', date_trunc('day', now()) + interval '5 days 8 hours', 'pending', 0, 0,
+   'Waiting for the licence check.'),
+  ((select id from public.users where email = 'amelia.white@example.com'), (select id from public.cars where plate_number = 'FLX-107'),
+   (select id from public.branches where name = 'Brisbane Airport'), (select id from public.branches where name = 'Brisbane Airport'),
+   date_trunc('day', now()) + interval '5 days 9 hours', date_trunc('day', now()) + interval '6 days 9 hours', 'pending', 0, 0, null);
+
+-- A cancelled booking and a no-show.
+insert into public.bookings (
+  user_id, car_id, pickup_branch_id, return_branch_id, pickup_at, return_at, status, cancel_reason, cancelled_at
+) values
+  ((select id from public.users where email = 'ruby.allen@example.com'), (select id from public.cars where plate_number = 'FLX-104'),
+   (select id from public.branches where name = 'Melbourne CBD'), (select id from public.branches where name = 'Melbourne CBD'),
+   date_trunc('day', now()) + interval '12 days 9 hours', date_trunc('day', now()) + interval '14 days 9 hours', 'cancelled',
+   'Customer changed travel dates.', now() - interval '1 day');
+
+insert into public.bookings (
+  user_id, car_id, pickup_branch_id, return_branch_id, pickup_at, return_at, status
+) values
+  ((select id from public.users where email = 'ella.king@example.com'), (select id from public.cars where plate_number = 'FLX-111'),
+   (select id from public.branches where name = 'Brisbane Airport'), (select id from public.branches where name = 'Brisbane Airport'),
+   date_trunc('day', now()) - interval '2 days' + interval '10 hours', date_trunc('day', now()) - interval '1 day' + interval '10 hours', 'no_show');
+
+-- ---------------------------------------------------------------------
+-- Payments: every finished or running rental was paid by card when the
+-- car was picked up. Deposits were taken and given back on return.
+-- ---------------------------------------------------------------------
+insert into public.payments (booking_id, kind, method, amount, status, reference, paid_at, created_at)
+select
+  booking.id, 'rental',
+  case when booking.rental_days % 4 = 0 then 'cash' else 'card' end,
+  booking.total_amount, 'paid',
+  case when booking.rental_days % 4 = 0 then null else 'TXN-' || upper(substr(md5(booking.id::text), 1, 8)) end,
+  booking.picked_up_at, booking.picked_up_at
+from public.bookings as booking
+where booking.status in ('completed', 'active');
+
+insert into public.payments (booking_id, kind, method, amount, status, paid_at, created_at)
+select booking.id, 'deposit', 'card', booking.deposit_amount, 'paid', booking.picked_up_at, booking.picked_up_at
+from public.bookings as booking
+where booking.status = 'active' and booking.deposit_amount > 0;
+
+-- A fuel charge on a few finished rentals.
+insert into public.payments (booking_id, kind, method, amount, status, note, paid_at, created_at)
+select booking.id, 'extra_charge', 'card', 45.00, 'paid', 'Returned with a quarter tank of fuel.', booking.returned_at, booking.returned_at
+from public.bookings as booking
+where booking.status = 'completed' and booking.odometer_in % 5 = 0;
+
+-- A deposit for an upcoming booking, still waiting to go through.
+insert into public.payments (booking_id, kind, method, amount, status, reference)
+select booking.id, 'deposit', 'card', booking.deposit_amount, 'pending', 'Pre-authorisation'
+from public.bookings as booking
+join public.cars as car on car.id = booking.car_id
+where booking.status = 'confirmed' and car.plate_number = 'FLX-109';
+

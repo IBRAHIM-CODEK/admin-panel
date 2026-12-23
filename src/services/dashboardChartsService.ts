@@ -136,3 +136,27 @@ export async function fetchOpenComplaintsByPriority(allowed: boolean): Promise<B
   }
   return fillBreakdown(PRIORITY_ORDER, totalsByKey);
 }
+
+// Money taken per day for the last 30 days (oldest day first): paid
+// payments, minus refunds. A day with more refunds than payments is
+// below 0.
+export async function fetchDailyRevenue(allowed: boolean): Promise<DailyTotal[]> {
+  if (!allowed) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("dashboard_daily_revenue")
+    .select("day, total")
+    .order("day", { ascending: true });
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const rows = data as DailyTotal[];
+  const days: DailyTotal[] = [];
+  for (const row of rows) {
+    days.push({ day: keepDatePart(row.day), total: row.total });
+  }
+  return days;
+}
