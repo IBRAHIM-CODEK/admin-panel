@@ -20,6 +20,7 @@ import {
   ScrollText,
   ShieldCheck,
   UserCog,
+  Wrench,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -120,6 +121,13 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/Cars",
         icon: Car,
         permission: "cars.read",
+      },
+      {
+        title: "Maintenance",
+        tooltip: "Services, repairs and inspections",
+        to: "/Maintenance",
+        icon: Wrench,
+        permission: "maintenance.read",
       },
       {
         title: "Locations",

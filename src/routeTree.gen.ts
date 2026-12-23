@@ -17,6 +17,7 @@ import { Route as MainAdminsRouteImport } from './routes/_main/Admins'
 import { Route as MainBranchesRouteImport } from './routes/_main/Branches'
 import { Route as MainHomeRouteImport } from './routes/_main/Home'
 import { Route as MainLogsRouteImport } from './routes/_main/Logs'
+import { Route as MainMaintenanceRouteImport } from './routes/_main/Maintenance'
 import { Route as MainNotificationsRouteImport } from './routes/_main/Notifications'
 import { Route as MainPaymentsRouteImport } from './routes/_main/Payments'
 import { Route as MainVerificationRouteImport } from './routes/_main/Verification'
@@ -69,6 +70,11 @@ const MainHomeRoute = MainHomeRouteImport.update({
 const MainLogsRoute = MainLogsRouteImport.update({
   id: '/Logs',
   path: '/Logs',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainMaintenanceRoute = MainMaintenanceRouteImport.update({
+  id: '/Maintenance',
+  path: '/Maintenance',
   getParentRoute: () => MainRoute,
 } as any)
 const MainNotificationsRoute = MainNotificationsRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
+  '/Maintenance': typeof MainMaintenanceRoute
   '/Notifications': typeof MainNotificationsRoute
   '/Payments': typeof MainPaymentsRoute
   '/Verification': typeof MainVerificationRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
+  '/Maintenance': typeof MainMaintenanceRoute
   '/Notifications': typeof MainNotificationsRoute
   '/Payments': typeof MainPaymentsRoute
   '/Verification': typeof MainVerificationRoute
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/_main/Branches': typeof MainBranchesRoute
   '/_main/Home': typeof MainHomeRoute
   '/_main/Logs': typeof MainLogsRoute
+  '/_main/Maintenance': typeof MainMaintenanceRoute
   '/_main/Notifications': typeof MainNotificationsRoute
   '/_main/Payments': typeof MainPaymentsRoute
   '/_main/Verification': typeof MainVerificationRoute
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
     | '/Branches'
     | '/Home'
     | '/Logs'
+    | '/Maintenance'
     | '/Notifications'
     | '/Payments'
     | '/Verification'
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
     | '/Branches'
     | '/Home'
     | '/Logs'
+    | '/Maintenance'
     | '/Notifications'
     | '/Payments'
     | '/Verification'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/_main/Branches'
     | '/_main/Home'
     | '/_main/Logs'
+    | '/_main/Maintenance'
     | '/_main/Notifications'
     | '/_main/Payments'
     | '/_main/Verification'
@@ -357,6 +369,13 @@ declare module '@tanstack/react-router' {
       path: '/Logs'
       fullPath: '/Logs'
       preLoaderRoute: typeof MainLogsRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/Maintenance': {
+      id: '/_main/Maintenance'
+      path: '/Maintenance'
+      fullPath: '/Maintenance'
+      preLoaderRoute: typeof MainMaintenanceRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/Notifications': {
@@ -473,6 +492,7 @@ interface MainRouteChildren {
   MainBranchesRoute: typeof MainBranchesRoute
   MainHomeRoute: typeof MainHomeRoute
   MainLogsRoute: typeof MainLogsRoute
+  MainMaintenanceRoute: typeof MainMaintenanceRoute
   MainNotificationsRoute: typeof MainNotificationsRoute
   MainPaymentsRoute: typeof MainPaymentsRoute
   MainVerificationRoute: typeof MainVerificationRoute
@@ -494,6 +514,7 @@ const MainRouteChildren: MainRouteChildren = {
   MainBranchesRoute: MainBranchesRoute,
   MainHomeRoute: MainHomeRoute,
   MainLogsRoute: MainLogsRoute,
+  MainMaintenanceRoute: MainMaintenanceRoute,
   MainNotificationsRoute: MainNotificationsRoute,
   MainPaymentsRoute: MainPaymentsRoute,
   MainVerificationRoute: MainVerificationRoute,

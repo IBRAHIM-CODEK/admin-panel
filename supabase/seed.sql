@@ -324,3 +324,16 @@ from public.bookings as booking
 join public.cars as car on car.id = booking.car_id
 where booking.status = 'confirmed' and car.plate_number = 'FLX-109';
 
+
+
+-- ---------------------------------------------------------------------
+-- Maintenance
+-- ---------------------------------------------------------------------
+insert into public.maintenance_records (car_id, kind, description, status, scheduled_for, cost, odometer_km) values
+  ((select id from public.cars where plate_number = 'FLX-106'), 'repair', 'Brake warning light: check brake pads and sensor.', 'in_progress', current_date - 1, null, 15200),
+  ((select id from public.cars where plate_number = 'FLX-101'), 'service', '20,000 km service.', 'scheduled', current_date + 6, null, null),
+  ((select id from public.cars where plate_number = 'FLX-109'), 'tyres', 'Replace two front tyres.', 'scheduled', current_date + 4, null, null),
+  ((select id from public.cars where plate_number = 'FLX-104'), 'inspection', 'Yearly registration inspection.', 'scheduled', current_date + 12, null, null),
+  ((select id from public.cars where plate_number = 'FLX-107'), 'service', '45,000 km service.', 'completed', current_date - 20, 389.00, 44100),
+  ((select id from public.cars where plate_number = 'FLX-102'), 'cleaning', 'Deep clean after smoke smell complaint.', 'completed', current_date - 9, 120.00, null),
+  ((select id from public.cars where plate_number = 'FLX-108'), 'repair', 'Fix rear left seat belt.', 'completed', current_date - 16, 210.00, 37800);

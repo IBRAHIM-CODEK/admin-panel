@@ -36,7 +36,12 @@ export async function fetchCarLocations(
   // Most recently seen first.
   const firstRow = (filters.page - 1) * PAGE_SIZE;
   const lastRow = firstRow + PAGE_SIZE - 1;
-  query = query.order("recorded_at", { ascending: false }).range(firstRow, lastRow);
+  query = query
+    .order("recorded_at", { ascending: false })
+    // Rows with the same recorded_at are sorted by car_id, so a row never
+    // shows on two pages (or on none).
+    .order("car_id")
+    .range(firstRow, lastRow);
 
   const { data, error, count } = await query;
   if (error) {

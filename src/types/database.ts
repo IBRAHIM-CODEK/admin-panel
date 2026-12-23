@@ -134,6 +134,25 @@ export interface CarLatestLocation {
   recorded_at: string;
 }
 
+export type MaintenanceKind = "service" | "repair" | "inspection" | "tyres" | "cleaning";
+export type MaintenanceStatus = "scheduled" | "in_progress" | "completed" | "cancelled";
+
+// Work done on a car, and what it cost.
+export interface MaintenanceRecord {
+  id: string;
+  car_id: string;
+  kind: MaintenanceKind;
+  description: string;
+  status: MaintenanceStatus;
+  scheduled_for: string;
+  completed_at: string | null;
+  cost: number | null;
+  odometer_km: number | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // ----- Bookings and payments -----
 
 export type BookingStatus =
