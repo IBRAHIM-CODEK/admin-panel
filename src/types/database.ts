@@ -89,6 +89,21 @@ export interface VerificationRequest {
   updated_at: string;
 }
 
+// A file attached to a verification request (a photo or scan of the
+// document). The file itself is in the "verification-documents"
+// storage bucket at storage_path.
+export interface VerificationDocument {
+  id: string;
+  request_id: string;
+  storage_path: string;
+  // The name the file had on the uploader's computer.
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
 // ----- Branches -----
 
 // A place where customers pick up and return cars.

@@ -87,3 +87,17 @@ export function formatMoney(amount: number): string {
 export function daysUntil(day: string): number {
   return dayjs(day).diff(dayjs().startOf("day"), "day");
 }
+
+const BYTES_PER_KB = 1024;
+const BYTES_PER_MB = 1024 * 1024;
+
+// 2048 -> "2 KB", 3_500_000 -> "3.3 MB"
+export function formatFileSize(bytes: number): string {
+  if (bytes < BYTES_PER_KB) {
+    return `${bytes} B`;
+  }
+  if (bytes < BYTES_PER_MB) {
+    return `${Math.round(bytes / BYTES_PER_KB)} KB`;
+  }
+  return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
+}

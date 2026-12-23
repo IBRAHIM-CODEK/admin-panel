@@ -25,6 +25,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, formatLabel, showValue } from "@/lib/format";
 import { approveVerification, rejectVerification } from "@/services/verificationService";
 import type { VerificationRow } from "@/services/verificationService";
+import { RequestDocuments } from "./RequestDocuments";
 
 const rejectSchema = Yup.object({
   reason: Yup.string()
@@ -98,23 +99,9 @@ export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDia
   const showDecisionButtons = canReview && isPending && !rejecting;
   const showRejectForm = canReview && isPending && rejecting;
 
-  let fileLink = <span>No file uploaded</span>;
-  if (request.document_url !== null) {
-    fileLink = (
-      <a
-        href={request.document_url}
-        target="_blank"
-        rel="noreferrer"
-        className="text-primary hover:underline"
-      >
-        Open document
-      </a>
-    );
-  }
-
   return (
     <Dialog open={true} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Verification request</DialogTitle>
           <DialogDescription>
@@ -139,11 +126,12 @@ export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDia
           <DetailItem label="Number">{request.document_number}</DetailItem>
           <DetailItem label="Sent">{formatDateTime(request.created_at)}</DetailItem>
           <DetailItem label="Reviewed">{formatDateTime(request.reviewed_at)}</DetailItem>
-          <DetailItem label="File">{fileLink}</DetailItem>
           {request.status === "rejected" && (
             <DetailItem label="Rejection reason">{showValue(request.rejection_reason)}</DetailItem>
           )}
         </DetailGrid>
+
+        <RequestDocuments request={request} canReview={canReview} />
 
         {showDecisionButtons && (
           <DialogFooter>

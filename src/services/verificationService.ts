@@ -7,7 +7,13 @@ import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
-import type { DocumentType, VerificationRequest } from "@/types/database";
+import {
+  DOCUMENT_LINK_SECONDS,
+  DOCUMENTS_BUCKET,
+  getDocumentContentType,
+  makeStorageFileName,
+} from "@/lib/verificationDocuments";
+import type { DocumentType, VerificationDocument, VerificationRequest } from "@/types/database";
 import type { PagedResult } from "@/types/lists";
 
 // A request together with the name and email of the user who sent it.
@@ -102,25 +108,148 @@ export interface VerificationRequestInput {
   user_id: string;
   document_type: DocumentType;
   document_number: string;
-  // A https:// link to the photo of the document, or "".
-  document_url: string;
 }
 
 // Add a request for a customer, as if they had sent it from the app.
 // The database always starts it as pending; approve or reject it after.
-export async function createVerificationRequest(input: VerificationRequestInput): Promise<void> {
-  let documentUrl: string | null = input.document_url.trim();
-  if (documentUrl === "") {
-    documentUrl = null;
-  }
-
-  const { error } = await supabase.from("verification_requests").insert({
-    user_id: input.user_id,
-    document_type: input.document_type,
-    document_number: input.document_number.trim(),
-    document_url: documentUrl,
-  });
+// Returns the new request (its files are uploaded after, with
+// uploadVerificationDocuments).
+export async function createVerificationRequest(
+  input: VerificationRequestInput,
+): Promise<VerificationRequest> {
+  const { data, error } = await supabase
+    .from("verification_requests")
+    .insert({
+      user_id: input.user_id,
+      document_type: input.document_type,
+      document_number: input.document_number.trim(),
+    })
+    .select("*")
+    .single();
   if (error) {
     throw new Error(error.message);
+  }
+  return data as VerificationRequest;
+}
+
+// --- Files of a request ---
+
+// A file plus a short-lived link to open it (null if the link failed).
+export interface VerificationDocumentWithLink extends VerificationDocument {
+  link: string | null;
+}
+
+// The request's files, oldest first, each with a link that works for
+// 10 minutes (the bucket is private, so plain links don't work).
+export async function fetchVerificationDocuments(
+  requestId: string,
+): Promise<VerificationDocumentWithLink[]> {
+  const { data, error } = await supabase
+    .from("verification_documents")
+    .select("*")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: true });
+  if (error) {
+    throw new Error(error.message);
+  }
+  const documents = data as VerificationDocument[];
+  if (documents.length === 0) {
+    return [];
+  }
+
+  const paths = documents.map((document) => document.storage_path);
+  const { data: links, error: linkError } = await supabase.storage
+    .from(DOCUMENTS_BUCKET)
+    .createSignedUrls(paths, DOCUMENT_LINK_SECONDS);
+  if (linkError) {
+    throw new Error(linkError.message);
+  }
+
+  const result: VerificationDocumentWithLink[] = [];
+  for (const document of documents) {
+    let link: string | null = null;
+    for (const signed of links) {
+      if (signed.path === document.storage_path && signed.error === null) {
+        link = signed.signedUrl;
+      }
+    }
+    result.push({ ...document, link: link });
+  }
+  return result;
+}
+
+// Upload one file and add it to the request's list. If the list
+// refuses it (request no longer pending, too many files...), the
+// uploaded file is removed again.
+async function uploadOneDocument(request: VerificationRequest, file: File): Promise<void> {
+  const contentType = getDocumentContentType(file);
+  // Files go in the request's own folder: <user id>/<request id>/...
+  const storagePath = `${request.user_id}/${request.id}/${makeStorageFileName(file.name)}`;
+
+  // A copy of the file labelled with the right type: some browsers don't
+  // know a file's type (HEIC photos on Windows), and the bucket checks it.
+  const labelledFile = file.slice(0, file.size, contentType);
+
+  const { error: uploadError } = await supabase.storage
+    .from(DOCUMENTS_BUCKET)
+    .upload(storagePath, labelledFile, { contentType: contentType, upsert: false });
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { error } = await supabase.from("verification_documents").insert({
+    request_id: request.id,
+    storage_path: storagePath,
+    file_name: file.name,
+    content_type: contentType,
+    size_bytes: file.size,
+  });
+  if (error) {
+    await supabase.storage.from(DOCUMENTS_BUCKET).remove([storagePath]);
+    throw new Error(error.message);
+  }
+}
+
+// Upload files to a pending request, one after another. Returns one
+// message per file that failed ("" list = all uploaded), so a problem
+// with one file doesn't lose the others.
+export async function uploadVerificationDocuments(
+  request: VerificationRequest,
+  files: File[],
+): Promise<string[]> {
+  const problems: string[] = [];
+  for (const file of files) {
+    try {
+      await uploadOneDocument(request, file);
+    } catch (error) {
+      let message = "Upload failed";
+      if (error instanceof Error) {
+        message = error.message;
+      }
+      problems.push(`${file.name}: ${message}`);
+    }
+  }
+  return problems;
+}
+
+// Remove a file from a pending request (kept in the logs with the reason).
+export async function deleteVerificationDocument(
+  document: VerificationDocument,
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("verification_documents")
+    .delete()
+    .eq("id", document.id)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
+  if (error) {
+    throw new Error(error.message);
+  }
+  // The list no longer shows it; now delete the file itself.
+  const { error: removeError } = await supabase.storage
+    .from(DOCUMENTS_BUCKET)
+    .remove([document.storage_path]);
+  if (removeError) {
+    throw new Error(removeError.message);
   }
 }

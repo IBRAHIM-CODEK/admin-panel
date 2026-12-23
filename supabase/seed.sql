@@ -77,16 +77,21 @@ from generate_series(1, 30) as n;
 -- ---------------------------------------------------------------------
 -- Verification requests. The trigger keeps users.verification_status
 -- in step, so pending requests mark their user as 'pending'.
+-- Every new request starts as pending (the database makes sure of it),
+-- so the approved and rejected samples are reviewed after adding them.
 -- ---------------------------------------------------------------------
-insert into public.verification_requests (user_id, document_type, document_number, document_url, status) values
-  ((select id from public.users where email = 'james.jones@example.com'),     'passport',        'PA1234567', 'https://example.com/docs/passport-james.jpg', 'pending'),
-  ((select id from public.users where email = 'charlotte.taylor@example.com'),'driving_license', 'NSW998877', 'https://example.com/docs/licence-charlotte.jpg', 'pending'),
-  ((select id from public.users where email = 'amelia.white@example.com'),    'national_id',     'ID5566778', null, 'pending'),
-  ((select id from public.users where email = 'henry.harris@example.com'),    'passport',        'PA7654321', 'https://example.com/docs/passport-henry.jpg', 'pending'),
-  ((select id from public.users where email = 'olivia.smith@example.com'),    'driving_license', 'NSW112233', 'https://example.com/docs/licence-olivia.jpg', 'approved');
+insert into public.verification_requests (user_id, document_type, document_number, document_url) values
+  ((select id from public.users where email = 'james.jones@example.com'),     'passport',        'PA1234567', 'https://example.com/docs/passport-james.jpg'),
+  ((select id from public.users where email = 'charlotte.taylor@example.com'),'driving_license', 'NSW998877', 'https://example.com/docs/licence-charlotte.jpg'),
+  ((select id from public.users where email = 'amelia.white@example.com'),    'national_id',     'ID5566778', null),
+  ((select id from public.users where email = 'henry.harris@example.com'),    'passport',        'PA7654321', 'https://example.com/docs/passport-henry.jpg'),
+  ((select id from public.users where email = 'olivia.smith@example.com'),    'driving_license', 'NSW112233', 'https://example.com/docs/licence-olivia.jpg'),
+  ((select id from public.users where email = 'sophie.clark@example.com'),    'national_id',     'ID0001112', null);
 
-insert into public.verification_requests (user_id, document_type, document_number, status, rejection_reason) values
-  ((select id from public.users where email = 'sophie.clark@example.com'), 'national_id', 'ID0001112', 'rejected', 'The photo is blurry. Please upload a clearer picture.');
+update public.verification_requests set status = 'approved' where document_number = 'NSW112233';
+update public.verification_requests
+set status = 'rejected', rejection_reason = 'The photo is blurry. Please upload a clearer picture.'
+where document_number = 'ID0001112';
 
 -- ---------------------------------------------------------------------
 -- GPS history: 6 points per car around Sydney.
