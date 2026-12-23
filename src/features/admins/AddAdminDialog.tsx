@@ -18,12 +18,11 @@ import {
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField, TextField } from "@/components/form/FormFields";
-import type { SelectOption } from "@/types/options";
 import { getErrorMessage } from "@/lib/errors";
-import { formatLabel } from "@/lib/format";
 import { createAdmin } from "@/services/adminsService";
 import type { NewAdminInput } from "@/services/adminsService";
 import type { Role } from "@/types/database";
+import { buildRoleOptions } from "./roleOptions";
 
 // Keep in step with MIN_PASSWORD_LENGTH in supabase/functions/create-admin
 // and minimum_password_length in supabase/config.jsonc.
@@ -40,27 +39,21 @@ const newAdminSchema = Yup.object({
 
 const EMPTY_FORM: NewAdminInput = { full_name: "", email: "", password: "", role_id: "" };
 
+// Length of the password made by the "Generate" button.
+const GENERATED_PASSWORD_LENGTH = 14;
+
 // Letters and digits that are hard to mix up (no 0/O, 1/l/I).
 const PASSWORD_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
-// A random 14-character password, from the browser's secure random numbers.
+// A random password, from the browser's secure random numbers.
 function makeRandomPassword(): string {
-  const numbers = new Uint32Array(14);
+  const numbers = new Uint32Array(GENERATED_PASSWORD_LENGTH);
   crypto.getRandomValues(numbers);
   let password = "";
   for (const number of numbers) {
     password = password + PASSWORD_CHARACTERS[number % PASSWORD_CHARACTERS.length];
   }
   return password;
-}
-
-// Role dropdown, with an empty "Pick a role" choice first.
-function buildRoleOptions(roles: Role[]): SelectOption[] {
-  const options: SelectOption[] = [{ value: "", label: "Pick a role" }];
-  for (const role of roles) {
-    options.push({ value: role.id, label: formatLabel(role.name) });
-  }
-  return options;
 }
 
 interface AddAdminDialogProps {
@@ -128,7 +121,11 @@ export function AddAdminDialog({ open, onOpenChange, roles, onSaved }: AddAdminD
                     Generate
                   </Button>
                 </div>
-                <SelectField name="role_id" label="Role" options={buildRoleOptions(roles)} />
+                <SelectField
+                  name="role_id"
+                  label="Role"
+                  options={buildRoleOptions(roles, "Pick a role")}
+                />
               </FieldGroup>
 
               <DialogFooter>

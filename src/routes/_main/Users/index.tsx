@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -70,12 +70,12 @@ function UsersPage() {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No users match these filters." />;
   } else {
     tableBody = rows.map((user) => (
-      <ClickableRow key={user.id} href={`/Users/${user.id}`}>
+      <LinkRow key={user.id} href={`/Users/${user.id}`}>
         <TableCell>
           <Link
             to="/Users/$userId"
             params={{ userId: user.id }}
-            className="font-medium hover:underline"
+            className="font-medium group-hover/row:underline"
           >
             {user.full_name}
           </Link>
@@ -89,7 +89,7 @@ function UsersPage() {
           <StatusBadge value={user.verification_status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(user.created_at)}</TableCell>
-      </ClickableRow>
+      </LinkRow>
     ));
   }
 

@@ -16,11 +16,6 @@ export interface LocationFilters {
   page: number;
 }
 
-// Supabase may send numbers as text; make sure they are real numbers.
-function toNumber(value: unknown): number {
-  return Number(value);
-}
-
 export async function fetchCarLocations(
   filters: LocationFilters,
 ): Promise<PagedResult<CarLatestLocation>> {
@@ -48,12 +43,13 @@ export async function fetchCarLocations(
     throw new Error(error.message);
   }
 
+  // Supabase may send the coordinates as text; make them real numbers.
   const rows: CarLatestLocation[] = [];
   for (const row of data as CarLatestLocation[]) {
     rows.push({
       ...row,
-      latitude: toNumber(row.latitude),
-      longitude: toNumber(row.longitude),
+      latitude: Number(row.latitude),
+      longitude: Number(row.longitude),
     });
   }
 

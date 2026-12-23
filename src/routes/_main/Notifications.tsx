@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ClickableRow } from "@/components/shared/ClickableRow";
+import { SelectableRow } from "@/components/shared/SelectableRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -103,19 +103,23 @@ function NotificationsPage() {
   }
 
   // The buttons at the end of each row. Only drafts can be changed.
+  // Clicking the row itself opens the edit form.
   function renderActions(notification: AppNotification) {
     if (!canEdit || notification.status !== "draft") {
       return null;
     }
+
+    const audienceText = audienceLabel(notification.audience);
+    const sendDescription =
+      `"${notification.title}" will go to: ${audienceText}. ` +
+      "Sent notifications cannot be edited or deleted.";
+
     return (
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={() => openEditForm(notification)}>
-          Edit
-        </Button>
         <ConfirmDialog
           triggerLabel="Send"
           title="Send this notification?"
-          description={`"${notification.title}" will go to: ${audienceLabel(notification.audience)}. Sent notifications cannot be edited or deleted.`}
+          description={sendDescription}
           confirmLabel="Send now"
           onConfirm={() => handleSend(notification)}
         />
@@ -149,14 +153,8 @@ function NotificationsPage() {
         dateText = "Sent " + formatDateTime(notification.sent_at);
       }
 
-      // Drafts can be clicked to edit them. Sent notifications can't change.
-      let openRow: (() => void) | undefined = undefined;
-      if (canEdit && notification.status === "draft") {
-        openRow = () => openEditForm(notification);
-      }
-
-      return (
-        <ClickableRow key={notification.id} onOpen={openRow}>
+      const cells = (
+        <>
           <TableCell className="max-w-80 whitespace-normal">
             <div className="flex flex-col gap-0.5">
               <span className="font-medium">{notification.title}</span>
@@ -171,8 +169,19 @@ function NotificationsPage() {
           </TableCell>
           <TableCell className="text-muted-foreground">{dateText}</TableCell>
           <TableCell className="text-right">{renderActions(notification)}</TableCell>
-        </ClickableRow>
+        </>
       );
+
+      // Drafts can be clicked to edit them. Sent notifications can't change.
+      const canOpen = canEdit && notification.status === "draft";
+      if (canOpen) {
+        return (
+          <SelectableRow key={notification.id} onClick={() => openEditForm(notification)}>
+            {cells}
+          </SelectableRow>
+        );
+      }
+      return <TableRow key={notification.id}>{cells}</TableRow>;
     });
   }
 

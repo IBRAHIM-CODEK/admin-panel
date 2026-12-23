@@ -1,10 +1,13 @@
 // ---------------------------------------------------------------------
-// Search box that waits until the user stops typing (300 ms) before
+// Search box that waits until the user stops typing before
 // calling onSearch, so we don't hit the database on every key press.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { SearchIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+
+// How long to wait after the last key press before searching.
+const SEARCH_DELAY_MS = 300;
 
 interface SearchInputProps {
   value: string;
@@ -16,16 +19,16 @@ export function SearchInput({ value, placeholder, onSearch }: SearchInputProps) 
   // What is currently typed in the box.
   const [text, setText] = useState(value);
 
-  // Wait 300 ms after the last key press, then report the new text.
+  // Wait SEARCH_DELAY_MS after the last key press, then report the new text.
   useEffect(() => {
     if (text === value) {
       return;
     }
     const timer = setTimeout(() => {
       onSearch(text);
-    }, 300);
+    }, SEARCH_DELAY_MS);
 
-    // If the user types again before 300 ms, cancel the old timer.
+    // If the user types again before then, cancel the old timer.
     return () => clearTimeout(timer);
   }, [text, value, onSearch]);
 

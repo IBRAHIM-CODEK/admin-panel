@@ -7,15 +7,29 @@
 import { supabase } from "@/lib/supabaseClient";
 import type { Complaint, VerificationRequest } from "@/types/database";
 
-// Count rows in a table. If `values` is not empty, only rows whose
-// `column` is one of those values are counted.
-async function countRows(tableName: string, column: string, values: string[]): Promise<number> {
-  let query = supabase.from(tableName).select("*", { count: "exact", head: true });
-  if (values.length > 0) {
-    query = query.in(column, values);
-  }
+// How many rows the two short lists on the dashboard show.
+const DASHBOARD_LIST_SIZE = 5;
 
-  const { count, error } = await query;
+// Count every row in a table.
+async function countAllRows(tableName: string): Promise<number> {
+  const { count, error } = await supabase
+    .from(tableName)
+    .select("*", { count: "exact", head: true });
+  if (error) {
+    throw new Error(error.message);
+  }
+  if (count === null) {
+    return 0;
+  }
+  return count;
+}
+
+// Count the rows in a table whose status is one of `statuses`.
+async function countRowsWithStatus(tableName: string, statuses: string[]): Promise<number> {
+  const { count, error } = await supabase
+    .from(tableName)
+    .select("*", { count: "exact", head: true })
+    .in("status", statuses);
   if (error) {
     throw new Error(error.message);
   }
@@ -34,8 +48,8 @@ export interface DashboardCounts {
   openQueries: number;
 }
 
-// Each count is only asked for when the admin's role can read that
-// table, so we don't run queries that would just return 0.
+// Which parts of the dashboard the admin's role can read. Parts it
+// can't read are skipped, so we don't run queries that would return 0.
 export interface DashboardAccess {
   users: boolean;
   verification: boolean;
@@ -44,40 +58,62 @@ export interface DashboardAccess {
   queries: boolean;
 }
 
-// Same as countRows, but only asks the database when `allowed` is true.
-// Otherwise it returns 0 straight away.
-async function countRowsIfAllowed(
-  allowed: boolean,
-  tableName: string,
-  column: string,
-  values: string[],
-): Promise<number> {
-  if (!allowed) {
-    return 0;
-  }
-  return countRows(tableName, column, values);
-}
-
 export async function fetchDashboardCounts(access: DashboardAccess): Promise<DashboardCounts> {
-  // All counts are asked for at the same time and we wait for them
-  // together. One after another would take about 7 times as long.
-  const [totalUsers, pendingVerifications, carsInUse, totalCars, openComplaints, openQueries] =
-    await Promise.all([
-      countRowsIfAllowed(access.users, "users", "status", []),
-      countRowsIfAllowed(access.verification, "verification_requests", "status", ["pending"]),
-      countRowsIfAllowed(access.cars, "cars", "status", ["in_use"]),
-      countRowsIfAllowed(access.cars, "cars", "status", []),
-      countRowsIfAllowed(access.complaints, "complaints", "status", ["open", "in_progress"]),
-      countRowsIfAllowed(access.queries, "car_queries", "status", ["open"]),
-    ]);
+  // Each request starts straight away and they all run at the same time.
+  // We only wait for them below, so this takes as long as the slowest
+  // one instead of all of them added together.
+  let totalUsersRequest = Promise.resolve(0);
+  if (access.users) {
+    totalUsersRequest = countAllRows("users");
+  }
+
+  let pendingVerificationsRequest = Promise.resolve(0);
+  if (access.verification) {
+    pendingVerificationsRequest = countRowsWithStatus("verification_requests", ["pending"]);
+  }
+
+  let carsInUseRequest = Promise.resolve(0);
+  let totalCarsRequest = Promise.resolve(0);
+  if (access.cars) {
+    carsInUseRequest = countRowsWithStatus("cars", ["in_use"]);
+    totalCarsRequest = countAllRows("cars");
+  }
+
+  let openComplaintsRequest = Promise.resolve(0);
+  if (access.complaints) {
+    openComplaintsRequest = countRowsWithStatus("complaints", ["open", "in_progress"]);
+  }
+
+  let openQueriesRequest = Promise.resolve(0);
+  if (access.queries) {
+    openQueriesRequest = countRowsWithStatus("car_queries", ["open"]);
+  }
+
+  // Wait until every count has finished. If one fails, this throws.
+  await Promise.all([
+    totalUsersRequest,
+    pendingVerificationsRequest,
+    carsInUseRequest,
+    totalCarsRequest,
+    openComplaintsRequest,
+    openQueriesRequest,
+  ]);
+
+  // All finished, so these just read the results.
+  const totalUsers = await totalUsersRequest;
+  const pendingVerifications = await pendingVerificationsRequest;
+  const carsInUse = await carsInUseRequest;
+  const totalCars = await totalCarsRequest;
+  const openComplaints = await openComplaintsRequest;
+  const openQueries = await openQueriesRequest;
 
   return {
-    totalUsers,
-    pendingVerifications,
-    carsInUse,
-    totalCars,
-    openComplaints,
-    openQueries,
+    totalUsers: totalUsers,
+    pendingVerifications: pendingVerifications,
+    carsInUse: carsInUse,
+    totalCars: totalCars,
+    openComplaints: openComplaints,
+    openQueries: openQueries,
   };
 }
 
@@ -86,14 +122,19 @@ export interface DashboardComplaint extends Complaint {
   car: { plate_number: string } | null;
 }
 
-// The five newest complaints that still need work.
-export async function fetchRecentOpenComplaints(): Promise<DashboardComplaint[]> {
+// The newest complaints that still need work.
+// Returns an empty list when the admin may not read complaints.
+export async function fetchRecentOpenComplaints(allowed: boolean): Promise<DashboardComplaint[]> {
+  if (!allowed) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from("complaints")
     .select("*, car:cars(plate_number)")
     .in("status", ["open", "in_progress"])
     .order("created_at", { ascending: false })
-    .limit(5);
+    .limit(DASHBOARD_LIST_SIZE);
   if (error) {
     throw new Error(error.message);
   }
@@ -105,14 +146,21 @@ export interface DashboardVerification extends VerificationRequest {
   user: { full_name: string } | null;
 }
 
-// The five pending requests that have waited the longest.
-export async function fetchOldestPendingVerifications(): Promise<DashboardVerification[]> {
+// The pending requests that have waited the longest.
+// Returns an empty list when the admin may not read verification requests.
+export async function fetchOldestPendingVerifications(
+  allowed: boolean,
+): Promise<DashboardVerification[]> {
+  if (!allowed) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from("verification_requests")
     .select("*, user:users(full_name)")
     .eq("status", "pending")
     .order("created_at", { ascending: true })
-    .limit(5);
+    .limit(DASHBOARD_LIST_SIZE);
   if (error) {
     throw new Error(error.message);
   }

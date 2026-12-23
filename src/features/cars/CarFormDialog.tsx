@@ -22,16 +22,27 @@ import type { CarInput } from "@/services/carsService";
 import type { Car } from "@/types/database";
 import { CAR_STATUS_OPTIONS } from "./carOptions";
 
+// Allowed values. Keep in step with the database constraints on cars.
+const MIN_CAR_YEAR = 1980;
+const MAX_CAR_YEAR = 2100;
+const MIN_SEATS = 1;
+const MAX_SEATS = 20;
+// Seats filled in for a new car.
+const DEFAULT_SEATS = 5;
+
+const YEAR_RANGE_MESSAGE = `Year must be between ${MIN_CAR_YEAR} and ${MAX_CAR_YEAR}`;
+const SEATS_RANGE_MESSAGE = `Seats must be a whole number from ${MIN_SEATS} to ${MAX_SEATS}`;
+
 // Checks used by the schema below. Number inputs can give a number or
 // text, so we turn the value into a number first.
 function isYearInRange(value: string | undefined): boolean {
   const year = Number(value);
-  return year >= 1980 && year <= 2100;
+  return year >= MIN_CAR_YEAR && year <= MAX_CAR_YEAR;
 }
 
 function isSeatCountInRange(value: string | undefined): boolean {
   const seats = Number(value);
-  return Number.isInteger(seats) && seats >= 1 && seats <= 20;
+  return Number.isInteger(seats) && seats >= MIN_SEATS && seats <= MAX_SEATS;
 }
 
 // Same rules as the database constraints, so errors show before saving.
@@ -43,13 +54,11 @@ const carSchema = Yup.object({
     .required("Enter a plate number"),
   make: Yup.string().trim().max(60, "Use 60 characters or fewer").required("Enter a make"),
   model: Yup.string().trim().max(60, "Use 60 characters or fewer").required("Enter a model"),
-  year: Yup.string()
-    .required("Enter a year")
-    .test("year-range", "Year must be between 1980 and 2100", isYearInRange),
+  year: Yup.string().required("Enter a year").test("year-range", YEAR_RANGE_MESSAGE, isYearInRange),
   color: Yup.string().trim().max(30, "Use 30 characters or fewer"),
   seats: Yup.string()
     .required("Enter the number of seats")
-    .test("seat-range", "Seats must be a whole number from 1 to 20", isSeatCountInRange),
+    .test("seat-range", SEATS_RANGE_MESSAGE, isSeatCountInRange),
   vin: Yup.string()
     .trim()
     .matches(/^[A-HJ-NPR-Z0-9]{17}$/i, "A VIN is 17 letters and numbers (no I, O or Q)"),
@@ -74,7 +83,7 @@ function getInitialValues(car: Car | null): CarInput {
       model: "",
       year: String(new Date().getFullYear()),
       color: "",
-      seats: "5",
+      seats: String(DEFAULT_SEATS),
       vin: "",
       status: "available",
     };
@@ -102,8 +111,6 @@ function getInitialValues(car: Car | null): CarInput {
 }
 
 export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialogProps) {
-  const isEditing = car !== null;
-
   async function handleSubmit(values: CarInput) {
     try {
       let savedCar: Car;
@@ -121,14 +128,20 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
     }
   }
 
+  // Title and description depend on whether we create or edit.
+  let title = "Add car";
+  let description = "Add a new vehicle to the fleet.";
+  if (car !== null) {
+    title = "Edit car";
+    description = "Change this car's details.";
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit car" : "Add car"}</DialogTitle>
-          <DialogDescription>
-            {isEditing ? "Change this car's details." : "Add a new vehicle to the fleet."}
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
         <Formik

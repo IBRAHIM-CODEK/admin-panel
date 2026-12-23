@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -198,12 +198,12 @@ function CarDetailsPage() {
               <TableMessageRow columns={5} message="No complaints about this car." />
             )}
             {complaints.map((complaint) => (
-              <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
+              <LinkRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
                 <TableCell className="font-medium">
                   <Link
                     to="/Complaints/$complaintId"
                     params={{ complaintId: complaint.id }}
-                    className="hover:underline"
+                    className="group-hover/row:underline"
                   >
                     {complaint.title}
                   </Link>
@@ -215,7 +215,7 @@ function CarDetailsPage() {
                   <StatusBadge value={complaint.status} />
                 </TableCell>
                 <TableCell>{formatDate(complaint.created_at)}</TableCell>
-              </ClickableRow>
+              </LinkRow>
             ))}
           </TableBody>
         </Table>

@@ -3,6 +3,8 @@
 // Each function reads one of the small summary views made in
 // supabase/migrations/20261223000500_dashboard_views.sql, so the
 // database adds up the numbers and we only download the totals.
+// Each function takes `allowed`: when the admin's role may not read
+// that data, it returns an empty list without asking the database.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
 
@@ -28,10 +30,14 @@ interface PriorityRow {
   total: number;
 }
 
+// The order the bars appear in on the two breakdown charts.
+const CAR_STATUS_ORDER = ["available", "in_use", "maintenance", "inactive"];
+const PRIORITY_ORDER = ["urgent", "high", "medium", "low"];
+
 // Postgres sends a date as "2026-12-23". Keep just that part, in case a
-// full timestamp comes back instead.
-function toDayText(value: string): string {
-  return String(value).slice(0, 10);
+// full timestamp like "2026-12-23T00:00:00" comes back instead.
+function keepDatePart(dateText: string): string {
+  return dateText.slice(0, 10);
 }
 
 // The view only has rows for values that exist. This puts the values in
@@ -50,7 +56,11 @@ function fillBreakdown(keys: string[], totalsByKey: Map<string, number>): Breakd
 }
 
 // New users per day for the last 30 days (oldest day first).
-export async function fetchDailySignups(): Promise<DailyTotal[]> {
+export async function fetchDailySignups(allowed: boolean): Promise<DailyTotal[]> {
+  if (!allowed) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from("dashboard_daily_signups")
     .select("day, total")
@@ -62,13 +72,17 @@ export async function fetchDailySignups(): Promise<DailyTotal[]> {
   const rows = data as DailyTotal[];
   const days: DailyTotal[] = [];
   for (const row of rows) {
-    days.push({ day: toDayText(row.day), total: row.total });
+    days.push({ day: keepDatePart(row.day), total: row.total });
   }
   return days;
 }
 
 // Complaints opened per day for the last 30 days (oldest day first).
-export async function fetchDailyComplaints(): Promise<DailyTotal[]> {
+export async function fetchDailyComplaints(allowed: boolean): Promise<DailyTotal[]> {
+  if (!allowed) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from("dashboard_daily_complaints")
     .select("day, total")
@@ -80,13 +94,17 @@ export async function fetchDailyComplaints(): Promise<DailyTotal[]> {
   const rows = data as DailyTotal[];
   const days: DailyTotal[] = [];
   for (const row of rows) {
-    days.push({ day: toDayText(row.day), total: row.total });
+    days.push({ day: keepDatePart(row.day), total: row.total });
   }
   return days;
 }
 
 // How many cars are in each status, in the order the chart shows them.
-export async function fetchCarsByStatus(): Promise<BreakdownTotal[]> {
+export async function fetchCarsByStatus(allowed: boolean): Promise<BreakdownTotal[]> {
+  if (!allowed) {
+    return [];
+  }
+
   const { data, error } = await supabase.from("dashboard_cars_by_status").select("status, total");
   if (error) {
     throw new Error(error.message);
@@ -96,11 +114,15 @@ export async function fetchCarsByStatus(): Promise<BreakdownTotal[]> {
   for (const row of data as CarStatusRow[]) {
     totalsByKey.set(row.status, row.total);
   }
-  return fillBreakdown(["available", "in_use", "maintenance", "inactive"], totalsByKey);
+  return fillBreakdown(CAR_STATUS_ORDER, totalsByKey);
 }
 
 // Open and in-progress complaints by priority, most urgent first.
-export async function fetchOpenComplaintsByPriority(): Promise<BreakdownTotal[]> {
+export async function fetchOpenComplaintsByPriority(allowed: boolean): Promise<BreakdownTotal[]> {
+  if (!allowed) {
+    return [];
+  }
+
   const { data, error } = await supabase
     .from("dashboard_open_complaints_by_priority")
     .select("priority, total");
@@ -112,5 +134,5 @@ export async function fetchOpenComplaintsByPriority(): Promise<BreakdownTotal[]>
   for (const row of data as PriorityRow[]) {
     totalsByKey.set(row.priority, row.total);
   }
-  return fillBreakdown(["urgent", "high", "medium", "low"], totalsByKey);
+  return fillBreakdown(PRIORITY_ORDER, totalsByKey);
 }

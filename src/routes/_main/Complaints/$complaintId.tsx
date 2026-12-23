@@ -11,6 +11,7 @@ import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/InfoCard";
+import { getAdminDisplayName } from "@/features/admins/adminText";
 import { ComplaintUpdateForm } from "@/features/complaints/ComplaintUpdateForm";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, showValue } from "@/lib/format";
@@ -113,10 +114,7 @@ function ComplaintDetailsPage() {
 
   let assignedTo = "Nobody";
   if (complaint.assigned_admin !== null) {
-    assignedTo = complaint.assigned_admin.email;
-    if (complaint.assigned_admin.full_name !== "") {
-      assignedTo = complaint.assigned_admin.full_name;
-    }
+    assignedTo = getAdminDisplayName(complaint.assigned_admin);
   }
 
   let description = "No description given.";

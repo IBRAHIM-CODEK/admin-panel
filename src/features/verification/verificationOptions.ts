@@ -4,10 +4,10 @@
 import type { SelectOption } from "@/types/options";
 
 export const VERIFICATION_STATUS_FILTER_OPTIONS: SelectOption[] = [
+  { value: "all", label: "All statuses" },
   { value: "pending", label: "Pending" },
   { value: "approved", label: "Approved" },
   { value: "rejected", label: "Rejected" },
-  { value: "all", label: "All statuses" },
 ];
 
 export const DOCUMENT_TYPE_FILTER_OPTIONS: SelectOption[] = [

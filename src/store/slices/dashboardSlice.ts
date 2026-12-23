@@ -55,51 +55,51 @@ const initialState: DashboardState = {
   errorMessage: "",
 };
 
-// Run a list request only when the role may read that data.
-// Otherwise return an empty list without asking the database.
-async function onlyIfAllowed<RowType>(
-  allowed: boolean,
-  loadRows: () => Promise<RowType[]>,
-): Promise<RowType[]> {
-  if (!allowed) {
-    return [];
-  }
-  return loadRows();
-}
-
 // Load everything the dashboard shows.
 export const loadDashboard = createAsyncThunk(
   "dashboard/loadDashboard",
   async (access: DashboardAccess) => {
-    // Everything on the dashboard is requested at the same time, and we
-    // wait for all of it together. Parts this role may not read are
-    // skipped and come back empty straight away.
-    const [
-      counts,
-      complaints,
-      verifications,
-      dailySignups,
-      carsByStatus,
-      dailyComplaints,
-      complaintsByPriority,
-    ] = await Promise.all([
-      fetchDashboardCounts(access),
-      onlyIfAllowed(access.complaints, fetchRecentOpenComplaints),
-      onlyIfAllowed(access.verification, fetchOldestPendingVerifications),
-      onlyIfAllowed(access.users, fetchDailySignups),
-      onlyIfAllowed(access.cars, fetchCarsByStatus),
-      onlyIfAllowed(access.complaints, fetchDailyComplaints),
-      onlyIfAllowed(access.complaints, fetchOpenComplaintsByPriority),
+    // Every request starts straight away and they all run at the same
+    // time. We only wait for them below, so the dashboard takes as long
+    // as the slowest request, not all of them added together.
+    // Parts this role may not read come back empty without a request.
+    const countsRequest = fetchDashboardCounts(access);
+    const complaintsRequest = fetchRecentOpenComplaints(access.complaints);
+    const verificationsRequest = fetchOldestPendingVerifications(access.verification);
+    const dailySignupsRequest = fetchDailySignups(access.users);
+    const dailyComplaintsRequest = fetchDailyComplaints(access.complaints);
+    const carsByStatusRequest = fetchCarsByStatus(access.cars);
+    const complaintsByPriorityRequest = fetchOpenComplaintsByPriority(access.complaints);
+
+    // Wait until every request has finished. If one fails, this throws
+    // and the dashboard shows the error.
+    await Promise.all([
+      countsRequest,
+      complaintsRequest,
+      verificationsRequest,
+      dailySignupsRequest,
+      dailyComplaintsRequest,
+      carsByStatusRequest,
+      complaintsByPriorityRequest,
     ]);
 
+    // All finished, so these just read the results.
+    const counts = await countsRequest;
+    const complaints = await complaintsRequest;
+    const verifications = await verificationsRequest;
+    const dailySignups = await dailySignupsRequest;
+    const dailyComplaints = await dailyComplaintsRequest;
+    const carsByStatus = await carsByStatusRequest;
+    const complaintsByPriority = await complaintsByPriorityRequest;
+
     return {
-      counts,
-      complaints,
-      verifications,
-      dailySignups,
-      dailyComplaints,
-      carsByStatus,
-      complaintsByPriority,
+      counts: counts,
+      complaints: complaints,
+      verifications: verifications,
+      dailySignups: dailySignups,
+      dailyComplaints: dailyComplaints,
+      carsByStatus: carsByStatus,
+      complaintsByPriority: complaintsByPriority,
     };
   },
 );

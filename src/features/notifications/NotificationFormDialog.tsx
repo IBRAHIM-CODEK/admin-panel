@@ -83,7 +83,6 @@ export function NotificationFormDialog({
   notification,
   onSaved,
 }: NotificationFormDialogProps) {
-  const isEditing = notification !== null;
   const [users, setUsers] = useState<RecipientOption[]>([]);
 
   // Load the list of users when the dialog opens.
@@ -127,11 +126,17 @@ export function NotificationFormDialog({
     }
   }
 
+  // Title depend on whether we create or edit.
+  let title = "New notification";
+  if (notification !== null) {
+    title = "Edit draft";
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit draft" : "New notification"}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             Notifications are saved as drafts. Use Send on the list when it is ready.
           </DialogDescription>

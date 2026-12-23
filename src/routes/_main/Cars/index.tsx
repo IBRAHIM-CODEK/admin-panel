@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -66,12 +66,12 @@ function CarsPage() {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No cars match these filters." />;
   } else {
     tableBody = rows.map((car) => (
-      <ClickableRow key={car.id} href={`/Cars/${car.id}`}>
+      <LinkRow key={car.id} href={`/Cars/${car.id}`}>
         <TableCell>
           <Link
             to="/Cars/$carId"
             params={{ carId: car.id }}
-            className="font-medium hover:underline"
+            className="font-medium group-hover/row:underline"
           >
             {car.plate_number}
           </Link>
@@ -85,7 +85,7 @@ function CarsPage() {
           <StatusBadge value={car.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(car.created_at)}</TableCell>
-      </ClickableRow>
+      </LinkRow>
     ));
   }
 

@@ -1,10 +1,9 @@
 // ---------------------------------------------------------------------
 // Verification page: identity documents waiting for review.
-// Click "Review" on a row to approve or reject it.
+// Click a row to see the document and approve or reject it.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ClickableRow } from "@/components/shared/ClickableRow";
+import { SelectableRow } from "@/components/shared/SelectableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -43,7 +42,8 @@ export const Route = createFileRoute("/_main/Verification")({
   component: VerificationPage,
 });
 
-const COLUMN_COUNT = 6;
+// Number of columns in the table (used by the loading / empty rows).
+const COLUMN_COUNT = 5;
 
 function VerificationPage() {
   const dispatch = useAppDispatch();
@@ -85,13 +85,8 @@ function VerificationPage() {
         userEmail = request.user.email;
       }
 
-      let buttonLabel = "View";
-      if (canReview && request.status === "pending") {
-        buttonLabel = "Review";
-      }
-
       return (
-        <ClickableRow key={request.id} onOpen={() => setSelectedRequest(request)}>
+        <SelectableRow key={request.id} onClick={() => setSelectedRequest(request)}>
           <TableCell>
             <div className="flex flex-col">
               <span className="font-medium">{userName}</span>
@@ -104,12 +99,7 @@ function VerificationPage() {
             <StatusBadge value={request.status} />
           </TableCell>
           <TableCell className="text-muted-foreground">{formatDate(request.created_at)}</TableCell>
-          <TableCell className="text-right">
-            <Button variant="outline" size="sm" onClick={() => setSelectedRequest(request)}>
-              {buttonLabel}
-            </Button>
-          </TableCell>
-        </ClickableRow>
+        </SelectableRow>
       );
     });
   }
@@ -152,9 +142,6 @@ function VerificationPage() {
               <TableHead>Number</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Sent</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>
@@ -171,7 +158,7 @@ function VerificationPage() {
         request={selectedRequest}
         canReview={canReview}
         onClose={() => setSelectedRequest(null)}
-        onReviewed={reloadTable}
+        onSaved={reloadTable}
       />
     </>
   );

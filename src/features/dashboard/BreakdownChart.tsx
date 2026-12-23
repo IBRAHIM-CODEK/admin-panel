@@ -9,6 +9,7 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { formatLabel } from "@/lib/format";
 import type { BreakdownTotal } from "@/services/dashboardChartsService";
 import { ChartCard, ChartDataTable } from "./ChartCard";
+import type { ChartTableCell } from "./ChartCard";
 
 interface BreakdownChartProps {
   title: string;
@@ -20,8 +21,9 @@ interface BreakdownChartProps {
   className?: string;
 }
 
-// Each bar is about 40px tall, plus a little room at the top and bottom.
+// Each bar gets 40px of height, plus a little room at the top and bottom.
 const ROW_HEIGHT = 40;
+const ROOM_ABOVE_AND_BELOW_BARS = 8;
 
 export function BreakdownChart({ title, itemName, note, items, className }: BreakdownChartProps) {
   const chartConfig: ChartConfig = {
@@ -31,14 +33,14 @@ export function BreakdownChart({ title, itemName, note, items, className }: Brea
   // Turn "in_use" into "In use" for the labels, and add up the total.
   let total = 0;
   const bars: { label: string; total: number }[] = [];
-  const tableRows: (string | number)[][] = [];
+  const tableRows: ChartTableCell[][] = [];
   for (const item of items) {
     total = total + item.total;
     bars.push({ label: formatLabel(item.key), total: item.total });
     tableRows.push([formatLabel(item.key), item.total]);
   }
 
-  const chartHeight = bars.length * ROW_HEIGHT + 8;
+  const chartHeight = bars.length * ROW_HEIGHT + ROOM_ABOVE_AND_BELOW_BARS;
 
   return (
     <ChartCard title={title} headline={String(total)} note={note} className={className}>

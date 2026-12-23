@@ -3,7 +3,9 @@
 // or remove a permission.
 //
 // To add a permission:
-//   1. Add an entry to PERMISSIONS below, for example:
+//   1. Add its key to the PermissionKey list below, for example:
+//        | "reports.read"
+//      and add an entry for it to PERMISSIONS, for example:
 //        {
 //          key: "reports.read",
 //          group: "Reports",
@@ -20,8 +22,9 @@
 //   4. Apply the migration (see supabase/README.md).
 //
 // Changing a group or description: edit it here and run step 2.
-// Removing a permission: delete its entry and run step 2. Roles lose
-// it, and any policy that still checks it will refuse everyone.
+// Removing a permission: delete its key from PermissionKey and its entry
+// from PERMISSIONS, then run step 2. Roles lose it, and any policy that
+// still checks it will refuse everyone.
 //
 // The super admin always gets every permission; you never list it.
 // After a permission exists, the super admin can give it to or take it
@@ -33,18 +36,38 @@
 // the Access control page decides.
 export type DefaultRole = "admin" | "support" | "viewer";
 
+// Every permission key, written out by hand. useHasPermission(), the
+// route guards and the sidebar use this type, so a misspelt key is a
+// type error instead of a button that silently never shows.
+// Keys are "area.action" in lowercase, for example "cars.write".
+export type PermissionKey =
+  | "users.read"
+  | "users.write"
+  | "verification.read"
+  | "verification.review"
+  | "cars.read"
+  | "cars.write"
+  | "locations.read"
+  | "complaints.read"
+  | "complaints.write"
+  | "queries.read"
+  | "queries.write"
+  | "notifications.read"
+  | "notifications.write"
+  | "admins.read"
+  | "logs.read";
+
 export interface PermissionDefinition {
-  // "area.action" in lowercase, for example "cars.write".
-  key: string;
+  key: PermissionKey;
   // Heading it appears under on the Access control page.
   group: string;
   // Shown next to its checkbox on the Access control page.
   description: string;
   // Built-in roles that get it when it is first added.
-  defaultRoles: readonly DefaultRole[];
+  defaultRoles: DefaultRole[];
 }
 
-export const PERMISSIONS = [
+export const PERMISSIONS: PermissionDefinition[] = [
   // ---- Users ----
   {
     key: "users.read",
@@ -146,9 +169,4 @@ export const PERMISSIONS = [
     description: "View the audit log",
     defaultRoles: ["admin"],
   },
-] as const satisfies readonly PermissionDefinition[];
-
-// Every permission key above, as a type: "users.read" | "users.write" | ...
-// useHasPermission() and the sidebar use it, so a misspelt key is a
-// type error instead of a button that silently never shows.
-export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
+];

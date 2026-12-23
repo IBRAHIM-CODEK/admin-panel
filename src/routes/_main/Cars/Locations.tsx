@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
 // Car locations page: the newest GPS point of every car, with a map of
-// the car you select in the table.
+// the car you select in the table. Click a row to show that car on the
+// map; click the plate to open the car's page.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -13,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ClickableRow } from "@/components/shared/ClickableRow";
+import { SelectableRow } from "@/components/shared/SelectableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -23,9 +24,13 @@ import { InfoCard } from "@/components/shared/InfoCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { LocationMap } from "@/features/locations/LocationMap";
-import { CAR_STATUS_FILTER_OPTIONS } from "@/features/locations/locationOptions";
-import { describeLastSeen, getSignalStatus } from "@/features/locations/lastSeen";
-import { formatDateTime, showValue } from "@/lib/format";
+import { CAR_LOCATION_STATUS_FILTER_OPTIONS } from "@/features/locations/locationOptions";
+import {
+  OFFLINE_AFTER_MINUTES,
+  describeLastSeen,
+  getSignalStatus,
+} from "@/features/locations/lastSeen";
+import { formatDateTime, formatSpeed } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   loadCarLocations,
@@ -41,7 +46,8 @@ export const Route = createFileRoute("/_main/Cars/Locations")({
   component: CarLocationsPage,
 });
 
-const COLUMN_COUNT = 6;
+// Number of columns in the table (used by the loading / empty rows).
+const COLUMN_COUNT = 5;
 
 function CarLocationsPage() {
   const dispatch = useAppDispatch();
@@ -65,6 +71,7 @@ function CarLocationsPage() {
   for (const row of rows) {
     if (row.car_id === selectedCarId) {
       selectedRow = row;
+      break;
     }
   }
   if (selectedRow === null && rows.length > 0) {
@@ -87,11 +94,10 @@ function CarLocationsPage() {
       }
 
       return (
-        <ClickableRow
+        <SelectableRow
           key={row.car_id}
-          href={`/Cars/${row.car_id}`}
-          selected={isSelected}
-          showArrow={false}
+          isSelected={isSelected}
+          onClick={() => setSelectedCarId(row.car_id)}
         >
           <TableCell>
             <div className="flex flex-col">
@@ -116,22 +122,26 @@ function CarLocationsPage() {
           <TableCell title={formatDateTime(row.recorded_at)}>
             {describeLastSeen(row.recorded_at)}
           </TableCell>
-          <TableCell>{showValue(row.speed_kmh)} km/h</TableCell>
-          <TableCell className="text-right">
-            <Button variant="outline" size="sm" onClick={() => setSelectedCarId(row.car_id)}>
-              Show on map
-            </Button>
-          </TableCell>
-        </ClickableRow>
+          <TableCell>{formatSpeed(row.speed_kmh)}</TableCell>
+        </SelectableRow>
       );
     });
   }
+
+  let mapTitle = "Map";
+  if (selectedRow !== null) {
+    mapTitle = "Map: " + selectedRow.plate_number;
+  }
+
+  const pageDescription =
+    "Where each car last reported its position. " +
+    `Cars silent for ${OFFLINE_AFTER_MINUTES} minutes show as offline.`;
 
   return (
     <>
       <PageHeader
         title="Car locations"
-        description="Where each car last reported its position. Cars silent for 15 minutes show as offline."
+        description={pageDescription}
         actions={
           <Button variant="outline" onClick={reloadTable}>
             Refresh
@@ -151,7 +161,7 @@ function CarLocationsPage() {
               <FilterSelect
                 label="Filter by car status"
                 value={filters.status}
-                options={CAR_STATUS_FILTER_OPTIONS}
+                options={CAR_LOCATION_STATUS_FILTER_OPTIONS}
                 onChange={(value) => dispatch(setCarLocationsStatusFilter(value))}
               />
             </>
@@ -165,9 +175,6 @@ function CarLocationsPage() {
                 <TableHead>Signal</TableHead>
                 <TableHead>Last seen</TableHead>
                 <TableHead>Speed</TableHead>
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>{tableBody}</TableBody>
@@ -180,7 +187,7 @@ function CarLocationsPage() {
           />
         </TableCard>
 
-        <InfoCard title={selectedRow === null ? "Map" : `Map: ${selectedRow.plate_number}`}>
+        <InfoCard title={mapTitle}>
           {selectedRow === null && (
             <p className="text-sm text-muted-foreground">Pick a car to see it on the map.</p>
           )}

@@ -47,7 +47,7 @@ src/
     _registration/     Login, AccessPending ("no access" screen)
   features/<name>/     Pieces used by one feature: form dialogs, dropdown options
   services/            All Supabase calls, one file per table/feature
-  Redux/
+  store/
     store.ts           Registers every slice
     hooks.ts           useAppDispatch, useAppSelector, useHasPermission
     slices/            One slice per list page (rows, filters, loading)
@@ -58,7 +58,10 @@ src/
     layout/            AppSidebar (add new pages to NAV_SECTIONS here)
   config/permissions.ts  THE list of permissions (see "Adding a permission")
   types/database.ts    One TypeScript interface per database table
+  types/lists.ts       PAGE_SIZE, PagedResult, LoadStatus (shared by list pages)
   lib/                 Small helpers (formatDate, getErrorMessage...)
+    supabaseClient.ts  The one Supabase client the whole app uses
+    routeGuards.ts     requireSession / requirePermission / requireSuperAdmin
 scripts/
   sync-permissions.ts  Run by `pnpm permissions:sync`
 supabase/
@@ -74,8 +77,8 @@ Every list page (Users, Cars, Complaints, ...) follows the same steps.
 
 1. **Service** (`services/usersService.ts`): `fetchUsers(filters)` builds a
    Supabase query from the filters and returns `{ rows, total }`.
-2. **Slice** (`Redux/slices/usersSlice.ts`): keeps `rows`, `total`,
-   `loadStatus`, `error` and `filters`. The `loadUsers` thunk calls the
+2. **Slice** (`store/slices/usersSlice.ts`): keeps `rows`, `total`,
+   `loadStatus`, `errorMessage` and `filters`. The `loadUsers` thunk calls the
    service. Reducers like `setUsersSearch` change a filter.
 3. **Page**: reads the slice with `useAppSelector`, and a `useEffect`
    dispatches `loadUsers(filters)` whenever the filters change.
@@ -85,6 +88,24 @@ Every list page (Users, Cars, Complaints, ...) follows the same steps.
 
 Detail pages (`/Users/$userId`) load their data straight from the service
 into local state, because no other page needs it.
+
+### Conventions
+
+- **Who can open a page** is checked in the route, before the page loads:
+  `beforeLoad: () => requirePermission("users.read")`. Someone without
+  that permission is sent to Home. Pages don't check it again.
+- **Table rows:** `<LinkRow href="/Users/123">` for a row that opens another
+  page (it shows an arrow), and `<SelectableRow onClick={...}>` for a row
+  that opens a dialog or picks something on the same page. Buttons and
+  links inside a row keep working on their own.
+- **Errors:** slices keep the message in `errorMessage`; pages catch with
+  `catch (error)` and show `getErrorMessage(error)`.
+- **`void dispatch(...)`** means "start this and don't wait for it". The
+  linter asks for it so a forgotten `await` is never an accident.
+- **No magic numbers:** a number with a meaning gets a name at the top of
+  the file, e.g. `const SEARCH_DELAY_MS = 300`.
+- **Plain code over clever code:** `if`/`else` and `for` loops instead of
+  nested ternaries or long `.reduce` chains.
 
 ## Permissions
 

@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -83,12 +83,12 @@ function CarComplaintsPage() {
     );
   } else {
     tableBody = rows.map((complaint) => (
-      <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
+      <LinkRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
         <TableCell>
           <Link
             to="/Complaints/$complaintId"
             params={{ complaintId: complaint.id }}
-            className="font-medium hover:underline"
+            className="font-medium group-hover/row:underline"
           >
             {complaint.title}
           </Link>
@@ -102,7 +102,7 @@ function CarComplaintsPage() {
           <StatusBadge value={complaint.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(complaint.created_at)}</TableCell>
-      </ClickableRow>
+      </LinkRow>
     ));
   }
 

@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -40,6 +40,14 @@ export const Route = createFileRoute("/_main/Users/$userId")({
   beforeLoad: () => requirePermission("users.read"),
   component: UserDetailsPage,
 });
+
+// The plate of the car the complaint is about, or "—" if there is none.
+function getCarPlate(complaint: UserComplaint): string {
+  if (complaint.car !== null) {
+    return complaint.car.plate_number;
+  }
+  return "—";
+}
 
 function UserDetailsPage() {
   const { userId } = Route.useParams();
@@ -201,17 +209,17 @@ function UserDetailsPage() {
               <TableMessageRow columns={6} message="This user has not made any complaints." />
             )}
             {complaints.map((complaint) => (
-              <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
+              <LinkRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
                 <TableCell className="font-medium">
                   <Link
                     to="/Complaints/$complaintId"
                     params={{ complaintId: complaint.id }}
-                    className="hover:underline"
+                    className="group-hover/row:underline"
                   >
                     {complaint.title}
                   </Link>
                 </TableCell>
-                <TableCell>{complaint.car === null ? "—" : complaint.car.plate_number}</TableCell>
+                <TableCell>{getCarPlate(complaint)}</TableCell>
                 <TableCell>
                   <StatusBadge value={complaint.priority} />
                 </TableCell>
@@ -219,7 +227,7 @@ function UserDetailsPage() {
                   <StatusBadge value={complaint.status} />
                 </TableCell>
                 <TableCell>{formatDate(complaint.created_at)}</TableCell>
-              </ClickableRow>
+              </LinkRow>
             ))}
           </TableBody>
         </Table>

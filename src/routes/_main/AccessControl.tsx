@@ -1,34 +1,23 @@
 // ---------------------------------------------------------------------
 // Access control page: roles on the left, the selected role's
-// permissions on the right. Only the super admin can open this page:
-// they create and delete roles and tick/untick permissions. System
-// roles are read-only. Everyone else gets a short "not allowed" message
-// (the sidebar link is hidden for them too).
+// permissions on the right. Only the super admin can open this page
+// (see requireSuperAdmin below): they create and delete roles and
+// tick/untick permissions. System roles are read-only.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { InfoCard } from "@/components/shared/InfoCard";
-import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { PermissionList } from "@/features/accessControl/PermissionList";
 import { RoleFormDialog } from "@/features/accessControl/RoleFormDialog";
+import { RolesTable } from "@/features/accessControl/RolesTable";
 import { getErrorMessage } from "@/lib/errors";
 import { formatLabel } from "@/lib/format";
-import { useIsSuperAdmin } from "@/store/hooks";
 import {
   addPermissionToRole,
   deleteRole,
@@ -38,7 +27,7 @@ import {
   removePermissionFromRole,
 } from "@/services/rolesService";
 import type { RoleWithCount } from "@/services/rolesService";
-import type { Permission, RolePermission } from "@/types/database";
+import type { Permission, Role, RolePermission } from "@/types/database";
 import { requireSuperAdmin } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/AccessControl")({
@@ -46,82 +35,66 @@ export const Route = createFileRoute("/_main/AccessControl")({
   component: AccessControlPage,
 });
 
-function AccessControlPage() {
-  const isSuperAdmin = useIsSuperAdmin();
-
-  if (!isSuperAdmin) {
-    return (
-      <PageHeader
-        title="Access control"
-        description="Only the super admin can manage roles and permissions."
-      />
-    );
-  }
-
-  return <AccessControlContent />;
+// Is this link the one between the given role and permission?
+function isLinkBetween(link: RolePermission, roleId: string, permissionId: string): boolean {
+  return link.role_id === roleId && link.permission_id === permissionId;
 }
 
-function AccessControlContent() {
-  // Only the super admin gets here, but keep the flag so the code reads
-  // the same as the other pages.
-  const canManage = useIsSuperAdmin();
-
+function AccessControlPage() {
   const [roles, setRoles] = useState<RoleWithCount[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
+  // Which role has which permission.
   const [links, setLinks] = useState<RolePermission[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [savingPermissionId, setSavingPermissionId] = useState("");
   const [formOpen, setFormOpen] = useState(false);
-  // Add 1 to this to load everything again (after creating/deleting a role).
-  const [reloadCount, setReloadCount] = useState(0);
 
   // Load roles, permissions and the links between them.
-  useEffect(() => {
-    let cancelled = false;
+  async function loadPage() {
+    try {
+      // Start the requests together instead of one after another.
+      const [loadedRoles, loadedPermissions, loadedLinks] = await Promise.all([
+        fetchRolesWithCounts(),
+        fetchPermissions(),
+        fetchRolePermissions(),
+      ]);
 
-    async function loadPage() {
-      try {
-        // Start the requests together instead of one after another.
-        const [loadedRoles, loadedPermissions, loadedLinks] = await Promise.all([
-          fetchRolesWithCounts(),
-          fetchPermissions(),
-          fetchRolePermissions(),
-        ]);
-        if (cancelled) {
-          return;
-        }
-        setRoles(loadedRoles);
-        setPermissions(loadedPermissions);
-        setLinks(loadedLinks);
-        setErrorMessage("");
-      } catch (error) {
-        if (cancelled) {
-          return;
-        }
-        setErrorMessage(getErrorMessage(error));
-      } finally {
-        setLoading(false);
-      }
+      setRoles(loadedRoles);
+      setPermissions(loadedPermissions);
+      setLinks(loadedLinks);
+      setErrorMessage("");
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error));
+    } finally {
+      setLoading(false);
     }
+  }
 
+  // Load the page once when it opens.
+  useEffect(() => {
+    // The linter can't see that loadPage only sets state after its await.
+    // oxlint-disable-next-line react/set-state-in-effect
     void loadPage();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadCount]);
+  }, []);
 
   // Which role is shown on the right. If none is picked (or the picked
   // one was deleted), show the first role.
-  let selectedRole: RoleWithCount | undefined = roles.find((role) => role.id === selectedRoleId);
-  if (selectedRole === undefined && roles.length > 0) {
+  let selectedRole: RoleWithCount | null = null;
+  for (const role of roles) {
+    if (role.id === selectedRoleId) {
+      selectedRole = role;
+      break;
+    }
+  }
+  if (selectedRole === null && roles.length > 0) {
     selectedRole = roles[0];
   }
 
   // Ids of the permissions the selected role has.
   const grantedIds: string[] = [];
-  if (selectedRole !== undefined) {
+  if (selectedRole !== null) {
     for (const link of links) {
       if (link.role_id === selectedRole.id) {
         grantedIds.push(link.permission_id);
@@ -130,7 +103,7 @@ function AccessControlContent() {
   }
 
   async function handleToggle(permission: Permission, granted: boolean) {
-    if (selectedRole === undefined) {
+    if (selectedRole === null) {
       return;
     }
     const roleId = selectedRole.id;
@@ -143,10 +116,13 @@ function AccessControlContent() {
         setLinks([...links, { role_id: roleId, permission_id: permission.id }]);
       } else {
         await removePermissionFromRole(roleId, permission.id);
-        // Remove the link from the list on screen.
-        const remainingLinks = links.filter(
-          (link) => !(link.role_id === roleId && link.permission_id === permission.id),
-        );
+        // Keep every link on screen except the one just removed.
+        const remainingLinks: RolePermission[] = [];
+        for (const link of links) {
+          if (!isLinkBetween(link, roleId, permission.id)) {
+            remainingLinks.push(link);
+          }
+        }
         setLinks(remainingLinks);
       }
     } catch (error) {
@@ -161,10 +137,15 @@ function AccessControlContent() {
       await deleteRole(role.id);
       toast.success("Role deleted");
       setSelectedRoleId("");
-      setReloadCount(reloadCount + 1);
+      void loadPage();
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
+  }
+
+  function handleRoleCreated(role: Role) {
+    setSelectedRoleId(role.id);
+    void loadPage();
   }
 
   // --- Loading and error states ---
@@ -181,18 +162,42 @@ function AccessControlContent() {
     return <PageHeader title="Access control" description={errorMessage} />;
   }
 
-  // Can the selected role's permissions be changed here?
-  let editable = false;
-  if (canManage && selectedRole !== undefined && !selectedRole.is_system) {
-    editable = true;
-  }
+  // Right side: the permissions of the selected role.
+  let permissionsCard = null;
+  if (selectedRole !== null) {
+    // System roles are fixed: no ticking, no deleting.
+    let permissionsNote = "Changes apply the next time an admin with this role signs in.";
+    let deleteButton = null;
+    if (selectedRole.is_system) {
+      permissionsNote = "This is a system role. Its permissions are fixed and cannot be changed.";
+    } else {
+      const deleteDescription =
+        `Admins with this role (${selectedRole.adminCount}) will be left without a role ` +
+        "and lose access until they get a new one. This cannot be undone.";
+      deleteButton = (
+        <ConfirmDialog
+          triggerLabel="Delete role"
+          title="Delete this role?"
+          description={deleteDescription}
+          confirmLabel="Delete role"
+          destructive
+          onConfirm={() => handleDeleteRole(selectedRole)}
+        />
+      );
+    }
 
-  // Text under the permissions heading.
-  let permissionsNote = "Changes apply the next time an admin with this role signs in.";
-  if (selectedRole !== undefined && selectedRole.is_system) {
-    permissionsNote = "This is a system role. Its permissions are fixed and cannot be changed.";
-  } else if (!canManage) {
-    permissionsNote = "Only the super admin can change permissions.";
+    permissionsCard = (
+      <InfoCard title={"Permissions — " + formatLabel(selectedRole.name)} actions={deleteButton}>
+        <p className="text-sm text-muted-foreground">{permissionsNote}</p>
+        <PermissionList
+          permissions={permissions}
+          grantedIds={grantedIds}
+          editable={!selectedRole.is_system}
+          savingId={savingPermissionId}
+          onToggle={handleToggle}
+        />
+      </InfoCard>
+    );
   }
 
   return (
@@ -201,95 +206,23 @@ function AccessControlContent() {
         title="Access control"
         description="Roles decide what each admin can see and change."
         actions={
-          canManage && (
-            <Button onClick={() => setFormOpen(true)}>
-              <PlusIcon data-icon="inline-start" />
-              Add role
-            </Button>
-          )
+          <Button onClick={() => setFormOpen(true)}>
+            <PlusIcon data-icon="inline-start" />
+            Add role
+          </Button>
         }
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        {/* Left: the list of roles */}
-        <InfoCard title="Roles">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Role</TableHead>
-                <TableHead className="text-right">Admins</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {roles.length === 0 && <TableMessageRow columns={2} message="No roles yet." />}
-              {roles.map((role) => {
-                let isSelected = false;
-                if (selectedRole !== undefined && selectedRole.id === role.id) {
-                  isSelected = true;
-                }
-
-                return (
-                  <TableRow
-                    key={role.id}
-                    data-state={isSelected ? "selected" : undefined}
-                    className="cursor-pointer"
-                    onClick={() => setSelectedRoleId(role.id)}
-                  >
-                    <TableCell className="whitespace-normal">
-                      <div className="flex flex-col gap-1">
-                        <span className="flex items-center gap-2 font-medium">
-                          {formatLabel(role.name)}
-                          {role.is_system && <Badge variant="outline">System</Badge>}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{role.description}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">{role.adminCount}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </InfoCard>
-
-        {/* Right: permissions of the selected role */}
-        {selectedRole !== undefined && (
-          <InfoCard
-            title={`Permissions — ${formatLabel(selectedRole.name)}`}
-            actions={
-              canManage &&
-              !selectedRole.is_system && (
-                <ConfirmDialog
-                  triggerLabel="Delete role"
-                  title="Delete this role?"
-                  description={`Admins with this role (${selectedRole.adminCount}) will be left without a role and lose access until they get a new one. This cannot be undone.`}
-                  confirmLabel="Delete role"
-                  destructive
-                  onConfirm={() => handleDeleteRole(selectedRole)}
-                />
-              )
-            }
-          >
-            <p className="text-sm text-muted-foreground">{permissionsNote}</p>
-            <PermissionList
-              permissions={permissions}
-              grantedIds={grantedIds}
-              editable={editable}
-              savingId={savingPermissionId}
-              onToggle={handleToggle}
-            />
-          </InfoCard>
-        )}
+        <RolesTable
+          roles={roles}
+          selectedRole={selectedRole}
+          onSelectRole={(role) => setSelectedRoleId(role.id)}
+        />
+        {permissionsCard}
       </div>
 
-      <RoleFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        onSaved={(role) => {
-          setSelectedRoleId(role.id);
-          setReloadCount(reloadCount + 1);
-        }}
-      />
+      <RoleFormDialog open={formOpen} onOpenChange={setFormOpen} onSaved={handleRoleCreated} />
     </>
   );
 }

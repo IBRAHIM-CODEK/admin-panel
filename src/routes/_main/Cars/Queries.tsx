@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------
 // Car queries page: questions users ask about cars.
-// Click a subject to read the full message and answer it.
+// Click a row to read the full message and answer it.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { SelectableRow } from "@/components/shared/SelectableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -20,7 +20,8 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableCard } from "@/components/shared/TableCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
-import { CarQueryDialog, getCarPlate, getUserName } from "@/features/carQueries/CarQueryDialog";
+import { CarQueryDialog } from "@/features/carQueries/CarQueryDialog";
+import { getAskedByName, getCarPlate } from "@/features/carQueries/carQueryText";
 import { CAR_QUERY_STATUS_FILTER_OPTIONS } from "@/features/carQueries/carQueryOptions";
 import { formatDate } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/_main/Cars/Queries")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 5;
 
 function CarQueriesPage() {
   const dispatch = useAppDispatch();
@@ -70,23 +71,15 @@ function CarQueriesPage() {
     );
   } else {
     tableBody = rows.map((carQuery) => (
-      <ClickableRow key={carQuery.id} onOpen={() => setSelectedQuery(carQuery)} showArrow>
-        <TableCell>
-          <button
-            type="button"
-            className="font-medium hover:underline"
-            onClick={() => setSelectedQuery(carQuery)}
-          >
-            {carQuery.subject}
-          </button>
-        </TableCell>
+      <SelectableRow key={carQuery.id} onClick={() => setSelectedQuery(carQuery)}>
+        <TableCell className="font-medium">{carQuery.subject}</TableCell>
         <TableCell>{getCarPlate(carQuery)}</TableCell>
-        <TableCell className="text-muted-foreground">{getUserName(carQuery)}</TableCell>
+        <TableCell className="text-muted-foreground">{getAskedByName(carQuery)}</TableCell>
         <TableCell>
           <StatusBadge value={carQuery.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(carQuery.created_at)}</TableCell>
-      </ClickableRow>
+      </SelectableRow>
     ));
   }
 
@@ -119,7 +112,6 @@ function CarQueriesPage() {
               <TableHead>Asked by</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
-              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>
@@ -135,7 +127,7 @@ function CarQueriesPage() {
       <CarQueryDialog
         carQuery={selectedQuery}
         onClose={() => setSelectedQuery(null)}
-        onChanged={reloadTable}
+        onSaved={reloadTable}
       />
     </>
   );

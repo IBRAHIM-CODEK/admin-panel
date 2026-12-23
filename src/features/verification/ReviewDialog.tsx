@@ -37,11 +37,11 @@ interface ReviewDialogProps {
   request: VerificationRow | null;
   canReview: boolean;
   onClose: () => void;
-  // Called after a request was approved or rejected.
-  onReviewed: () => void;
+  // Called after a request was approved or rejected, to reload the table.
+  onSaved: () => void;
 }
 
-export function ReviewDialog({ request, canReview, onClose, onReviewed }: ReviewDialogProps) {
+export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDialogProps) {
   // When true, show the "reason for rejecting" form.
   const [rejecting, setRejecting] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -61,7 +61,7 @@ export function ReviewDialog({ request, canReview, onClose, onReviewed }: Review
     try {
       await approveVerification(request.id);
       toast.success("Request approved. The user is now verified.");
-      onReviewed();
+      onSaved();
       handleOpenChange(false);
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -77,7 +77,7 @@ export function ReviewDialog({ request, canReview, onClose, onReviewed }: Review
     try {
       await rejectVerification(request.id, values.reason);
       toast.success("Request rejected");
-      onReviewed();
+      onSaved();
       handleOpenChange(false);
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -94,6 +94,28 @@ export function ReviewDialog({ request, canReview, onClose, onReviewed }: Review
   }
 
   const isPending = request.status === "pending";
+  // Approve / reject buttons first; the reason form after clicking Reject.
+  const showDecisionButtons = canReview && isPending && !rejecting;
+  const showRejectForm = canReview && isPending && rejecting;
+
+  let approveLabel = "Approve";
+  if (approving) {
+    approveLabel = "Approving...";
+  }
+
+  let fileLink = <span>No file uploaded</span>;
+  if (request.document_url !== null) {
+    fileLink = (
+      <a
+        href={request.document_url}
+        target="_blank"
+        rel="noreferrer"
+        className="text-primary hover:underline"
+      >
+        Open document
+      </a>
+    );
+  }
 
   return (
     <Dialog open={true} onOpenChange={handleOpenChange}>
@@ -122,38 +144,24 @@ export function ReviewDialog({ request, canReview, onClose, onReviewed }: Review
           <DetailItem label="Number">{request.document_number}</DetailItem>
           <DetailItem label="Sent">{formatDateTime(request.created_at)}</DetailItem>
           <DetailItem label="Reviewed">{formatDateTime(request.reviewed_at)}</DetailItem>
-          <DetailItem label="File">
-            {request.document_url === null && "No file uploaded"}
-            {request.document_url !== null && (
-              <a
-                href={request.document_url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary hover:underline"
-              >
-                Open document
-              </a>
-            )}
-          </DetailItem>
+          <DetailItem label="File">{fileLink}</DetailItem>
           {request.status === "rejected" && (
             <DetailItem label="Rejection reason">{showValue(request.rejection_reason)}</DetailItem>
           )}
         </DetailGrid>
 
-        {/* Approve / reject buttons, only for pending requests */}
-        {canReview && isPending && !rejecting && (
+        {showDecisionButtons && (
           <DialogFooter>
             <Button variant="outline" onClick={() => setRejecting(true)}>
               Reject
             </Button>
             <Button disabled={approving} onClick={handleApprove}>
-              {approving ? "Approving..." : "Approve"}
+              {approveLabel}
             </Button>
           </DialogFooter>
         )}
 
-        {/* Reason form, shown after clicking Reject */}
-        {canReview && isPending && rejecting && (
+        {showRejectForm && (
           <Formik
             initialValues={{ reason: "" }}
             validationSchema={rejectSchema}

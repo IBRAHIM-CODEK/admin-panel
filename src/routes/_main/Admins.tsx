@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ClickableRow } from "@/components/shared/ClickableRow";
+import { SelectableRow } from "@/components/shared/SelectableRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -122,7 +122,7 @@ function AdminsPage() {
     return myAdmin.id === admin.id;
   }
 
-  // The buttons at the end of each row.
+  // The button at the end of each row. Clicking the row itself opens the edit form.
   function renderActions(admin: AdminWithRole) {
     if (!canEdit) {
       return null;
@@ -131,10 +131,7 @@ function AdminsPage() {
       return <span className="text-xs text-muted-foreground">Ask another admin</span>;
     }
     return (
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={() => openEditForm(admin)}>
-          {admin.status === "pending" ? "Review" : "Edit"}
-        </Button>
+      <div className="flex justify-end">
         <ConfirmDialog
           triggerLabel="Remove"
           title="Remove this admin?"
@@ -166,15 +163,8 @@ function AdminsPage() {
         name = "—";
       }
 
-      // Admins who may edit can click the row to open the edit form.
-      // Nobody can edit their own row, so that row is not clickable.
-      let openRow: (() => void) | undefined = undefined;
-      if (canEdit && !isMyRow(admin)) {
-        openRow = () => openEditForm(admin);
-      }
-
-      return (
-        <ClickableRow key={admin.id} onOpen={openRow}>
+      const cells = (
+        <>
           <TableCell className="font-medium">
             <span className="flex items-center gap-2">
               {name}
@@ -188,8 +178,20 @@ function AdminsPage() {
           </TableCell>
           <TableCell className="text-muted-foreground">{formatDate(admin.created_at)}</TableCell>
           <TableCell className="text-right">{renderActions(admin)}</TableCell>
-        </ClickableRow>
+        </>
       );
+
+      // Admins who may edit can click the row to open the edit form.
+      // Nobody can edit their own row, so that row is not clickable.
+      const canOpen = canEdit && !isMyRow(admin);
+      if (canOpen) {
+        return (
+          <SelectableRow key={admin.id} onClick={() => openEditForm(admin)}>
+            {cells}
+          </SelectableRow>
+        );
+      }
+      return <TableRow key={admin.id}>{cells}</TableRow>;
     });
   }
 
@@ -248,13 +250,15 @@ function AdminsPage() {
         />
       </TableCard>
 
-      <AdminFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        admin={editingAdmin}
-        roles={roles}
-        onSaved={reloadTable}
-      />
+      {editingAdmin !== null && (
+        <AdminFormDialog
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          admin={editingAdmin}
+          roles={roles}
+          onSaved={reloadTable}
+        />
+      )}
 
       <AddAdminDialog
         open={addFormOpen}

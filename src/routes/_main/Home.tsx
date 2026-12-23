@@ -4,41 +4,18 @@
 // Each part only shows if the admin's role can read that data.
 // ---------------------------------------------------------------------
 import { useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Car, CircleQuestionMark, MessageSquareWarning, ShieldCheck, Users } from "lucide-react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { StatusBadge } from "@/components/shared/StatusBadge";
-import { InfoCard } from "@/components/shared/InfoCard";
-import { TableMessageRow } from "@/components/shared/TableStateRows";
-import { BreakdownChart } from "@/features/dashboard/BreakdownChart";
-import { ComplaintsChart } from "@/features/dashboard/ComplaintsChart";
-import { SignupsChart } from "@/features/dashboard/SignupsChart";
-import { StatCard } from "@/features/dashboard/StatCard";
-import { formatDate, formatLabel } from "@/lib/format";
+import { DashboardCharts } from "@/features/dashboard/DashboardCharts";
+import { NewestComplaintsCard } from "@/features/dashboard/NewestComplaintsCard";
+import { StatCards } from "@/features/dashboard/StatCards";
+import { WaitingVerificationsCard } from "@/features/dashboard/WaitingVerificationsCard";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import { loadDashboard } from "@/store/slices/dashboardSlice";
-import type { DashboardComplaint } from "@/services/dashboardService";
 
 export const Route = createFileRoute("/_main/Home")({
   component: HomePage,
 });
-
-// The plate of the car a complaint is about, e.g. "FLX-101".
-function getComplaintCarPlate(complaint: DashboardComplaint): string {
-  if (complaint.car !== null) {
-    return complaint.car.plate_number;
-  }
-  return "—";
-}
 
 function HomePage() {
   const dispatch = useAppDispatch();
@@ -87,173 +64,22 @@ function HomePage() {
 
       {loadStatus === "failed" && <p className="text-sm text-destructive">{errorMessage}</p>}
 
-      {/* Key numbers */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {canReadUsers && (
-          <StatCard
-            label="Users"
-            value={counts.totalUsers}
-            icon={Users}
-            to="/Users"
-            loading={loading}
-          />
-        )}
-        {canReadVerification && (
-          <StatCard
-            label="Pending verifications"
-            value={counts.pendingVerifications}
-            icon={ShieldCheck}
-            to="/Verification"
-            loading={loading}
-          />
-        )}
-        {canReadCars && (
-          <StatCard
-            label="Cars in use"
-            value={counts.carsInUse}
-            hint={`of ${counts.totalCars} cars`}
-            icon={Car}
-            to="/Cars"
-            loading={loading}
-          />
-        )}
-        {canReadComplaints && (
-          <StatCard
-            label="Open complaints"
-            value={counts.openComplaints}
-            icon={MessageSquareWarning}
-            to="/Cars/Complaints"
-            loading={loading}
-          />
-        )}
-        {canReadQueries && (
-          <StatCard
-            label="Open car queries"
-            value={counts.openQueries}
-            icon={CircleQuestionMark}
-            to="/Cars/Queries"
-            loading={loading}
-          />
-        )}
-      </div>
+      <StatCards counts={counts} loading={loading} />
 
-      {/* Charts. Wide charts take two of the three columns on large screens. */}
       {loadStatus === "succeeded" && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          {canReadUsers && <SignupsChart days={dailySignups} className="lg:col-span-2" />}
-          {canReadCars && (
-            <BreakdownChart
-              title="Fleet status"
-              itemName="Cars"
-              note="cars in the fleet"
-              items={carsByStatus}
-            />
-          )}
-          {canReadComplaints && (
-            <ComplaintsChart days={dailyComplaints} className="lg:col-span-2" />
-          )}
-          {canReadComplaints && (
-            <BreakdownChart
-              title="Open complaints by priority"
-              itemName="Complaints"
-              note="open or in progress"
-              items={complaintsByPriority}
-            />
-          )}
-        </div>
+        <DashboardCharts
+          dailySignups={dailySignups}
+          dailyComplaints={dailyComplaints}
+          carsByStatus={carsByStatus}
+          complaintsByPriority={complaintsByPriority}
+        />
       )}
 
       {/* Work that needs attention */}
       <div className="grid gap-6 xl:grid-cols-2">
-        {canReadComplaints && (
-          <InfoCard title="Newest open complaints">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Complaint</TableHead>
-                  <TableHead>About</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>Created</TableHead>
-                  <ArrowColumnHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {!loading && complaints.length === 0 && (
-                  <TableMessageRow columns={5} message="No open complaints. Nice work." />
-                )}
-                {complaints.map((complaint) => (
-                  <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
-                    <TableCell className="max-w-56 truncate font-medium">
-                      <Link
-                        to="/Complaints/$complaintId"
-                        params={{ complaintId: complaint.id }}
-                        className="hover:underline"
-                      >
-                        {complaint.title}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{getComplaintCarPlate(complaint)}</TableCell>
-                    <TableCell>
-                      <StatusBadge value={complaint.priority} />
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatDate(complaint.created_at)}
-                    </TableCell>
-                  </ClickableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </InfoCard>
-        )}
-
+        {canReadComplaints && <NewestComplaintsCard complaints={complaints} loading={loading} />}
         {canReadVerification && (
-          <InfoCard
-            title="Waiting longest for verification"
-            actions={
-              <Link to="/Verification" className="text-sm text-primary hover:underline">
-                Review all
-              </Link>
-            }
-          >
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Document</TableHead>
-                  <TableHead>Sent</TableHead>
-                  <ArrowColumnHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {!loading && verifications.length === 0 && (
-                  <TableMessageRow columns={4} message="No requests waiting." />
-                )}
-                {verifications.map((request) => {
-                  let userName = "Unknown user";
-                  if (request.user !== null) {
-                    userName = request.user.full_name;
-                  }
-                  return (
-                    <ClickableRow key={request.id} href={`/Users/${request.user_id}`}>
-                      <TableCell>
-                        <Link
-                          to="/Users/$userId"
-                          params={{ userId: request.user_id }}
-                          className="font-medium hover:underline"
-                        >
-                          {userName}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{formatLabel(request.document_type)}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatDate(request.created_at)}
-                      </TableCell>
-                    </ClickableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </InfoCard>
+          <WaitingVerificationsCard verifications={verifications} loading={loading} />
         )}
       </div>
     </>
