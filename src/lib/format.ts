@@ -89,3 +89,19 @@ export function formatSpeed(speedKmh: number | null): string {
   }
   return `${speedKmh} km/h`;
 }
+
+// 89 -> "$89.00"
+export function formatMoney(amount: number): string {
+  return amount.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
+}
+
+// How many days from today until a calendar day like "2027-03-01".
+// 0 = today, negative = already passed.
+export function daysUntil(day: string): number {
+  const [year, month, dayOfMonth] = day.split("-");
+  const target = new Date(Number(year), Number(month) - 1, Number(dayOfMonth));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const millisecondsPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((target.getTime() - today.getTime()) / millisecondsPerDay);
+}

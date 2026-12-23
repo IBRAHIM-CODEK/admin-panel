@@ -47,6 +47,8 @@ export type PermissionKey =
   | "verification.review"
   | "cars.read"
   | "cars.write"
+  | "branches.read"
+  | "branches.write"
   | "locations.read"
   | "complaints.read"
   | "complaints.write"
@@ -105,6 +107,20 @@ export const PERMISSIONS: PermissionDefinition[] = [
     key: "cars.write",
     group: "Cars",
     description: "Create, edit and delete cars",
+    defaultRoles: ["admin"],
+  },
+
+  // ---- Branches ----
+  {
+    key: "branches.read",
+    group: "Branches",
+    description: "View pickup and return branches",
+    defaultRoles: ["admin", "support", "viewer"],
+  },
+  {
+    key: "branches.write",
+    group: "Branches",
+    description: "Create, edit and close branches",
     defaultRoles: ["admin"],
   },
 

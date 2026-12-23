@@ -7,6 +7,7 @@ import type { LinkProps } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
+  Building2,
   Car,
   CircleQuestionMark,
   KeyRound,
@@ -79,6 +80,18 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/Verification",
         icon: ShieldCheck,
         permission: "verification.read",
+      },
+    ],
+  },
+  {
+    label: "Rentals",
+    items: [
+      {
+        title: "Branches",
+        tooltip: "Pickup and return places",
+        to: "/Branches",
+        icon: Building2,
+        permission: "branches.read",
       },
     ],
   },

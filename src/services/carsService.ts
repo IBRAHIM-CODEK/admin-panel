@@ -5,7 +5,16 @@
 import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
-import type { Car, CarLatestLocation, CarQuery, CarStatus, Complaint } from "@/types/database";
+import type {
+  Car,
+  CarCategory,
+  CarFuelType,
+  CarLatestLocation,
+  CarQuery,
+  CarStatus,
+  CarTransmission,
+  Complaint,
+} from "@/types/database";
 import type { PagedResult } from "@/types/lists";
 
 // How many complaints and queries the car details page shows.
@@ -16,6 +25,8 @@ export interface CarFilters {
   search: string;
   // "all" or one of the car statuses
   status: string;
+  // "all" or one of the car categories
+  category: string;
   page: number;
 }
 
@@ -30,6 +41,17 @@ export interface CarInput {
   seats: string;
   vin: string;
   status: CarStatus;
+  category: CarCategory;
+  transmission: CarTransmission;
+  fuel_type: CarFuelType;
+  daily_rate: string;
+  odometer_km: string;
+  // "" = no home branch
+  branch_id: string;
+  // "" = not entered
+  registration_expiry: string;
+  insurance_expiry: string;
+  image_url: string;
 }
 
 // Load one page of cars that match the filters, newest first.
@@ -46,6 +68,10 @@ export async function fetchCars(filters: CarFilters): Promise<PagedResult<Car>> 
 
   if (filters.status !== "all") {
     query = query.eq("status", filters.status);
+  }
+
+  if (filters.category !== "all") {
+    query = query.eq("category", filters.category);
   }
 
   // Only ask for the rows on this page.
@@ -75,6 +101,15 @@ export async function fetchCarById(carId: string): Promise<Car> {
   return data as Car;
 }
 
+// An empty text box is saved as null.
+function emptyToNull(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  return trimmed;
+}
+
 // Turn the form values into a database row.
 // Empty text boxes are saved as null, and numbers are converted.
 function toDatabaseRow(input: CarInput) {
@@ -97,6 +132,15 @@ function toDatabaseRow(input: CarInput) {
     seats: Number(input.seats),
     vin: vin,
     status: input.status,
+    category: input.category,
+    transmission: input.transmission,
+    fuel_type: input.fuel_type,
+    daily_rate: Number(input.daily_rate),
+    odometer_km: Number(input.odometer_km),
+    branch_id: emptyToNull(input.branch_id),
+    registration_expiry: emptyToNull(input.registration_expiry),
+    insurance_expiry: emptyToNull(input.insurance_expiry),
+    image_url: emptyToNull(input.image_url),
   };
 }
 

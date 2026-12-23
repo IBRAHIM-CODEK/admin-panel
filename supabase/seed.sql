@@ -154,3 +154,45 @@ insert into public.notifications (title, body, audience, status) values
 insert into public.notifications (title, body, audience, user_id, status) values
   ('Your ID was approved', 'Thanks Olivia, your identity is now verified.', 'single_user',
    (select id from public.users where email = 'olivia.smith@example.com'), 'sent');
+
+
+-- ---------------------------------------------------------------------
+-- Branches (pickup and return places)
+-- ---------------------------------------------------------------------
+insert into public.branches (name, address, city, phone, opening_hours, is_active) values
+  ('Sydney CBD',       '120 George St',           'Sydney',    '+61 2 9000 1001', 'Mon-Fri 7am-7pm, Sat-Sun 8am-5pm', true),
+  ('Sydney Airport',   'Domestic Terminal 2',     'Sydney',    '+61 2 9000 1002', 'Every day 5am-11pm',              true),
+  ('Melbourne CBD',    '45 Collins St',           'Melbourne', '+61 3 9000 1003', 'Mon-Fri 7am-7pm, Sat 8am-4pm',    true),
+  ('Brisbane Airport', 'Domestic Terminal',       'Brisbane',  '+61 7 9000 1004', 'Every day 6am-10pm',              true),
+  ('Parramatta',       '8 Church St',             'Sydney',    '+61 2 9000 1005', 'Closed for renovation',           false);
+
+-- ---------------------------------------------------------------------
+-- Rental details for every car: category, gearbox, fuel, price per
+-- day, odometer and home branch.
+-- ---------------------------------------------------------------------
+update public.cars as car
+set
+  category = details.category,
+  transmission = details.transmission,
+  fuel_type = details.fuel_type,
+  daily_rate = details.daily_rate,
+  odometer_km = details.odometer_km,
+  branch_id = (select branch.id from public.branches as branch where branch.name = details.branch_name),
+  registration_expiry = current_date + details.registration_days,
+  insurance_expiry = current_date + details.insurance_days
+from (values
+  ('FLX-101', 'midsize', 'automatic', 'hybrid',   89.00, 18400, 'Sydney CBD',        210, 150),
+  ('FLX-102', 'compact', 'automatic', 'petrol',   69.00, 32100, 'Sydney Airport',    95,  300),
+  ('FLX-103', 'suv',     'automatic', 'electric', 119.00, 9800, 'Sydney CBD',        320, 40),
+  ('FLX-104', 'suv',     'automatic', 'electric', 115.00, 12500, 'Melbourne CBD',    18,  200),
+  ('FLX-105', 'luxury',  'automatic', 'electric', 139.00, 21000, 'Sydney Airport',   150, 260),
+  ('FLX-106', 'luxury',  'automatic', 'electric', 149.00, 15200, 'Sydney CBD',       240, 12),
+  ('FLX-107', 'midsize', 'automatic', 'petrol',   79.00, 45800, 'Brisbane Airport',  60,  90),
+  ('FLX-108', 'suv',     'automatic', 'petrol',   99.00, 38900, 'Melbourne CBD',     280, 330),
+  ('FLX-109', 'van',     'manual',    'diesel',   159.00, 61200, 'Sydney Airport',   130, 170),
+  ('FLX-110', 'compact', 'automatic', 'electric', 89.00, 70300, 'Parramatta',        -20, -5),
+  ('FLX-111', 'economy', 'automatic', 'electric', 59.00, 28700, 'Brisbane Airport',  190, 220),
+  ('FLX-112', 'compact', 'automatic', 'electric', 85.00, 6400,  'Melbourne CBD',     350, 365)
+) as details (plate_number, category, transmission, fuel_type, daily_rate, odometer_km, branch_name, registration_days, insurance_days)
+where car.plate_number = details.plate_number;
+

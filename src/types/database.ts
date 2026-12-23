@@ -73,9 +73,27 @@ export interface VerificationRequest {
   updated_at: string;
 }
 
+// ----- Branches -----
+
+// A place where customers pick up and return cars.
+export interface Branch {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  phone: string | null;
+  opening_hours: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 // ----- Cars -----
 
 export type CarStatus = "available" | "in_use" | "maintenance" | "inactive";
+export type CarCategory = "economy" | "compact" | "midsize" | "suv" | "van" | "luxury";
+export type CarTransmission = "automatic" | "manual";
+export type CarFuelType = "petrol" | "diesel" | "hybrid" | "electric";
 
 export interface Car {
   id: string;
@@ -87,6 +105,19 @@ export interface Car {
   seats: number;
   vin: string | null;
   status: CarStatus;
+  category: CarCategory;
+  transmission: CarTransmission;
+  fuel_type: CarFuelType;
+  // Price per day in dollars, e.g. 89.
+  daily_rate: number;
+  odometer_km: number;
+  // The branch the car normally lives at.
+  branch_id: string | null;
+  // Dates like "2027-03-01", or null if not entered.
+  registration_expiry: string | null;
+  insurance_expiry: string | null;
+  // Photo for the customer website (https only).
+  image_url: string | null;
   created_at: string;
   updated_at: string;
 }
