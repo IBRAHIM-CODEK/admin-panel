@@ -270,8 +270,20 @@ export function AppSidebar() {
 
   return (
     <Sidebar variant="floating" collapsible="icon" className="group-data-[side=left]:border-r-0">
-      <SidebarHeader className="px-4 py-4 text-base font-semibold tracking-tight">
-        Flux
+      {/* The brand. When the sidebar is collapsed to icons only the "F" mark
+          shows, lined up with the icons below it. */}
+      <SidebarHeader className="py-3">
+        <div className="flex h-8 items-center gap-2 px-2 group-data-[collapsible=icon]:px-1">
+          <span
+            aria-hidden="true"
+            className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground"
+          >
+            F
+          </span>
+          <span className="truncate text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+            Flux
+          </span>
+        </div>
       </SidebarHeader>
 
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
