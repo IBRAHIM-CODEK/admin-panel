@@ -6,6 +6,7 @@
 //   active    -> Take back car
 //   completed / cancelled / no_show -> nothing (these are final)
 // Only shown to admins with "bookings.write" (the page checks that).
+// Every button asks the admin why (a reason that is kept in the logs).
 // ---------------------------------------------------------------------
 import { useState } from "react";
 import { toast } from "sonner";
@@ -40,9 +41,9 @@ export function BookingActions({
   const [handOverOpen, setHandOverOpen] = useState(false);
   const [takeBackOpen, setTakeBackOpen] = useState(false);
 
-  async function handleConfirm() {
+  async function handleConfirm(reason: string) {
     try {
-      await confirmBooking(booking.id);
+      await confirmBooking(booking.id, reason);
       toast.success("Booking confirmed");
       onChanged();
     } catch (error) {
@@ -50,9 +51,9 @@ export function BookingActions({
     }
   }
 
-  async function handleNoShow() {
+  async function handleNoShow(reason: string) {
     try {
-      await markBookingNoShow(booking.id);
+      await markBookingNoShow(booking.id, reason);
       toast.success("Marked as no-show");
       onChanged();
     } catch (error) {
@@ -81,7 +82,7 @@ export function BookingActions({
           title="Confirm this booking?"
           description="The customer can collect the car at the pickup time."
           confirmLabel="Confirm booking"
-          onConfirm={handleConfirm}
+          onConfirm={(reason) => handleConfirm(reason)}
         />
       )}
 
@@ -108,7 +109,7 @@ export function BookingActions({
           description="Use this when the customer never came to collect the car. It can't be undone."
           confirmLabel="Mark no-show"
           destructive
-          onConfirm={handleNoShow}
+          onConfirm={(reason) => handleNoShow(reason)}
         />
       )}
 

@@ -3,6 +3,7 @@
 // about cars). Every function throws an Error if Supabase fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { CarQuery, CarQueryStatus } from "@/types/database";
@@ -75,6 +76,7 @@ export async function fetchCarQueries(filters: CarQueryFilters): Promise<PagedRe
 export async function answerCarQuery(
   queryId: string,
   input: CarQueryAnswerInput,
+  reason: string,
 ): Promise<CarQueryRow> {
   // An empty answer box is saved as null.
   let answer: string | null = input.answer.trim();
@@ -87,15 +89,20 @@ export async function answerCarQuery(
     .update({ answer: answer, status: input.status })
     .eq("id", queryId)
     .select(CAR_QUERY_SELECT)
-    .single();
+    .single()
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
   return data as CarQueryRow;
 }
 
-export async function deleteCarQuery(queryId: string): Promise<void> {
-  const { error } = await supabase.from("car_queries").delete().eq("id", queryId);
+export async function deleteCarQuery(queryId: string, reason: string): Promise<void> {
+  const { error } = await supabase
+    .from("car_queries")
+    .delete()
+    .eq("id", queryId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

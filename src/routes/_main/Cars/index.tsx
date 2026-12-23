@@ -17,11 +17,11 @@ import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableCard } from "@/components/shared/TableCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
+import { CarStatusMenu } from "@/features/cars/CarStatusMenu";
 import {
   CAR_CATEGORY_FILTER_OPTIONS,
   CAR_STATUS_FILTER_OPTIONS,
@@ -88,7 +88,12 @@ function CarsPage() {
         <TableCell>{getCategoryLabel(car.category)}</TableCell>
         <TableCell>{formatMoney(car.daily_rate)}</TableCell>
         <TableCell>
-          <StatusBadge value={car.status} />
+          <CarStatusMenu
+            carId={car.id}
+            plateNumber={car.plate_number}
+            status={car.status}
+            onChanged={reloadTable}
+          />
         </TableCell>
       </LinkRow>
     ));

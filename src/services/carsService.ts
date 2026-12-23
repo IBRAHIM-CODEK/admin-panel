@@ -3,6 +3,7 @@
 // car details page. Every function throws an Error if Supabase fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type {
@@ -161,21 +162,42 @@ export async function createCar(input: CarInput): Promise<Car> {
   return data as Car;
 }
 
-export async function updateCar(carId: string, input: CarInput): Promise<Car> {
+export async function updateCar(carId: string, input: CarInput, reason: string): Promise<Car> {
   const { data, error } = await supabase
     .from("cars")
     .update(toDatabaseRow(input))
     .eq("id", carId)
     .select()
-    .single();
+    .single()
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
   return data as Car;
 }
 
-export async function deleteCar(carId: string): Promise<void> {
-  const { error } = await supabase.from("cars").delete().eq("id", carId);
+// Change only the status (the quick status menu on the Cars pages).
+export async function updateCarStatus(
+  carId: string,
+  status: CarStatus,
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("cars")
+    .update({ status: status })
+    .eq("id", carId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function deleteCar(carId: string, reason: string): Promise<void> {
+  const { error } = await supabase
+    .from("cars")
+    .delete()
+    .eq("id", carId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

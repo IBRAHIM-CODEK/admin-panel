@@ -82,9 +82,9 @@ function TemporaryAccessPage() {
     setPage(1);
   }
 
-  async function handleTakeBack(row: TemporaryAccessRow) {
+  async function handleTakeBack(row: TemporaryAccessRow, reason: string) {
     try {
-      await takeBackTemporaryAccess(row.id);
+      await takeBackTemporaryAccess(row.id, reason);
       toast.success("Access taken back");
       void loadRows();
     } catch (error) {
@@ -130,7 +130,7 @@ function TemporaryAccessPage() {
             description={`${adminName} loses "${accessText}" straight away.`}
             confirmLabel="Take back"
             destructive
-            onConfirm={() => handleTakeBack(row)}
+            onConfirm={(reason) => handleTakeBack(row, reason)}
           />
         );
       }

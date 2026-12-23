@@ -111,6 +111,12 @@ export function LogDetailsDialog({ log, onClose }: LogDetailsDialogProps) {
     recordId = log.record_id;
   }
 
+  // Older entries and new records (inserts) have no reason.
+  let reasonText = "No reason given.";
+  if (log.reason !== null) {
+    reasonText = log.reason;
+  }
+
   return (
     <Dialog open={true} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl">
@@ -123,6 +129,11 @@ export function LogDetailsDialog({ log, onClose }: LogDetailsDialogProps) {
             By {actor} on {formatDateTime(log.created_at)}. Record id: {recordId}
           </DialogDescription>
         </DialogHeader>
+
+        <div className="rounded-2xl border p-3 text-sm">
+          <p className="text-xs font-medium text-muted-foreground">Reason / note</p>
+          <p className="whitespace-pre-wrap">{reasonText}</p>
+        </div>
 
         <div className="max-h-[60vh] overflow-y-auto">
           <Table>

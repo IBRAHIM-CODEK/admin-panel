@@ -15,7 +15,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { SelectField, TextField } from "@/components/form/FormFields";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { createUser, updateUser } from "@/services/usersService";
 import type { UserInput } from "@/services/usersService";
@@ -33,6 +35,14 @@ const userSchema = Yup.object({
   status: Yup.string().oneOf(["active", "suspended", "banned"]).required(),
 });
 
+// Editing also needs a reason (it is kept in the logs).
+const editUserSchema = userSchema.shape({ reason: changeReasonRule });
+
+// The form's values: the user fields plus the reason for an edit.
+interface UserFormValues extends UserInput {
+  reason: string;
+}
+
 interface UserFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -43,9 +53,9 @@ interface UserFormDialogProps {
 }
 
 // Work out the starting values of the form.
-function getInitialValues(user: AppUser | null): UserInput {
+function getInitialValues(user: AppUser | null): UserFormValues {
   if (user === null) {
-    return { full_name: "", email: "", phone: "", city: "", status: "active" };
+    return { full_name: "", email: "", phone: "", city: "", status: "active", reason: "" };
   }
 
   let phone = "";
@@ -63,18 +73,19 @@ function getInitialValues(user: AppUser | null): UserInput {
     phone: phone,
     city: city,
     status: user.status,
+    reason: "",
   };
 }
 
 export function UserFormDialog({ open, onOpenChange, user, onSaved }: UserFormDialogProps) {
-  async function handleSubmit(values: UserInput) {
+  async function handleSubmit(values: UserFormValues) {
     try {
       let savedUser: AppUser;
       if (user === null) {
         savedUser = await createUser(values);
         toast.success("User created");
       } else {
-        savedUser = await updateUser(user.id, values);
+        savedUser = await updateUser(user.id, values, values.reason);
         toast.success("User updated");
       }
       onSaved(savedUser);
@@ -87,9 +98,11 @@ export function UserFormDialog({ open, onOpenChange, user, onSaved }: UserFormDi
   // Title and description depend on whether we create or edit.
   let title = "Add user";
   let description = "Create a new customer account.";
+  let schema = userSchema;
   if (user !== null) {
     title = "Edit user";
     description = "Change this user's details.";
+    schema = editUserSchema;
   }
 
   return (
@@ -102,7 +115,7 @@ export function UserFormDialog({ open, onOpenChange, user, onSaved }: UserFormDi
 
         <Formik
           initialValues={getInitialValues(user)}
-          validationSchema={userSchema}
+          validationSchema={schema}
           onSubmit={handleSubmit}
         >
           {(formik) => (
@@ -113,6 +126,7 @@ export function UserFormDialog({ open, onOpenChange, user, onSaved }: UserFormDi
                 <TextField name="phone" label="Phone (optional)" type="tel" />
                 <TextField name="city" label="City (optional)" />
                 <SelectField name="status" label="Status" options={USER_STATUS_OPTIONS} />
+                {user !== null && <ChangeReasonField />}
               </FieldGroup>
 
               <DialogFooter>

@@ -3,6 +3,7 @@
 // Pass `booking={null}` to create, or a booking to edit.
 // The database works out the price and refuses double bookings; this
 // form checks what it can first and shows the database's message if not.
+// Editing also asks for a reason, which is kept in the logs.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField, TextareaField, TextField } from "@/components/form/FormFields";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { DetailItem } from "@/components/shared/DetailItem";
 import { getErrorMessage } from "@/lib/errors";
 import {
@@ -35,7 +37,8 @@ import type {
 import { fetchOpenBranches } from "@/services/branchesService";
 import type { Branch } from "@/types/database";
 import { NEW_BOOKING_STATUS_OPTIONS } from "./bookingOptions";
-import { bookingSchema, getInitialValues } from "./bookingFormValues";
+import { bookingSchema, editBookingSchema, getInitialValues } from "./bookingFormValues";
+import type { BookingFormValues } from "./bookingFormValues";
 import {
   addMissingOption,
   buildBranchOptions,
@@ -101,12 +104,21 @@ export function BookingFormDialog({
     };
   }, [open, isCreating]);
 
-  async function handleSubmit(values: BookingInput) {
-    // Number boxes give Formik numbers, but the service expects text.
+  async function handleSubmit(values: BookingFormValues) {
+    // Only the booking's own fields go to the service; the reason is
+    // passed on its own. Number boxes give Formik numbers, but the
+    // service expects text.
     const input: BookingInput = {
-      ...values,
+      user_id: values.user_id,
+      car_id: values.car_id,
+      pickup_branch_id: values.pickup_branch_id,
+      return_branch_id: values.return_branch_id,
+      pickup_at: values.pickup_at,
+      return_at: values.return_at,
+      status: values.status,
       discount_amount: String(readMoneyBox(values.discount_amount)),
       deposit_amount: String(readMoneyBox(values.deposit_amount)),
+      notes: values.notes,
     };
     try {
       if (booking === null) {
@@ -114,7 +126,7 @@ export function BookingFormDialog({
         toast.success("Booking made");
         onSaved(newBookingId);
       } else {
-        await updateBooking(booking.id, input);
+        await updateBooking(booking.id, input, values.reason);
         toast.success("Booking updated");
         onSaved(booking.id);
       }
@@ -122,6 +134,11 @@ export function BookingFormDialog({
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
+  }
+
+  let validationSchema = bookingSchema;
+  if (!isCreating) {
+    validationSchema = editBookingSchema;
   }
 
   let carOptions = buildCarOptions(cars);
@@ -162,7 +179,7 @@ export function BookingFormDialog({
 
         <Formik
           initialValues={getInitialValues(booking)}
-          validationSchema={bookingSchema}
+          validationSchema={validationSchema}
           onSubmit={handleSubmit}
         >
           {(formik) => (
@@ -213,6 +230,7 @@ export function BookingFormDialog({
                   <SelectField name="status" label="Status" options={NEW_BOOKING_STATUS_OPTIONS} />
                 )}
                 <TextareaField name="notes" label="Notes (optional)" rows={3} />
+                {!isCreating && <ChangeReasonField />}
               </FieldGroup>
 
               <DialogFooter>

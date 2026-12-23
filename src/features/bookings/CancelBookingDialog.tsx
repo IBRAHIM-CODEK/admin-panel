@@ -1,6 +1,8 @@
 // ---------------------------------------------------------------------
 // Pop-up for cancelling a booking. A reason is required (the database
 // refuses a cancel without one). Cancelling is final.
+// The same reason is saved on the booking and kept in the logs, so the
+// admin only types it once.
 // ---------------------------------------------------------------------
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -15,11 +17,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TextareaField } from "@/components/form/FormFields";
+import { MAX_REASON_LENGTH, MIN_REASON_LENGTH } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { cancelBooking } from "@/services/bookingsService";
-
-const MIN_REASON_LENGTH = 3;
-const MAX_REASON_LENGTH = 500;
 
 const cancelSchema = Yup.object({
   reason: Yup.string()

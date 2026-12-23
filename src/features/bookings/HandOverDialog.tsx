@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------
 // Pop-up for handing the car to the customer (confirmed -> active).
-// Asks for the odometer reading as the car leaves. The database then
-// marks the car "in use".
+// Asks for the odometer reading as the car leaves, and a reason for the
+// logs. The database then marks the car "in use" (and logs that with
+// the same reason).
 // ---------------------------------------------------------------------
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -16,6 +17,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TextField } from "@/components/form/FormFields";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { pickUpBooking } from "@/services/bookingsService";
 
@@ -31,10 +34,12 @@ const handOverSchema = Yup.object({
   odometer_out: Yup.string()
     .required("Enter the odometer reading")
     .test("odometer-range", "Enter a whole number of kilometres", isOdometerInRange),
+  reason: changeReasonRule,
 });
 
 interface HandOverValues {
   odometer_out: string;
+  reason: string;
 }
 
 interface HandOverDialogProps {
@@ -63,7 +68,7 @@ export function HandOverDialog({
 
   async function handleSubmit(values: HandOverValues) {
     try {
-      await pickUpBooking(bookingId, Number(values.odometer_out));
+      await pickUpBooking(bookingId, Number(values.odometer_out), values.reason);
       toast.success("Car handed over");
       onDone();
       onOpenChange(false);
@@ -83,7 +88,7 @@ export function HandOverDialog({
         </DialogHeader>
 
         <Formik
-          initialValues={{ odometer_out: startingOdometer }}
+          initialValues={{ odometer_out: startingOdometer, reason: "" }}
           validationSchema={handOverSchema}
           onSubmit={handleSubmit}
         >
@@ -95,6 +100,7 @@ export function HandOverDialog({
                 type="number"
                 description={odometerHint}
               />
+              <ChangeReasonField />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                   Cancel

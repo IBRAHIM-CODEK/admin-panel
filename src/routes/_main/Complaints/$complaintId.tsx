@@ -63,12 +63,12 @@ function ComplaintDetailsPage() {
     };
   }, [complaintId]);
 
-  async function handleDelete() {
+  async function handleDelete(reason: string) {
     if (complaint === null) {
       return;
     }
     try {
-      await deleteComplaint(complaint.id);
+      await deleteComplaint(complaint.id, reason);
       toast.success("Complaint deleted");
       await navigate({ to: "/Cars/Complaints" });
     } catch (error) {

@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField, TextareaField, TextField } from "@/components/form/FormFields";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import {
   createMaintenance,
@@ -73,7 +75,18 @@ function getTodayText(): string {
   return `${today.getFullYear()}-${month}-${day}`;
 }
 
-function getInitialValues(record: MaintenanceRow | null, carId: string | null): MaintenanceInput {
+// The form's values: the record fields plus the reason for an edit.
+interface MaintenanceFormValues extends MaintenanceInput {
+  reason: string;
+}
+
+// Editing also needs a reason (it is kept in the logs).
+const editMaintenanceSchema = maintenanceSchema.shape({ reason: changeReasonRule });
+
+function getInitialValues(
+  record: MaintenanceRow | null,
+  carId: string | null,
+): MaintenanceFormValues {
   if (record === null) {
     let startingCarId = "";
     if (carId !== null) {
@@ -87,6 +100,7 @@ function getInitialValues(record: MaintenanceRow | null, carId: string | null): 
       scheduled_for: getTodayText(),
       cost: "",
       odometer_km: "",
+      reason: "",
     };
   }
 
@@ -107,6 +121,7 @@ function getInitialValues(record: MaintenanceRow | null, carId: string | null): 
     scheduled_for: record.scheduled_for,
     cost: cost,
     odometer_km: odometer,
+    reason: "",
   };
 }
 
@@ -137,13 +152,13 @@ export function MaintenanceFormDialog({
       .catch((error: unknown) => toast.error(getErrorMessage(error)));
   }, [showCarPicker]);
 
-  async function handleSubmit(values: MaintenanceInput) {
+  async function handleSubmit(values: MaintenanceFormValues) {
     try {
       if (record === null) {
         await createMaintenance(values);
         toast.success("Work added");
       } else {
-        await updateMaintenance(record.id, values);
+        await updateMaintenance(record.id, values, values.reason);
         toast.success("Work updated");
       }
       onSaved();
@@ -156,7 +171,9 @@ export function MaintenanceFormDialog({
   let title = "Add work";
   let description =
     "Plan a service or record a repair. Starting the work takes the car off the road.";
+  let schema = maintenanceSchema;
   if (record !== null) {
+    schema = editMaintenanceSchema;
     title = "Edit work";
     description = "Set it to Completed when the car is ready to rent again.";
     if (record.car !== null) {
@@ -174,7 +191,7 @@ export function MaintenanceFormDialog({
 
         <Formik
           initialValues={getInitialValues(record, carId)}
-          validationSchema={maintenanceSchema}
+          validationSchema={schema}
           onSubmit={handleSubmit}
         >
           {(formik) => (
@@ -200,6 +217,7 @@ export function MaintenanceFormDialog({
                   <TextField name="cost" label="Cost ($, optional)" type="number" />
                   <TextField name="odometer_km" label="Odometer (km, optional)" type="number" />
                 </div>
+                {record !== null && <ChangeReasonField />}
               </FieldGroup>
 
               <DialogFooter>

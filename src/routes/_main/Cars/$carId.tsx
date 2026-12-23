@@ -47,6 +47,7 @@ import {
 import { fetchBranchById } from "@/services/branchesService";
 import { fetchBookingsForCar } from "@/services/bookingsService";
 import { CarMaintenanceCard } from "@/features/maintenance/CarMaintenanceCard";
+import { CarStatusMenu } from "@/features/cars/CarStatusMenu";
 import type { BookingRow } from "@/services/bookingsService";
 import type { Branch, Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
@@ -166,9 +167,9 @@ function CarDetailsPage() {
     }
   }
 
-  async function handleDelete() {
+  async function handleDelete(reason: string) {
     try {
-      await deleteCar(carId);
+      await deleteCar(carId, reason);
       toast.success("Car deleted");
       await navigate({ to: "/Cars" });
     } catch (error) {
@@ -213,6 +214,12 @@ function CarDetailsPage() {
         actions={
           canEdit && (
             <>
+              <CarStatusMenu
+                carId={car.id}
+                plateNumber={car.plate_number}
+                status={car.status}
+                onChanged={() => void reloadCar()}
+              />
               <Button variant="outline" onClick={() => setFormOpen(true)}>
                 Edit
               </Button>

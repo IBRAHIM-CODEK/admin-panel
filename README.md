@@ -106,6 +106,13 @@ into local state, because no other page needs it.
   the file, e.g. `const SEARCH_DELAY_MS = 300`.
 - **Plain code over clever code:** `if`/`else` and `for` loops instead of
   nested ternaries or long `.reduce` chains.
+- **Every update and delete needs a reason.** Ask for it with
+  `<ChangeReasonField />` in edit forms, `<ConfirmDialog>` for buttons, or
+  `<ReasonDialog>` for anything else, and pass it to the service, which sends
+  it with `.setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason))`
+  (see `src/lib/changeReason.ts`). The database saves it in the log next
+  to the change, shows it on the Logs page, and refuses an admin's update or
+  delete without one. Adding something new needs no reason.
 
 ## Permissions
 

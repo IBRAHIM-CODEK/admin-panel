@@ -7,6 +7,9 @@
 //   - they can't change their own role
 //   - they can only delete roles nobody has
 // System roles (super admin) can't be changed by anyone.
+//
+// Ticking a permission saves straight away. Unticking one, or deleting a
+// role, first asks for a reason, which is kept in the logs.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -17,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { InfoCard } from "@/components/shared/InfoCard";
+import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { PermissionList } from "@/features/roles/PermissionList";
 import { RoleFormDialog } from "@/features/roles/RoleFormDialog";
 import { RolesTable } from "@/features/roles/RolesTable";
@@ -59,6 +63,9 @@ function RolesPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [savingPermissionId, setSavingPermissionId] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  // The permission the admin unticked, waiting for a reason before it is removed.
+  const [permissionToRemove, setPermissionToRemove] = useState<Permission | null>(null);
+  const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
 
   let myRoleId = "";
   if (myAdmin !== null && myAdmin.role_id !== null) {
@@ -148,29 +155,25 @@ function RolesPage() {
     }
   }
 
+  // Ticking adds the permission straight away. Unticking opens the
+  // reason pop-up; handleRemovePermission runs after it is confirmed.
   async function handleToggle(permission: Permission, granted: boolean) {
     if (selectedRole === null) {
       return;
     }
+
+    if (!granted) {
+      setPermissionToRemove(permission);
+      setRemoveDialogOpen(true);
+      return;
+    }
+
     const roleId = selectedRole.id;
     setSavingPermissionId(permission.id);
-
     try {
-      if (granted) {
-        await addPermissionToRole(roleId, permission.id);
-        // Add the new link to the list on screen.
-        setLinks([...links, { role_id: roleId, permission_id: permission.id }]);
-      } else {
-        await removePermissionFromRole(roleId, permission.id);
-        // Keep every link on screen except the one just removed.
-        const remainingLinks: RolePermission[] = [];
-        for (const link of links) {
-          if (!isLinkBetween(link, roleId, permission.id)) {
-            remainingLinks.push(link);
-          }
-        }
-        setLinks(remainingLinks);
-      }
+      await addPermissionToRole(roleId, permission.id);
+      // Add the new link to the list on screen.
+      setLinks([...links, { role_id: roleId, permission_id: permission.id }]);
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -178,9 +181,34 @@ function RolesPage() {
     }
   }
 
-  async function handleDeleteRole(role: RoleWithCount) {
+  async function handleRemovePermission(reason: string) {
+    if (selectedRole === null || permissionToRemove === null) {
+      return;
+    }
+    const roleId = selectedRole.id;
+    const permissionId = permissionToRemove.id;
+    setSavingPermissionId(permissionId);
+
     try {
-      await deleteRole(role.id);
+      await removePermissionFromRole(roleId, permissionId, reason);
+      // Keep every link on screen except the one just removed.
+      const remainingLinks: RolePermission[] = [];
+      for (const link of links) {
+        if (!isLinkBetween(link, roleId, permissionId)) {
+          remainingLinks.push(link);
+        }
+      }
+      setLinks(remainingLinks);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setSavingPermissionId("");
+    }
+  }
+
+  async function handleDeleteRole(role: RoleWithCount, reason: string) {
+    try {
+      await deleteRole(role.id, reason);
       toast.success("Role deleted");
       setSelectedRoleId("");
       void loadPage();
@@ -211,7 +239,7 @@ function RolesPage() {
   // Right side: the permissions of the selected role.
   let permissionsCard = null;
   if (selectedRole !== null) {
-    let permissionsNote = "Changes apply straight away.";
+    let permissionsNote = "Ticking a permission applies straight away. Unticking asks why first.";
     if (selectedRole.is_system) {
       permissionsNote = "This is a system role. Its permissions are fixed and cannot be changed.";
     } else if (!canEditRole(selectedRole)) {
@@ -232,7 +260,7 @@ function RolesPage() {
           description={deleteDescription}
           confirmLabel="Delete role"
           destructive
-          onConfirm={() => handleDeleteRole(selectedRole)}
+          onConfirm={(reason) => handleDeleteRole(selectedRole, reason)}
         />
       );
     }
@@ -250,6 +278,13 @@ function RolesPage() {
         />
       </InfoCard>
     );
+  }
+
+  // Words for the "remove permission" pop-up, e.g.
+  // "Remove 'View cars' from Front desk lead?"
+  let removeTitle = "Remove this permission?";
+  if (permissionToRemove !== null && selectedRole !== null) {
+    removeTitle = `Remove '${permissionToRemove.description}' from ${formatLabel(selectedRole.name)}?`;
   }
 
   return (
@@ -283,6 +318,16 @@ function RolesPage() {
           onSaved={handleRoleCreated}
         />
       )}
+
+      <ReasonDialog
+        open={removeDialogOpen}
+        onOpenChange={setRemoveDialogOpen}
+        title={removeTitle}
+        description="Admins with this role lose this permission straight away."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={(reason) => handleRemovePermission(reason)}
+      />
     </>
   );
 }

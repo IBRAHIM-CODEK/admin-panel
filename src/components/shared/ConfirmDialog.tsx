@@ -1,18 +1,12 @@
 // ---------------------------------------------------------------------
-// "Are you sure?" pop-up. Shows a button; clicking it opens the dialog,
-// and onConfirm only runs if the user clicks the confirm button.
+// A button that opens an "Are you sure?" pop-up asking for a reason.
+// onConfirm only runs if the user types a reason and clicks confirm.
+// Every use is an update or delete, so it always asks why (the reason
+// is kept in the logs).
 // ---------------------------------------------------------------------
 import { useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ReasonDialog } from "./ReasonDialog";
 
 interface ConfirmDialogProps {
   // Text on the button that opens the dialog.
@@ -22,7 +16,7 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   // Use true for deletes and other actions that cannot be undone.
   destructive?: boolean;
-  onConfirm: () => Promise<void>;
+  onConfirm: (reason: string) => Promise<void>;
 }
 
 export function ConfirmDialog({
@@ -34,17 +28,6 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   const [open, setOpen] = useState(false);
-  const [working, setWorking] = useState(false);
-
-  async function handleConfirm() {
-    setWorking(true);
-    try {
-      await onConfirm();
-      setOpen(false);
-    } finally {
-      setWorking(false);
-    }
-  }
 
   let buttonVariant: "destructive" | "default" = "default";
   if (destructive) {
@@ -57,20 +40,15 @@ export function ConfirmDialog({
         {triggerLabel}
       </Button>
 
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{title}</AlertDialogTitle>
-            <AlertDialogDescription>{description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={working}>Cancel</AlertDialogCancel>
-            <Button variant={buttonVariant} disabled={working} onClick={handleConfirm}>
-              {working ? "Working..." : confirmLabel}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ReasonDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={description}
+        confirmLabel={confirmLabel}
+        destructive={destructive}
+        onConfirm={onConfirm}
+      />
     </>
   );
 }

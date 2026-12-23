@@ -4,6 +4,7 @@
 // never sent from here (the table's column grants also forbid it).
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { AppNotification, NotificationAudience } from "@/types/database";
@@ -105,15 +106,18 @@ export async function createNotification(input: NotificationInput): Promise<void
 }
 
 // Change a draft. Sent notifications cannot be changed.
+// reason is why it was changed; it is kept in the audit log.
 export async function updateNotification(
   notificationId: string,
   input: NotificationInput,
+  reason: string,
 ): Promise<void> {
   const { data, error } = await supabase
     .from("notifications")
     .update(toDatabaseRow(input))
     .eq("id", notificationId)
-    .select("id");
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
@@ -123,12 +127,14 @@ export async function updateNotification(
 }
 
 // Mark a draft as sent. The database sets sent_at.
-export async function sendNotification(notificationId: string): Promise<void> {
+// note is kept in the audit log next to the change.
+export async function sendNotification(notificationId: string, note: string): Promise<void> {
   const { data, error } = await supabase
     .from("notifications")
     .update({ status: "sent" })
     .eq("id", notificationId)
-    .select("id");
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(note));
   if (error) {
     throw new Error(error.message);
   }
@@ -138,12 +144,14 @@ export async function sendNotification(notificationId: string): Promise<void> {
 }
 
 // Delete a draft. Sent notifications are kept.
-export async function deleteNotification(notificationId: string): Promise<void> {
+// reason is why it was deleted; it is kept in the audit log.
+export async function deleteNotification(notificationId: string, reason: string): Promise<void> {
   const { data, error } = await supabase
     .from("notifications")
     .delete()
     .eq("id", notificationId)
-    .select("id");
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

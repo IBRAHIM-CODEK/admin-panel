@@ -5,9 +5,12 @@
 // gives each booking its number, refuses double bookings, and updates
 // the car when it is picked up or returned. These functions only send
 // what the admin typed or clicked.
+// Every change to an existing booking needs the admin's reason, which
+// the database keeps in the audit log (see src/lib/changeReason.ts).
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
@@ -216,7 +219,12 @@ export async function createBooking(input: BookingInput): Promise<string> {
 }
 
 // Change a booking that hasn't started yet. The customer can't change.
-export async function updateBooking(bookingId: string, input: BookingInput): Promise<void> {
+// `reason` is why the admin made the change (kept in the audit log).
+export async function updateBooking(
+  bookingId: string,
+  input: BookingInput,
+  reason: string,
+): Promise<void> {
   const row = toDatabaseRow(input);
   const { error } = await supabase
     .from("bookings")
@@ -230,7 +238,8 @@ export async function updateBooking(bookingId: string, input: BookingInput): Pro
       deposit_amount: row.deposit_amount,
       notes: row.notes,
     })
-    .eq("id", bookingId);
+    .eq("id", bookingId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(explainBookingError(error.message));
   }
@@ -248,37 +257,59 @@ function explainBookingError(message: string): string {
 }
 
 // ----- Status changes (the buttons on the booking page) -----
+// Each one takes the admin's reason, which is kept in the audit log.
+// When the car changes too (hand over / take back), the database logs
+// that with the same reason, so it is only sent once.
 
-async function updateBookingFields(bookingId: string, fields: object): Promise<void> {
-  const { error } = await supabase.from("bookings").update(fields).eq("id", bookingId);
+async function updateBookingFields(
+  bookingId: string,
+  fields: object,
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("bookings")
+    .update(fields)
+    .eq("id", bookingId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(explainBookingError(error.message));
   }
 }
 
 // pending -> confirmed
-export async function confirmBooking(bookingId: string): Promise<void> {
-  await updateBookingFields(bookingId, { status: "confirmed" });
+export async function confirmBooking(bookingId: string, reason: string): Promise<void> {
+  await updateBookingFields(bookingId, { status: "confirmed" }, reason);
 }
 
 // The customer collects the car. The database marks the car "in use".
-export async function pickUpBooking(bookingId: string, odometerOut: number): Promise<void> {
-  await updateBookingFields(bookingId, { status: "active", odometer_out: odometerOut });
+export async function pickUpBooking(
+  bookingId: string,
+  odometerOut: number,
+  reason: string,
+): Promise<void> {
+  await updateBookingFields(bookingId, { status: "active", odometer_out: odometerOut }, reason);
 }
 
 // The customer brings the car back. The database marks the car
 // "available" and saves the new odometer reading.
-export async function returnBooking(bookingId: string, odometerIn: number): Promise<void> {
-  await updateBookingFields(bookingId, { status: "completed", odometer_in: odometerIn });
+export async function returnBooking(
+  bookingId: string,
+  odometerIn: number,
+  reason: string,
+): Promise<void> {
+  await updateBookingFields(bookingId, { status: "completed", odometer_in: odometerIn }, reason);
 }
 
+// The cancel reason is saved on the booking and is also the reason kept
+// in the audit log, so the admin only types it once.
 export async function cancelBooking(bookingId: string, reason: string): Promise<void> {
-  await updateBookingFields(bookingId, { status: "cancelled", cancel_reason: reason.trim() });
+  const fields = { status: "cancelled", cancel_reason: reason.trim() };
+  await updateBookingFields(bookingId, fields, reason);
 }
 
 // The customer never came to collect the car.
-export async function markBookingNoShow(bookingId: string): Promise<void> {
-  await updateBookingFields(bookingId, { status: "no_show" });
+export async function markBookingNoShow(bookingId: string, reason: string): Promise<void> {
+  await updateBookingFields(bookingId, { status: "no_show" }, reason);
 }
 
 // ----- Pickers for the booking form -----

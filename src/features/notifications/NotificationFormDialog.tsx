@@ -18,8 +18,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { SelectField, TextareaField, TextField } from "@/components/form/FormFields";
 import type { SelectOption } from "@/types/options";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import {
   createNotification,
@@ -41,6 +43,14 @@ const notificationSchema = Yup.object({
   }),
 });
 
+// Editing a draft also needs a reason (it is kept in the logs).
+const editNotificationSchema = notificationSchema.shape({ reason: changeReasonRule });
+
+// The form's values: the notification fields plus the reason for an edit.
+interface NotificationFormValues extends NotificationInput {
+  reason: string;
+}
+
 interface NotificationFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -50,9 +60,9 @@ interface NotificationFormDialogProps {
 }
 
 // Work out the starting values of the form.
-function getInitialValues(notification: AppNotification | null): NotificationInput {
+function getInitialValues(notification: AppNotification | null): NotificationFormValues {
   if (notification === null) {
-    return { title: "", body: "", audience: "all_users", user_id: "" };
+    return { title: "", body: "", audience: "all_users", user_id: "", reason: "" };
   }
 
   let userId = "";
@@ -65,6 +75,7 @@ function getInitialValues(notification: AppNotification | null): NotificationInp
     body: notification.body,
     audience: notification.audience,
     user_id: userId,
+    reason: "",
   };
 }
 
@@ -110,13 +121,13 @@ export function NotificationFormDialog({
     };
   }, [open]);
 
-  async function handleSubmit(values: NotificationInput) {
+  async function handleSubmit(values: NotificationFormValues) {
     try {
       if (notification === null) {
         await createNotification(values);
         toast.success("Draft saved");
       } else {
-        await updateNotification(notification.id, values);
+        await updateNotification(notification.id, values, values.reason);
         toast.success("Draft updated");
       }
       onSaved();
@@ -128,8 +139,10 @@ export function NotificationFormDialog({
 
   // Title depend on whether we create or edit.
   let title = "New notification";
+  let schema = notificationSchema;
   if (notification !== null) {
     title = "Edit draft";
+    schema = editNotificationSchema;
   }
 
   return (
@@ -144,7 +157,7 @@ export function NotificationFormDialog({
 
         <Formik
           initialValues={getInitialValues(notification)}
-          validationSchema={notificationSchema}
+          validationSchema={schema}
           onSubmit={handleSubmit}
         >
           {(formik) => (
@@ -161,6 +174,8 @@ export function NotificationFormDialog({
                     options={buildRecipientOptions(users, "Choose a user")}
                   />
                 )}
+
+                {notification !== null && <ChangeReasonField />}
               </FieldGroup>
 
               <DialogFooter>

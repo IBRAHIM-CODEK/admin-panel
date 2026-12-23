@@ -82,9 +82,9 @@ function NotificationsPage() {
     setFormOpen(true);
   }
 
-  async function handleSend(notification: AppNotification) {
+  async function handleSend(notification: AppNotification, note: string) {
     try {
-      await sendNotification(notification.id);
+      await sendNotification(notification.id, note);
       toast.success("Notification sent");
       reloadTable();
     } catch (error) {
@@ -92,9 +92,9 @@ function NotificationsPage() {
     }
   }
 
-  async function handleDelete(notification: AppNotification) {
+  async function handleDelete(notification: AppNotification, reason: string) {
     try {
-      await deleteNotification(notification.id);
+      await deleteNotification(notification.id, reason);
       toast.success("Draft deleted");
       reloadTable();
     } catch (error) {
@@ -121,7 +121,7 @@ function NotificationsPage() {
           title="Send this notification?"
           description={sendDescription}
           confirmLabel="Send now"
-          onConfirm={() => handleSend(notification)}
+          onConfirm={(note) => handleSend(notification, note)}
         />
         <ConfirmDialog
           triggerLabel="Delete"
@@ -129,7 +129,7 @@ function NotificationsPage() {
           description="The draft will be removed. This cannot be undone."
           confirmLabel="Delete draft"
           destructive
-          onConfirm={() => handleDelete(notification)}
+          onConfirm={(reason) => handleDelete(notification, reason)}
         />
       </div>
     );

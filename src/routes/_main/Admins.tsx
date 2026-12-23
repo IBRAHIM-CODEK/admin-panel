@@ -104,9 +104,9 @@ function AdminsPage() {
     setFormOpen(true);
   }
 
-  async function handleRemove(admin: AdminWithRole) {
+  async function handleRemove(admin: AdminWithRole, reason: string) {
     try {
-      await deleteAdmin(admin.id);
+      await deleteAdmin(admin.id, reason);
       toast.success("Admin removed");
       reloadTable();
     } catch (error) {
@@ -138,7 +138,7 @@ function AdminsPage() {
           description="They will no longer be able to sign in to the admin panel. You can add them again later with Add admin."
           confirmLabel="Remove admin"
           destructive
-          onConfirm={() => handleRemove(admin)}
+          onConfirm={(reason) => handleRemove(admin, reason)}
         />
       </div>
     );

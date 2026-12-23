@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField, TextField } from "@/components/form/FormFields";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { createCar, updateCar } from "@/services/carsService";
 import type { CarInput } from "@/services/carsService";
@@ -131,8 +133,16 @@ interface CarFormDialogProps {
   onSaved: (car: Car) => void;
 }
 
+// The form's values: the car fields plus the reason for an edit.
+interface CarFormValues extends CarInput {
+  reason: string;
+}
+
+// Editing also needs a reason (it is kept in the logs).
+const editCarSchema = carSchema.shape({ reason: changeReasonRule });
+
 // Work out the starting values of the form.
-function getInitialValues(car: Car | null): CarInput {
+function getInitialValues(car: Car | null): CarFormValues {
   if (car === null) {
     return {
       plate_number: "",
@@ -152,6 +162,7 @@ function getInitialValues(car: Car | null): CarInput {
       registration_expiry: "",
       insurance_expiry: "",
       image_url: "",
+      reason: "",
     };
   }
 
@@ -182,6 +193,7 @@ function getInitialValues(car: Car | null): CarInput {
     registration_expiry: nullToEmpty(car.registration_expiry),
     insurance_expiry: nullToEmpty(car.insurance_expiry),
     image_url: nullToEmpty(car.image_url),
+    reason: "",
   };
 }
 
@@ -195,14 +207,14 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
       .catch((error: unknown) => toast.error(getErrorMessage(error)));
   }, []);
 
-  async function handleSubmit(values: CarInput) {
+  async function handleSubmit(values: CarFormValues) {
     try {
       let savedCar: Car;
       if (car === null) {
         savedCar = await createCar(values);
         toast.success("Car created");
       } else {
-        savedCar = await updateCar(car.id, values);
+        savedCar = await updateCar(car.id, values, values.reason);
         toast.success("Car updated");
       }
       onSaved(savedCar);
@@ -215,7 +227,9 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
   // Title and description depend on whether we create or edit.
   let title = "Add car";
   let description = "Add a new vehicle to the fleet.";
+  let schema = carSchema;
   if (car !== null) {
+    schema = editCarSchema;
     title = "Edit car";
     description = "Change this car's details.";
   }
@@ -230,7 +244,7 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
 
         <Formik
           initialValues={getInitialValues(car)}
-          validationSchema={carSchema}
+          validationSchema={schema}
           onSubmit={handleSubmit}
         >
           {(formik) => (
@@ -284,6 +298,7 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   placeholder="https://..."
                   description="Shown on the customer website."
                 />
+                {car !== null && <ChangeReasonField />}
               </FieldGroup>
 
               <DialogFooter>

@@ -8,6 +8,7 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
 import type { MaintenanceKind, MaintenanceRecord, MaintenanceStatus } from "@/types/database";
@@ -123,18 +124,27 @@ export async function createMaintenance(input: MaintenanceInput): Promise<void> 
 }
 
 // The car of a record can't change; everything else can.
-export async function updateMaintenance(recordId: string, input: MaintenanceInput): Promise<void> {
+export async function updateMaintenance(
+  recordId: string,
+  input: MaintenanceInput,
+  reason: string,
+): Promise<void> {
   const { error } = await supabase
     .from("maintenance_records")
     .update(toDatabaseRow(input))
-    .eq("id", recordId);
+    .eq("id", recordId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
 }
 
-export async function deleteMaintenance(recordId: string): Promise<void> {
-  const { error } = await supabase.from("maintenance_records").delete().eq("id", recordId);
+export async function deleteMaintenance(recordId: string, reason: string): Promise<void> {
+  const { error } = await supabase
+    .from("maintenance_records")
+    .delete()
+    .eq("id", recordId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
