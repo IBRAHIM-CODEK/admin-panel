@@ -36,7 +36,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useAppDispatch, useAppSelector } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/Redux/hooks";
 import { clearSession } from "@/Redux/slices/authSlice";
 import { formatLabel } from "@/lib/format";
 import { supabase } from "@/utils/supabase";
@@ -46,6 +46,8 @@ interface NavItem {
   tooltip: string;
   to: LinkProps["to"];
   icon: LucideIcon;
+  // True for links only the super admin should see.
+  superAdminOnly?: boolean;
 }
 
 interface NavSection {
@@ -122,6 +124,7 @@ const NAV_SECTIONS: NavSection[] = [
         tooltip: "Roles and permissions",
         to: "/AccessControl",
         icon: KeyRound,
+        superAdminOnly: true,
       },
       { title: "Logs", tooltip: "Review system activity", to: "/Logs", icon: ScrollText },
       {
@@ -158,6 +161,7 @@ export function AppSidebar() {
   const dispatch = useAppDispatch();
   const admin = useAppSelector((state) => state.auth.admin);
   const roleName = useAppSelector((state) => state.auth.roleName);
+  const isSuperAdmin = useIsSuperAdmin();
   const { isMobile, setOpenMobile } = useSidebar();
 
   const activeLink = findActiveLink(pathname);
@@ -193,6 +197,10 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {section.items.map((item) => {
+                  // Hide super-admin-only links from everyone else.
+                  if (item.superAdminOnly && !isSuperAdmin) {
+                    return null;
+                  }
                   const Icon = item.icon;
                   return (
                     <SidebarMenuItem key={String(item.to)}>

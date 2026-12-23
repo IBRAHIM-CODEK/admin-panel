@@ -11,6 +11,7 @@ applied to a shared project — add a new one instead.
 | `20261223000300_operations.sql`         | `car_locations`, `driver_locations`, latest-location views, `complaints`, `car_queries`, `notifications`    |
 | `20261223000400_audit_logs.sql`         | `audit_logs` and the trigger that fills it                                                                  |
 | `20261223000500_dashboard_views.sql`    | Read-only summary views for the Home charts (sign-ups, complaints per day, cars by status, by priority)     |
+| `20261223000600_super_admin_only.sql`   | Only the super admin can manage admins and roles (`private.is_super_admin()`)                               |
 | `seed.sql`                              | Sample data for local development only                                                                      |
 
 ## How security works
@@ -23,13 +24,18 @@ applied to a shared project — add a new one instead.
 3. **Roles hold permissions.** Change what a role can do on the
    _Access Control_ page. The `super_admin` role is a system role and
    cannot be changed or deleted from the app.
-4. **New sign-ups start as `pending`.** They can only see their own admin
-   row until another admin approves them on the _All Admins_ page.
+4. **Only the super admin manages admins and roles.** Approving,
+   editing and removing other admins, and creating, editing and deleting
+   roles, check `private.is_super_admin()` (an active admin with the
+   `super_admin` role), not a permission, so it can never be handed to
+   another role. Other admins with `admins.read` can see the admin list.
+5. **New sign-ups start as `pending`.** They can only see their own admin
+   row until the super admin approves them on the _All Admins_ page.
    Nobody can edit their own admin row, so nobody can promote themselves.
-5. **The browser only ever uses the publishable (anon) key.** The
+6. **The browser only ever uses the publishable (anon) key.** The
    service-role key must never be put in the frontend or in a `VITE_`
    variable.
-6. **Everything is logged.** Inserts, updates and deletes on the main
+7. **Everything is logged.** Inserts, updates and deletes on the main
    tables are written to `audit_logs` by a trigger. The log is read-only.
 
 ## Applying the migrations
