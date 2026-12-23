@@ -52,7 +52,12 @@ export async function fetchVerificationRequests(
   // Oldest first, so the requests waiting longest are reviewed first.
   const firstRow = (filters.page - 1) * PAGE_SIZE;
   const lastRow = firstRow + PAGE_SIZE - 1;
-  query = query.order("created_at", { ascending: true }).range(firstRow, lastRow);
+  query = query
+    .order("created_at", { ascending: true })
+    // Rows with the same created_at are sorted by id, so a row never
+    // shows on two pages (or on none).
+    .order("id")
+    .range(firstRow, lastRow);
 
   const { data, error, count } = await query;
   if (error) {

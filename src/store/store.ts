@@ -15,6 +15,7 @@ import auditLogsReducer from "./slices/auditLogsSlice";
 import notificationsReducer from "./slices/notificationsSlice";
 import bookingsReducer from "./slices/bookingsSlice";
 import paymentsReducer from "./slices/paymentsSlice";
+import maintenanceReducer from "./slices/maintenanceSlice";
 
 export const store = configureStore({
   reducer: {
@@ -31,6 +32,7 @@ export const store = configureStore({
     notifications: notificationsReducer,
     bookings: bookingsReducer,
     payments: paymentsReducer,
+    maintenance: maintenanceReducer,
   },
 });
 

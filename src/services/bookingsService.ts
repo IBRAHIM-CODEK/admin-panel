@@ -90,7 +90,12 @@ export async function fetchBookings(filters: BookingFilters): Promise<PagedResul
 
   const firstRow = (filters.page - 1) * PAGE_SIZE;
   const lastRow = firstRow + PAGE_SIZE - 1;
-  query = query.order("pickup_at", { ascending: soonestFirst }).range(firstRow, lastRow);
+  query = query
+    .order("pickup_at", { ascending: soonestFirst })
+    // Rows with the same pickup_at are sorted by id, so a row never
+    // shows on two pages (or on none).
+    .order("id")
+    .range(firstRow, lastRow);
 
   const { data, error, count } = await query;
   if (error) {

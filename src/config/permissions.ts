@@ -47,6 +47,8 @@ export type PermissionKey =
   | "verification.review"
   | "cars.read"
   | "cars.write"
+  | "maintenance.read"
+  | "maintenance.write"
   | "branches.read"
   | "branches.write"
   | "bookings.read"
@@ -112,6 +114,20 @@ export const PERMISSIONS: PermissionDefinition[] = [
     group: "Cars",
     description: "Create, edit and delete cars",
     defaultRoles: ["admin"],
+  },
+
+  // ---- Maintenance ----
+  {
+    key: "maintenance.read",
+    group: "Maintenance",
+    description: "View services, repairs and inspections",
+    defaultRoles: ["admin", "support", "viewer"],
+  },
+  {
+    key: "maintenance.write",
+    group: "Maintenance",
+    description: "Plan and record services, repairs and inspections",
+    defaultRoles: ["admin", "support"],
   },
 
   // ---- Bookings ----

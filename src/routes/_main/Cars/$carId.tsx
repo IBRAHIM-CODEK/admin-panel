@@ -46,6 +46,7 @@ import {
 } from "@/services/carsService";
 import { fetchBranchById } from "@/services/branchesService";
 import { fetchBookingsForCar } from "@/services/bookingsService";
+import { CarMaintenanceCard } from "@/features/maintenance/CarMaintenanceCard";
 import type { BookingRow } from "@/services/bookingsService";
 import type { Branch, Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
@@ -75,6 +76,7 @@ function CarDetailsPage() {
   const navigate = useNavigate();
   const canEdit = useHasPermission("cars.write");
   const canReadBookings = useHasPermission("bookings.read");
+  const canReadMaintenance = useHasPermission("maintenance.read");
 
   const [car, setCar] = useState<Car | null>(null);
   // The car's home branch, or null if it has none.
@@ -140,6 +142,15 @@ function CarDetailsPage() {
       cancelled = true;
     };
   }, [carId, canReadBookings]);
+
+  // Maintenance can change the car's status and odometer, so load it again.
+  async function reloadCar() {
+    try {
+      setCar(await fetchCarById(carId));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  }
 
   // After an edit, show the saved car and load its (maybe new) branch.
   async function showSavedCar(savedCar: Car) {
@@ -276,6 +287,8 @@ function CarDetailsPage() {
       </InfoCard>
 
       {canReadBookings && <RecentBookingsCard bookings={bookings} />}
+
+      {canReadMaintenance && <CarMaintenanceCard carId={car.id} onSaved={() => void reloadCar()} />}
 
       <InfoCard title="Recent complaints">
         <Table>
