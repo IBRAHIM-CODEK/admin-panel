@@ -1,0 +1,87 @@
+// ---------------------------------------------------------------------
+// Database calls for identity verification requests.
+// Approving or rejecting a request also updates the user's
+// verification_status — a database trigger does that for us.
+// ---------------------------------------------------------------------
+import { supabase } from "@/utils/supabase";
+import { cleanSearchText } from "@/lib/format";
+import { PAGE_SIZE } from "@/types/database";
+import type { PagedResult, VerificationRequest } from "@/types/database";
+
+// A request together with the name and email of the user who sent it.
+export interface VerificationRow extends VerificationRequest {
+  user: {
+    full_name: string;
+    email: string;
+  } | null;
+}
+
+export interface VerificationFilters {
+  // Searches the user's name.
+  search: string;
+  // "all", "pending", "approved" or "rejected"
+  status: string;
+  // "all" or a document type
+  documentType: string;
+  page: number;
+}
+
+export async function fetchVerificationRequests(
+  filters: VerificationFilters,
+): Promise<PagedResult<VerificationRow>> {
+  // "users!inner" means: only return requests whose user matches the
+  // user filters below (needed for searching by the user's name).
+  let query = supabase
+    .from("verification_requests")
+    .select("*, user:users!inner(full_name, email)", { count: "exact" });
+
+  const search = cleanSearchText(filters.search);
+  if (search !== "") {
+    query = query.ilike("user.full_name", `%${search}%`);
+  }
+
+  if (filters.status !== "all") {
+    query = query.eq("status", filters.status);
+  }
+
+  if (filters.documentType !== "all") {
+    query = query.eq("document_type", filters.documentType);
+  }
+
+  // Oldest first, so the requests waiting longest are reviewed first.
+  const firstRow = (filters.page - 1) * PAGE_SIZE;
+  const lastRow = firstRow + PAGE_SIZE - 1;
+  query = query.order("created_at", { ascending: true }).range(firstRow, lastRow);
+
+  const { data, error, count } = await query;
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  let total = 0;
+  if (count !== null) {
+    total = count;
+  }
+
+  return { rows: data as VerificationRow[], total: total };
+}
+
+export async function approveVerification(requestId: string): Promise<void> {
+  const { error } = await supabase
+    .from("verification_requests")
+    .update({ status: "approved", rejection_reason: null })
+    .eq("id", requestId);
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function rejectVerification(requestId: string, reason: string): Promise<void> {
+  const { error } = await supabase
+    .from("verification_requests")
+    .update({ status: "rejected", rejection_reason: reason.trim() })
+    .eq("id", requestId);
+  if (error) {
+    throw new Error(error.message);
+  }
+}
