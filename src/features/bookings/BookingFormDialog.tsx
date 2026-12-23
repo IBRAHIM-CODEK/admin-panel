@@ -22,29 +22,16 @@ import { SelectField, TextareaField, TextField } from "@/components/form/FormFie
 import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { DetailItem } from "@/components/shared/DetailItem";
 import { getErrorMessage } from "@/lib/errors";
-import {
-  createBooking,
-  fetchBookableCars,
-  fetchCustomerOptions,
-  updateBooking,
-} from "@/services/bookingsService";
-import type {
-  BookingInput,
-  BookingRow,
-  CarOption,
-  CustomerOption,
-} from "@/services/bookingsService";
+import { createBooking, fetchBookableCars, updateBooking } from "@/services/bookingsService";
+import type { BookingInput, BookingRow, CarOption } from "@/services/bookingsService";
+import type { UserSummary } from "@/services/usersService";
+import { UserPickerField } from "@/features/users/UserPickerField";
 import { fetchOpenBranches } from "@/services/branchesService";
 import type { Branch } from "@/types/database";
 import { NEW_BOOKING_STATUS_OPTIONS } from "./bookingOptions";
 import { bookingSchema, editBookingSchema, getInitialValues } from "./bookingFormValues";
 import type { BookingFormValues } from "./bookingFormValues";
-import {
-  addMissingOption,
-  buildBranchOptions,
-  buildCarOptions,
-  buildCustomerOptions,
-} from "./bookingFormOptions";
+import { addMissingOption, buildBranchOptions, buildCarOptions } from "./bookingFormOptions";
 import { CustomerVerificationNote, ReturnBranchFollowsPickup } from "./BookingFormHelpers";
 import { BookingPriceEstimate, readMoneyBox } from "./BookingPriceEstimate";
 
@@ -55,6 +42,9 @@ interface BookingFormDialogProps {
   booking: BookingRow | null;
   // Called with the booking's id after a successful save.
   onSaved: (bookingId: string) => void;
+  // Optional: start a new booking with this customer already picked
+  // (used on a customer's page).
+  customerId?: string;
 }
 
 export function BookingFormDialog({
@@ -62,9 +52,11 @@ export function BookingFormDialog({
   onOpenChange,
   booking,
   onSaved,
+  customerId = "",
 }: BookingFormDialogProps) {
   const isCreating = booking === null;
-  const [customers, setCustomers] = useState<CustomerOption[]>([]);
+  // The picked customer, for the "not verified yet" note.
+  const [customer, setCustomer] = useState<UserSummary | null>(null);
   const [cars, setCars] = useState<CarOption[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
 
@@ -81,17 +73,11 @@ export function BookingFormDialog({
           fetchBookableCars(),
           fetchOpenBranches(),
         ]);
-        // The customer can't change on an existing booking.
-        let loadedCustomers: CustomerOption[] = [];
-        if (isCreating) {
-          loadedCustomers = await fetchCustomerOptions();
-        }
         if (cancelled) {
           return;
         }
         setCars(loadedCars);
         setBranches(loadedBranches);
-        setCustomers(loadedCustomers);
       } catch (error) {
         toast.error(getErrorMessage(error));
       }
@@ -102,7 +88,7 @@ export function BookingFormDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, isCreating]);
+  }, [open]);
 
   async function handleSubmit(values: BookingFormValues) {
     // Only the booking's own fields go to the service; the reason is
@@ -178,7 +164,7 @@ export function BookingFormDialog({
         </DialogHeader>
 
         <Formik
-          initialValues={getInitialValues(booking)}
+          initialValues={getInitialValues(booking, customerId)}
           validationSchema={validationSchema}
           onSubmit={handleSubmit}
         >
@@ -188,12 +174,13 @@ export function BookingFormDialog({
               <FieldGroup className="gap-4">
                 {isCreating && (
                   <>
-                    <SelectField
+                    <UserPickerField
                       name="user_id"
                       label="Customer"
-                      options={buildCustomerOptions(customers)}
+                      activeOnly
+                      onPicked={setCustomer}
                     />
-                    <CustomerVerificationNote customers={customers} />
+                    <CustomerVerificationNote customer={customer} />
                   </>
                 )}
                 {!isCreating && <DetailItem label="Customer">{customerName}</DetailItem>}

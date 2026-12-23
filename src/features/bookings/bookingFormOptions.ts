@@ -1,21 +1,12 @@
 // ---------------------------------------------------------------------
-// Dropdown options for the booking form (customers, cars, branches).
+// Dropdown options for the booking form (cars, branches).
 // Every list starts with a "Choose..." option whose value is "", so the
 // form's "required" rule catches a dropdown nobody picked.
 // ---------------------------------------------------------------------
 import { formatMoney } from "@/lib/format";
-import type { CarOption, CustomerOption } from "@/services/bookingsService";
+import type { CarOption } from "@/services/bookingsService";
 import type { Branch } from "@/types/database";
 import type { SelectOption } from "@/types/options";
-
-// "Ava Smith (ava@example.com)"
-export function buildCustomerOptions(customers: CustomerOption[]): SelectOption[] {
-  const options: SelectOption[] = [{ value: "", label: "Choose a customer" }];
-  for (const customer of customers) {
-    options.push({ value: customer.id, label: `${customer.full_name} (${customer.email})` });
-  }
-  return options;
-}
 
 // "FLX-101 · Toyota Camry · $89.00/day"
 export function buildCarOptions(cars: CarOption[]): SelectOption[] {

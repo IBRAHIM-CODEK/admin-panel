@@ -4,6 +4,7 @@
 // Row Level Security still applies: if your role can't read a table,
 // its count comes back as 0.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import type { Booking, Complaint, VerificationRequest } from "@/types/database";
 
@@ -21,11 +22,12 @@ const CAR_OUT_STATUSES = ["active"];
 // Midnight at the start of today and of tomorrow, in the admin's own
 // time zone, as ISO text for the database.
 function getTodayRange(): { startOfToday: string; startOfTomorrow: string } {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return { startOfToday: today.toISOString(), startOfTomorrow: tomorrow.toISOString() };
+  const startOfToday = dayjs().startOf("day");
+  const startOfTomorrow = startOfToday.add(1, "day");
+  return {
+    startOfToday: startOfToday.toISOString(),
+    startOfTomorrow: startOfTomorrow.toISOString(),
+  };
 }
 
 // Count every row in a table.
@@ -81,7 +83,7 @@ async function countBookingsToday(
 
 // Count the cars that are out and should already be back.
 async function countOverdueBookings(): Promise<number> {
-  const now = new Date().toISOString();
+  const now = dayjs().toISOString();
   const { count, error } = await supabase
     .from("bookings")
     .select("*", { count: "exact", head: true })

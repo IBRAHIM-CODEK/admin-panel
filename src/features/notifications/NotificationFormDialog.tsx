@@ -26,7 +26,7 @@ import type { NotificationInput } from "@/services/notificationsService";
 import type { AppNotification } from "@/types/database";
 import { AppVersionsField } from "./AppVersionsField";
 import { APP_PLATFORM_OPTIONS, AUDIENCE_OPTIONS } from "./notificationOptions";
-import { UserPickerField } from "./UserPickerField";
+import { UserPickerField } from "@/features/users/UserPickerField";
 
 // Same rules as the database constraints on public.notifications.
 const notificationSchema = Yup.object({

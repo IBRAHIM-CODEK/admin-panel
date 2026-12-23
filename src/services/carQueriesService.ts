@@ -107,3 +107,31 @@ export async function deleteCarQuery(queryId: string, reason: string): Promise<v
     throw new Error(error.message);
   }
 }
+
+// The values the "Add question" form sends.
+export interface CarQueryInput {
+  user_id: string;
+  // The car it is about, or "" for a general question.
+  car_id: string;
+  subject: string;
+  message: string;
+}
+
+// Save a question a customer asked (by phone, at the counter...),
+// as if they had sent it from the app. It starts as open.
+export async function createCarQuery(input: CarQueryInput): Promise<void> {
+  let carId: string | null = input.car_id;
+  if (carId === "") {
+    carId = null;
+  }
+
+  const { error } = await supabase.from("car_queries").insert({
+    user_id: input.user_id,
+    car_id: carId,
+    subject: input.subject.trim(),
+    message: input.message.trim(),
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+}

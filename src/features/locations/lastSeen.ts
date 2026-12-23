@@ -1,15 +1,14 @@
 // ---------------------------------------------------------------------
 // Helpers for "how long ago was this GPS point recorded?"
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 
 // A car with no GPS point for this many minutes counts as offline.
 export const OFFLINE_AFTER_MINUTES = 15;
 
 // Minutes between the given time and now (rounded down).
 export function minutesSince(dateText: string): number {
-  const recordedAt = new Date(dateText).getTime();
-  const now = Date.now();
-  return Math.floor((now - recordedAt) / 60000);
+  return dayjs().diff(dayjs(dateText), "minute");
 }
 
 // "Just now", "5 min ago", "3 h ago", "2 days ago"

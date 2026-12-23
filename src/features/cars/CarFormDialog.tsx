@@ -2,6 +2,7 @@
 // Pop-up form to create a new car or edit an existing one.
 // Pass `car={null}` to create, or a car to edit.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -148,7 +149,7 @@ function getInitialValues(car: Car | null): CarFormValues {
       plate_number: "",
       make: "",
       model: "",
-      year: String(new Date().getFullYear()),
+      year: String(dayjs().year()),
       color: "",
       seats: String(DEFAULT_SEATS),
       vin: "",

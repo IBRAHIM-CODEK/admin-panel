@@ -12,6 +12,7 @@ import type {
   UserDevice,
   UserStatus,
   VerificationRequest,
+  VerificationStatus,
 } from "@/types/database";
 import type { PagedResult } from "@/types/lists";
 
@@ -163,6 +164,64 @@ export async function fetchVerificationsForUser(userId: string): Promise<Verific
     throw new Error(error.message);
   }
   return data as VerificationRequest[];
+}
+
+// --- Finding one user (the "pick a user" box on many forms) ---
+
+// The most matches the search shows.
+const USER_SEARCH_LIMIT = 8;
+
+// A user id looks like 3b1f7bce-3b30-4780-810a-0efc5e8cedb1.
+const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const USER_SUMMARY_COLUMNS = "id, full_name, email, phone, status, verification_status";
+
+// What the picker needs to show a person.
+export interface UserSummary {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  status: UserStatus;
+  verification_status: VerificationStatus;
+}
+
+// Find users by name, email or phone. A pasted user id finds exactly
+// that user. activeOnly leaves out suspended and banned users.
+export async function searchUsers(text: string, activeOnly: boolean): Promise<UserSummary[]> {
+  const search = cleanSearchText(text);
+  if (search === "") {
+    return [];
+  }
+
+  let query = supabase.from("users").select(USER_SUMMARY_COLUMNS);
+  if (USER_ID_PATTERN.test(search)) {
+    query = query.eq("id", search);
+  } else {
+    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
+  }
+  if (activeOnly) {
+    query = query.eq("status", "active");
+  }
+
+  const { data, error } = await query.order("full_name").limit(USER_SEARCH_LIMIT);
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as UserSummary[];
+}
+
+// One user by id, or null if there is none.
+export async function fetchUserSummary(userId: string): Promise<UserSummary | null> {
+  const { data, error } = await supabase
+    .from("users")
+    .select(USER_SUMMARY_COLUMNS)
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as UserSummary | null;
 }
 
 // The phones this user runs the customer app on, last opened first.

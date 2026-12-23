@@ -3,6 +3,7 @@
 // Pass `record={null}` to add, or a record to edit.
 // Pass `carId` to add work for one car (the car picker is then hidden).
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -69,10 +70,7 @@ interface MaintenanceFormDialogProps {
 
 // Today as "2026-12-23", the default date for new work.
 function getTodayText(): string {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${today.getFullYear()}-${month}-${day}`;
+  return dayjs().format("YYYY-MM-DD");
 }
 
 // The form's values: the record fields plus the reason for an edit.

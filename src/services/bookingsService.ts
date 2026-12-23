@@ -9,12 +9,13 @@
 // the database keeps in the audit log (see src/lib/changeReason.ts).
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
-import type { Booking, BookingStatus, VerificationStatus } from "@/types/database";
+import type { Booking, BookingStatus } from "@/types/database";
 
 // The filters the Bookings page can apply.
 export interface BookingFilters {
@@ -47,11 +48,12 @@ const RECENT_BOOKINGS_LIMIT = 10;
 
 // Midnight at the start of today and of tomorrow, as ISO text.
 function getTodayRange(): { startOfToday: string; startOfTomorrow: string } {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return { startOfToday: today.toISOString(), startOfTomorrow: tomorrow.toISOString() };
+  const startOfToday = dayjs().startOf("day");
+  const startOfTomorrow = startOfToday.add(1, "day");
+  return {
+    startOfToday: startOfToday.toISOString(),
+    startOfTomorrow: startOfTomorrow.toISOString(),
+  };
 }
 
 // Load one page of bookings that match the filters.
@@ -82,7 +84,7 @@ export async function fetchBookings(filters: BookingFilters): Promise<PagedResul
       .lt("return_at", startOfTomorrow);
   } else if (filters.timing === "overdue") {
     // Cars out now that should already be back.
-    query = query.eq("status", "active").lt("return_at", new Date().toISOString());
+    query = query.eq("status", "active").lt("return_at", dayjs().toISOString());
   }
 
   // Soonest pickup first for the "today" filters, newest pickup first otherwise.
@@ -195,8 +197,8 @@ function toDatabaseRow(input: BookingInput) {
     pickup_branch_id: input.pickup_branch_id,
     return_branch_id: input.return_branch_id,
     // The browser's local time, turned into a full date with time zone.
-    pickup_at: new Date(input.pickup_at).toISOString(),
-    return_at: new Date(input.return_at).toISOString(),
+    pickup_at: dayjs(input.pickup_at).toISOString(),
+    return_at: dayjs(input.return_at).toISOString(),
     status: input.status,
     discount_amount: discount,
     deposit_amount: deposit,
@@ -314,15 +316,6 @@ export async function markBookingNoShow(bookingId: string, reason: string): Prom
 
 // ----- Pickers for the booking form -----
 
-// A customer to pick in the booking form.
-export interface CustomerOption {
-  id: string;
-  full_name: string;
-  email: string;
-  // The booking form warns when the customer's licence isn't checked yet.
-  verification_status: VerificationStatus;
-}
-
 // A car to pick in the booking form, with its price.
 export interface CarOption {
   id: string;
@@ -330,23 +323,6 @@ export interface CarOption {
   make: string;
   model: string;
   daily_rate: number;
-}
-
-// How many customers the dropdown lists.
-const CUSTOMER_LIST_LIMIT = 500;
-
-// Active customers, A to Z.
-export async function fetchCustomerOptions(): Promise<CustomerOption[]> {
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, full_name, email, verification_status")
-    .eq("status", "active")
-    .order("full_name", { ascending: true })
-    .limit(CUSTOMER_LIST_LIMIT);
-  if (error) {
-    throw new Error(error.message);
-  }
-  return data as CustomerOption[];
 }
 
 // Every car that can be booked (not inactive), by plate.

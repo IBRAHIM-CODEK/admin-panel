@@ -6,6 +6,7 @@
 // After loading, the route guards run again, so a page the admin can no
 // longer open sends them to Home.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { useEffect } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { fetchMyAdminProfile } from "@/services/adminProfileService";
@@ -20,7 +21,7 @@ const AFTER_END_MS = 1000;
 function getWaitTime(endTimes: string[]): number {
   let wait = FIVE_MINUTES_MS;
   for (const endsAt of endTimes) {
-    const timeLeft = new Date(endsAt).getTime() - Date.now() + AFTER_END_MS;
+    const timeLeft = dayjs(endsAt).diff(dayjs()) + AFTER_END_MS;
     if (timeLeft < wait) {
       wait = Math.max(timeLeft, AFTER_END_MS);
     }

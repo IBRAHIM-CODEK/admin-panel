@@ -4,6 +4,7 @@
 // Admins with "users.write" can edit or delete the user here.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,9 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { UserFormDialog } from "@/features/users/UserFormDialog";
+import { BookingFormDialog } from "@/features/bookings/BookingFormDialog";
+import { RaiseComplaintDialog } from "@/features/complaints/RaiseComplaintDialog";
+import { AddVerificationRequestDialog } from "@/features/verification/AddVerificationRequestDialog";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate, formatDateTime, formatLabel, showValue } from "@/lib/format";
 import { useHasPermission } from "@/store/hooks";
@@ -74,6 +78,9 @@ function UserDetailsPage() {
   const navigate = useNavigate();
   const canEdit = useHasPermission("users.write");
   const canReadBookings = useHasPermission("bookings.read");
+  const canAddBookings = useHasPermission("bookings.write");
+  const canAddVerification = useHasPermission("verification.review");
+  const canRaiseComplaints = useHasPermission("complaints.write");
 
   const [user, setUser] = useState<AppUser | null>(null);
   const [verifications, setVerifications] = useState<VerificationRequest[]>([]);
@@ -83,6 +90,10 @@ function UserDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  // Which "do it for the customer" pop-up is open ("" = none).
+  const [openForm, setOpenForm] = useState<"" | "verification" | "complaint" | "booking">("");
+  // Goes up by one to load the page's data again (after adding something).
+  const [reloadCount, setReloadCount] = useState(0);
 
   // Load the user and their related rows when the page opens.
   useEffect(() => {
@@ -130,7 +141,18 @@ function UserDetailsPage() {
     return () => {
       cancelled = true;
     };
-  }, [userId, canReadBookings]);
+  }, [userId, canReadBookings, reloadCount]);
+
+  function reloadPage() {
+    setReloadCount(reloadCount + 1);
+  }
+
+  // Closing a pop-up sets openForm back to "".
+  function handleFormOpenChange(open: boolean) {
+    if (!open) {
+      setOpenForm("");
+    }
+  }
 
   async function handleDelete(reason: string) {
     try {
@@ -223,9 +245,30 @@ function UserDetailsPage() {
         </Table>
       </InfoCard>
 
-      {canReadBookings && <BookingsCard bookings={bookings} />}
+      {canReadBookings && (
+        <BookingsCard
+          bookings={bookings}
+          actions={
+            canAddBookings &&
+            user.status === "active" && (
+              <Button variant="outline" size="sm" onClick={() => setOpenForm("booking")}>
+                New booking
+              </Button>
+            )
+          }
+        />
+      )}
 
-      <InfoCard title="Verification history">
+      <InfoCard
+        title="Verification history"
+        actions={
+          canAddVerification && (
+            <Button variant="outline" size="sm" onClick={() => setOpenForm("verification")}>
+              Add request
+            </Button>
+          )
+        }
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -255,7 +298,16 @@ function UserDetailsPage() {
         </Table>
       </InfoCard>
 
-      <InfoCard title="Recent complaints">
+      <InfoCard
+        title="Recent complaints"
+        actions={
+          canRaiseComplaints && (
+            <Button variant="outline" size="sm" onClick={() => setOpenForm("complaint")}>
+              Raise complaint
+            </Button>
+          )
+        }
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -302,6 +354,27 @@ function UserDetailsPage() {
         user={user}
         onSaved={(savedUser) => setUser(savedUser)}
       />
+
+      {/* Things a customer can do in the app, done here for them */}
+      <AddVerificationRequestDialog
+        open={openForm === "verification"}
+        onOpenChange={handleFormOpenChange}
+        userId={user.id}
+        onSaved={reloadPage}
+      />
+      <RaiseComplaintDialog
+        open={openForm === "complaint"}
+        onOpenChange={handleFormOpenChange}
+        userId={user.id}
+        onSaved={reloadPage}
+      />
+      <BookingFormDialog
+        open={openForm === "booking"}
+        onOpenChange={handleFormOpenChange}
+        booking={null}
+        customerId={user.id}
+        onSaved={reloadPage}
+      />
     </>
   );
 }
@@ -316,12 +389,14 @@ function getBookingCarPlate(booking: BookingRow): string {
 
 interface BookingsCardProps {
   bookings: BookingRow[];
+  // Buttons shown next to the heading.
+  actions?: ReactNode;
 }
 
 // This user's newest bookings. Click a row to open the booking.
-function BookingsCard({ bookings }: BookingsCardProps) {
+function BookingsCard({ bookings, actions }: BookingsCardProps) {
   return (
-    <InfoCard title="Bookings">
+    <InfoCard title="Bookings" actions={actions}>
       <Table>
         <TableHeader>
           <TableRow>

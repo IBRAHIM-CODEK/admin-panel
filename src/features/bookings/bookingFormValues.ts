@@ -90,10 +90,14 @@ function moneyToText(amount: number): string {
   return String(amount);
 }
 
-export function getInitialValues(booking: BookingRow | null): BookingFormValues {
+// customerId: who a new booking is for, if already known ("" = pick one).
+export function getInitialValues(
+  booking: BookingRow | null,
+  customerId: string,
+): BookingFormValues {
   if (booking === null) {
     return {
-      user_id: "",
+      user_id: customerId,
       car_id: "",
       pickup_branch_id: "",
       return_branch_id: "",

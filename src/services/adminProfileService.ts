@@ -5,6 +5,7 @@
 // What they may do = their role's permissions + any temporary access
 // the super admin gave them that is running right now.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import type { Admin } from "@/types/database";
 
@@ -41,7 +42,7 @@ interface TemporaryAccessQueryRow {
 
 // Temporary access of this admin that has not ended or been taken back.
 async function fetchMyTemporaryAccess(userId: string): Promise<MyTemporaryAccess[]> {
-  const now = new Date().toISOString();
+  const now = dayjs().toISOString();
   const { data, error } = await supabase
     .from("temporary_access")
     .select("ends_at, permission:permissions(key)")

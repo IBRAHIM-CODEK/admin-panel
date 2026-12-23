@@ -14,7 +14,10 @@ import {
 } from "@/components/ui/table";
 import { SelectableRow } from "@/components/shared/SelectableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
+import { PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { AddCarQueryDialog } from "@/features/carQueries/AddCarQueryDialog";
 import { SearchInput } from "@/components/shared/SearchInput";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableCard } from "@/components/shared/TableCard";
@@ -24,7 +27,7 @@ import { CarQueryDialog } from "@/features/carQueries/CarQueryDialog";
 import { getAskedByName, getCarPlate } from "@/features/carQueries/carQueryText";
 import { CAR_QUERY_STATUS_FILTER_OPTIONS } from "@/features/carQueries/carQueryOptions";
 import { formatDate } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadCarQueries,
   setCarQueriesPage,
@@ -49,6 +52,8 @@ function CarQueriesPage() {
   );
   // The query shown in the pop-up (null = pop-up closed).
   const [selectedQuery, setSelectedQuery] = useState<CarQueryRow | null>(null);
+  const canEdit = useHasPermission("queries.write");
+  const [addOpen, setAddOpen] = useState(false);
 
   // Load the table again whenever a filter or the page changes.
   useEffect(() => {
@@ -85,7 +90,18 @@ function CarQueriesPage() {
 
   return (
     <>
-      <PageHeader title="Car queries" description="Questions customers asked about cars." />
+      <PageHeader
+        title="Car queries"
+        description="Questions customers asked about cars."
+        actions={
+          canEdit && (
+            <Button onClick={() => setAddOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
+              Add question
+            </Button>
+          )
+        }
+      />
 
       <TableCard
         toolbar={
@@ -129,6 +145,8 @@ function CarQueriesPage() {
         onClose={() => setSelectedQuery(null)}
         onSaved={reloadTable}
       />
+
+      <AddCarQueryDialog open={addOpen} onOpenChange={setAddOpen} onSaved={reloadTable} />
     </>
   );
 }

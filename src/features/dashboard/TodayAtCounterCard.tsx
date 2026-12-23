@@ -15,6 +15,7 @@ import {
 import { InfoCard } from "@/components/shared/InfoCard";
 import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
+import { formatTime } from "@/lib/format";
 import type { DashboardBooking } from "@/services/dashboardService";
 import { useShowBookings } from "./useShowBookings";
 
@@ -171,11 +172,4 @@ function CounterRow({ booking, kind }: CounterRowProps) {
       <TableCell className="text-muted-foreground">{branchName}</TableCell>
     </LinkRow>
   );
-}
-
-// Just the time, e.g. "9:30 am", in the admin's own time zone.
-// The date isn't needed: every row on this card is today.
-function formatTime(value: string): string {
-  const date = new Date(value);
-  return date.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
 }
