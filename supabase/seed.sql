@@ -60,30 +60,33 @@ insert into public.drivers (full_name, email, phone, license_number, license_exp
 -- ---------------------------------------------------------------------
 -- Users (customers)
 -- ---------------------------------------------------------------------
-insert into public.users (full_name, email, phone, city, status, verification_status) values
-  ('Olivia Smith',    'olivia.smith@example.com',    '+61 411 000 001', 'Sydney',    'active',    'verified'),
-  ('James Jones',     'james.jones@example.com',     '+61 411 000 002', 'Melbourne', 'active',    'unverified'),
-  ('Charlotte Taylor','charlotte.taylor@example.com','+61 411 000 003', 'Brisbane',  'active',    'unverified'),
-  ('William Lee',     'william.lee@example.com',     '+61 411 000 004', 'Perth',     'suspended', 'unverified'),
-  ('Amelia White',    'amelia.white@example.com',    '+61 411 000 005', 'Adelaide',  'active',    'unverified'),
-  ('Henry Harris',    'henry.harris@example.com',    '+61 411 000 006', 'Sydney',    'active',    'unverified'),
-  ('Sophie Clark',    'sophie.clark@example.com',    '+61 411 000 007', 'Hobart',    'active',    'unverified'),
-  ('Oliver Lewis',    'oliver.lewis@example.com',    '+61 411 000 008', 'Canberra',  'banned',    'unverified'),
-  ('Grace Walker',    'grace.walker@example.com',    '+61 411 000 009', 'Sydney',    'active',    'unverified'),
-  ('Leo Hall',        'leo.hall@example.com',        '+61 411 000 010', 'Melbourne', 'active',    'unverified'),
-  ('Ruby Allen',      'ruby.allen@example.com',      '+61 411 000 011', 'Darwin',    'active',    'unverified'),
-  ('Max Young',       'max.young@example.com',       '+61 411 000 012', 'Brisbane',  'active',    'unverified'),
-  ('Ella King',       'ella.king@example.com',       null,              'Sydney',    'active',    'unverified'),
-  ('Archie Wright',   'archie.wright@example.com',   '+61 411 000 014', 'Perth',     'active',    'unverified'),
-  ('Lily Scott',      'lily.scott@example.com',      '+61 411 000 015', 'Melbourne', 'active',    'unverified');
+insert into public.users (full_name, email, phone, city, status, verification_status, created_at) values
+  ('Olivia Smith',    'olivia.smith@example.com',    '+61 411 000 001', 'Sydney',    'active',    'verified', now() - interval '58 days'),
+  ('James Jones',     'james.jones@example.com',     '+61 411 000 002', 'Melbourne', 'active',    'unverified', now() - interval '51 days'),
+  ('Charlotte Taylor','charlotte.taylor@example.com','+61 411 000 003', 'Brisbane',  'active',    'unverified', now() - interval '44 days'),
+  ('William Lee',     'william.lee@example.com',     '+61 411 000 004', 'Perth',     'suspended', 'unverified', now() - interval '37 days'),
+  ('Amelia White',    'amelia.white@example.com',    '+61 411 000 005', 'Adelaide',  'active',    'unverified', now() - interval '29 days'),
+  ('Henry Harris',    'henry.harris@example.com',    '+61 411 000 006', 'Sydney',    'active',    'unverified', now() - interval '26 days'),
+  ('Sophie Clark',    'sophie.clark@example.com',    '+61 411 000 007', 'Hobart',    'active',    'unverified', now() - interval '23 days'),
+  ('Oliver Lewis',    'oliver.lewis@example.com',    '+61 411 000 008', 'Canberra',  'banned',    'unverified', now() - interval '19 days'),
+  ('Grace Walker',    'grace.walker@example.com',    '+61 411 000 009', 'Sydney',    'active',    'unverified', now() - interval '16 days'),
+  ('Leo Hall',        'leo.hall@example.com',        '+61 411 000 010', 'Melbourne', 'active',    'unverified', now() - interval '13 days'),
+  ('Ruby Allen',      'ruby.allen@example.com',      '+61 411 000 011', 'Darwin',    'active',    'unverified', now() - interval '10 days'),
+  ('Max Young',       'max.young@example.com',       '+61 411 000 012', 'Brisbane',  'active',    'unverified', now() - interval '8 days'),
+  ('Ella King',       'ella.king@example.com',       null,              'Sydney',    'active',    'unverified', now() - interval '5 days'),
+  ('Archie Wright',   'archie.wright@example.com',   '+61 411 000 014', 'Perth',     'active',    'unverified', now() - interval '3 days'),
+  ('Lily Scott',      'lily.scott@example.com',      '+61 411 000 015', 'Melbourne', 'active',    'unverified', now() - interval '1 days');
 
 -- Extra generated users so pagination has something to page through.
-insert into public.users (full_name, email, city, status)
+insert into public.users (full_name, email, city, status, created_at)
 select
   'Test User ' || n,
   'test.user' || n || '@example.com',
   (array['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide'])[1 + (n % 5)],
-  'active'
+  'active',
+  -- spread sign-ups over the last 30 days, with more in recent days,
+  -- so the dashboard chart shows growth instead of a flat line
+  now() - (((n * 13) % 30) * ((n * 13) % 30) / 30) * interval '1 day' - n * interval '37 minutes'
 from generate_series(1, 30) as n;
 
 -- ---------------------------------------------------------------------
@@ -128,23 +131,42 @@ where driver.status = 'active';
 -- ---------------------------------------------------------------------
 -- Complaints about cars and drivers
 -- ---------------------------------------------------------------------
-insert into public.complaints (subject_type, car_id, user_id, title, description, priority, status) values
+insert into public.complaints (subject_type, car_id, user_id, title, description, priority, status, created_at) values
   ('car', (select id from public.cars where plate_number = 'FLX-102'), (select id from public.users where email = 'olivia.smith@example.com'),
-   'Air conditioning not working', 'The AC only blew warm air for the whole trip.', 'medium', 'open'),
+   'Air conditioning not working', 'The AC only blew warm air for the whole trip.', 'medium', 'open', now() - interval '2 days'),
   ('car', (select id from public.cars where plate_number = 'FLX-105'), (select id from public.users where email = 'grace.walker@example.com'),
-   'Strong smell inside the car', 'Smelled of smoke even though the car is non-smoking.', 'low', 'in_progress'),
+   'Strong smell inside the car', 'Smelled of smoke even though the car is non-smoking.', 'low', 'in_progress', now() - interval '6 days'),
   ('car', (select id from public.cars where plate_number = 'FLX-106'), (select id from public.users where email = 'leo.hall@example.com'),
-   'Warning light on dashboard', 'A brake warning light came on halfway through the ride.', 'urgent', 'open'),
+   'Warning light on dashboard', 'A brake warning light came on halfway through the ride.', 'urgent', 'open', now() - interval '1 days'),
   ('car', (select id from public.cars where plate_number = 'FLX-108'), (select id from public.users where email = 'max.young@example.com'),
-   'Seat belt stuck', 'Rear left seat belt would not come out.', 'high', 'resolved');
+   'Seat belt stuck', 'Rear left seat belt would not come out.', 'high', 'resolved', now() - interval '17 days');
 
-insert into public.complaints (subject_type, driver_id, user_id, title, description, priority, status) values
+insert into public.complaints (subject_type, driver_id, user_id, title, description, priority, status, created_at) values
   ('driver', (select id from public.drivers where email = 'liam.patel@example.com'), (select id from public.users where email = 'ella.king@example.com'),
-   'Driver took a longer route', 'The trip took 20 minutes longer than the app estimate.', 'medium', 'open'),
+   'Driver took a longer route', 'The trip took 20 minutes longer than the app estimate.', 'medium', 'open', now() - interval '4 days'),
   ('driver', (select id from public.drivers where email = 'lucas.garcia@example.com'), (select id from public.users where email = 'james.jones@example.com'),
-   'Rude behaviour', 'The driver was rude when asked to turn the music down.', 'high', 'in_progress'),
+   'Rude behaviour', 'The driver was rude when asked to turn the music down.', 'high', 'in_progress', now() - interval '9 days'),
   ('driver', (select id from public.drivers where email = 'noah.williams@example.com'), (select id from public.users where email = 'ruby.allen@example.com'),
-   'Late pickup', 'Driver arrived 15 minutes after the pickup time.', 'low', 'closed');
+   'Late pickup', 'Driver arrived 15 minutes after the pickup time.', 'low', 'closed', now() - interval '24 days');
+
+-- Extra generated complaints over the last 30 days, so the dashboard
+-- charts have something to show. Even numbers are about a car, odd
+-- numbers about a driver.
+insert into public.complaints (subject_type, car_id, driver_id, user_id, title, description, priority, status, created_at)
+select
+  case when n % 2 = 0 then 'car' else 'driver' end,
+  case when n % 2 = 0 then (select id from public.cars order by plate_number offset (n % 12) limit 1) end,
+  case when n % 2 = 1 then (select id from public.drivers order by email offset (n % 10) limit 1) end,
+  (select id from public.users order by email offset (n % 45) limit 1),
+  case when n % 2 = 0
+    then (array['Dirty interior', 'Car arrived late', 'Phone charger broken', 'Bumpy ride'])[1 + (n % 4)]
+    else (array['Unsafe driving', 'Wrong pickup spot', 'Driver on the phone', 'Cancelled at the last minute'])[1 + (n % 4)]
+  end,
+  'Sample complaint for testing the dashboard.',
+  (array['low', 'medium', 'medium', 'high', 'urgent'])[1 + (n % 5)],
+  (array['open', 'in_progress', 'resolved', 'closed', 'resolved'])[1 + (n % 5)],
+  now() - ((n * 11) % 30) * interval '1 day' - n * interval '53 minutes'
+from generate_series(1, 25) as n;
 
 -- ---------------------------------------------------------------------
 -- Car queries

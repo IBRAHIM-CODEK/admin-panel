@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------
-// State for the Home dashboard: the counts and two short lists.
+// State for the Home dashboard: the counts, the chart data and two
+// short lists.
 // ---------------------------------------------------------------------
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
@@ -7,6 +8,17 @@ import {
   fetchOldestPendingVerifications,
   fetchRecentOpenComplaints,
 } from "@/services/dashboardService";
+import {
+  fetchCarsByStatus,
+  fetchDailyComplaints,
+  fetchDailySignups,
+  fetchOpenComplaintsByPriority,
+} from "@/services/dashboardChartsService";
+import type {
+  BreakdownTotal,
+  DailyComplaints,
+  DailyTotal,
+} from "@/services/dashboardChartsService";
 import type {
   DashboardAccess,
   DashboardComplaint,
@@ -19,6 +31,11 @@ interface DashboardState {
   counts: DashboardCounts;
   complaints: DashboardComplaint[];
   verifications: DashboardVerification[];
+  // Chart data
+  dailySignups: DailyTotal[];
+  dailyComplaints: DailyComplaints[];
+  carsByStatus: BreakdownTotal[];
+  complaintsByPriority: BreakdownTotal[];
   loadStatus: LoadStatus;
   error: string;
 }
@@ -35,6 +52,10 @@ const initialState: DashboardState = {
   },
   complaints: [],
   verifications: [],
+  dailySignups: [],
+  dailyComplaints: [],
+  carsByStatus: [],
+  complaintsByPriority: [],
   loadStatus: "idle",
   error: "",
 };
@@ -55,7 +76,33 @@ export const loadDashboard = createAsyncThunk(
       verifications = await fetchOldestPendingVerifications();
     }
 
-    return { counts, complaints, verifications };
+    // Chart data, again only for what this role can read.
+    let dailySignups: DailyTotal[] = [];
+    if (access.users) {
+      dailySignups = await fetchDailySignups();
+    }
+
+    let carsByStatus: BreakdownTotal[] = [];
+    if (access.cars) {
+      carsByStatus = await fetchCarsByStatus();
+    }
+
+    let dailyComplaints: DailyComplaints[] = [];
+    let complaintsByPriority: BreakdownTotal[] = [];
+    if (access.complaints) {
+      dailyComplaints = await fetchDailyComplaints();
+      complaintsByPriority = await fetchOpenComplaintsByPriority();
+    }
+
+    return {
+      counts,
+      complaints,
+      verifications,
+      dailySignups,
+      dailyComplaints,
+      carsByStatus,
+      complaintsByPriority,
+    };
   },
 );
 
@@ -73,6 +120,10 @@ const dashboardSlice = createSlice({
       state.counts = action.payload.counts;
       state.complaints = action.payload.complaints;
       state.verifications = action.payload.verifications;
+      state.dailySignups = action.payload.dailySignups;
+      state.dailyComplaints = action.payload.dailyComplaints;
+      state.carsByStatus = action.payload.carsByStatus;
+      state.complaintsByPriority = action.payload.complaintsByPriority;
     });
     builder.addCase(loadDashboard.rejected, (state, action) => {
       state.loadStatus = "failed";

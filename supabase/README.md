@@ -10,6 +10,7 @@ applied to a shared project — add a new one instead.
 | `20261223000200_users_cars_drivers.sql` | `users`, `verification_requests`, `cars`, `drivers`                                                         |
 | `20261223000300_operations.sql`         | `car_locations`, `driver_locations`, latest-location views, `complaints`, `car_queries`, `notifications`    |
 | `20261223000400_audit_logs.sql`         | `audit_logs` and the trigger that fills it                                                                  |
+| `20261223000500_dashboard_views.sql`    | Read-only summary views for the Home charts (sign-ups, complaints per day, cars by status, by priority)     |
 | `seed.sql`                              | Sample data for local development only                                                                      |
 
 ## How security works

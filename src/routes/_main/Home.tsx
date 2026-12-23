@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------
-// Home dashboard: key numbers, plus the work that needs attention now
-// (open complaints and pending verifications).
+// Home dashboard: key numbers, charts of recent activity, plus the work
+// that needs attention now (open complaints and pending verifications).
 // Each part only shows if the admin's role can read that data.
 // ---------------------------------------------------------------------
 import { useEffect } from "react";
@@ -25,6 +25,9 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/TableCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
+import { BreakdownChart } from "@/features/dashboard/BreakdownChart";
+import { ComplaintsChart } from "@/features/dashboard/ComplaintsChart";
+import { SignupsChart } from "@/features/dashboard/SignupsChart";
 import { StatCard } from "@/features/dashboard/StatCard";
 import { formatDate, formatLabel } from "@/lib/format";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
@@ -48,9 +51,17 @@ function describeComplaintSubject(complaint: DashboardComplaint): string {
 
 function HomePage() {
   const dispatch = useAppDispatch();
-  const { counts, complaints, verifications, loadStatus, error } = useAppSelector(
-    (state) => state.dashboard,
-  );
+  const {
+    counts,
+    complaints,
+    verifications,
+    dailySignups,
+    dailyComplaints,
+    carsByStatus,
+    complaintsByPriority,
+    loadStatus,
+    error,
+  } = useAppSelector((state) => state.dashboard);
   const admin = useAppSelector((state) => state.auth.admin);
 
   // Which parts of the dashboard this admin may see.
@@ -153,6 +164,32 @@ function HomePage() {
           />
         )}
       </div>
+
+      {/* Charts. Wide charts take two of the three columns on large screens. */}
+      {loadStatus === "succeeded" && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {canReadUsers && <SignupsChart days={dailySignups} className="lg:col-span-2" />}
+          {canReadCars && (
+            <BreakdownChart
+              title="Fleet status"
+              itemName="Cars"
+              note="cars in the fleet"
+              items={carsByStatus}
+            />
+          )}
+          {canReadComplaints && (
+            <ComplaintsChart days={dailyComplaints} className="lg:col-span-2" />
+          )}
+          {canReadComplaints && (
+            <BreakdownChart
+              title="Open complaints by priority"
+              itemName="Complaints"
+              note="open or in progress"
+              items={complaintsByPriority}
+            />
+          )}
+        </div>
+      )}
 
       {/* Work that needs attention */}
       <div className="grid gap-6 xl:grid-cols-2">
