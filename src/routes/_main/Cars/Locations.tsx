@@ -3,7 +3,7 @@
 // the car you select in the table.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -84,7 +84,13 @@ function CarLocationsPage() {
         <TableRow key={row.car_id} data-state={isSelected ? "selected" : undefined}>
           <TableCell>
             <div className="flex flex-col">
-              <span className="font-medium">{row.plate_number}</span>
+              <Link
+                to="/Cars/$carId"
+                params={{ carId: row.car_id }}
+                className="font-medium hover:underline"
+              >
+                {row.plate_number}
+              </Link>
               <span className="text-xs text-muted-foreground">
                 {row.make} {row.model}
               </span>

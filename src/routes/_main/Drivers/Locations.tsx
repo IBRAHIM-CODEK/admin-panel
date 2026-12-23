@@ -3,7 +3,7 @@
 // map of the driver you select in the table.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -86,7 +86,13 @@ function DriverLocationsPage() {
         <TableRow key={row.driver_id} data-state={isSelected ? "selected" : undefined}>
           <TableCell>
             <div className="flex flex-col">
-              <span className="font-medium">{row.full_name}</span>
+              <Link
+                to="/Drivers/$driverId"
+                params={{ driverId: row.driver_id }}
+                className="font-medium hover:underline"
+              >
+                {row.full_name}
+              </Link>
               <span className="text-xs text-muted-foreground">{row.phone}</span>
             </div>
           </TableCell>

@@ -96,14 +96,26 @@ function ComplaintDetailsPage() {
 
   // The car plate or driver name this complaint is about.
   let subjectLabel = "Car";
-  let subjectName = "—";
-  if (complaint.subject_type === "car" && complaint.car !== null) {
-    subjectName = complaint.car.plate_number;
+  let subjectName = <span>—</span>;
+  if (complaint.subject_type === "car" && complaint.car !== null && complaint.car_id !== null) {
+    subjectName = (
+      <Link to="/Cars/$carId" params={{ carId: complaint.car_id }} className="hover:underline">
+        {complaint.car.plate_number}
+      </Link>
+    );
   }
   if (complaint.subject_type === "driver") {
     subjectLabel = "Driver";
-    if (complaint.driver !== null) {
-      subjectName = complaint.driver.full_name;
+    if (complaint.driver !== null && complaint.driver_id !== null) {
+      subjectName = (
+        <Link
+          to="/Drivers/$driverId"
+          params={{ driverId: complaint.driver_id }}
+          className="hover:underline"
+        >
+          {complaint.driver.full_name}
+        </Link>
+      );
     }
   }
 
