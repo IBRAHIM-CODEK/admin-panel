@@ -1,0 +1,158 @@
+// ---------------------------------------------------------------------
+// All database calls for the "users" table (the app's customers).
+// Every function throws an Error with Supabase's message if it fails.
+// ---------------------------------------------------------------------
+import { supabase } from "@/utils/supabase";
+import { cleanSearchText } from "@/lib/format";
+import { PAGE_SIZE } from "@/types/database";
+import type {
+  AppUser,
+  Complaint,
+  PagedResult,
+  UserStatus,
+  VerificationRequest,
+} from "@/types/database";
+
+// The filters the All users page can apply.
+export interface UserFilters {
+  search: string;
+  // "all" or one of the user statuses
+  status: string;
+  // "all" or one of the verification statuses
+  verification: string;
+  page: number;
+}
+
+// The values the create/edit form sends.
+export interface UserInput {
+  full_name: string;
+  email: string;
+  phone: string;
+  city: string;
+  status: UserStatus;
+}
+
+// Load one page of users that match the filters, newest first.
+export async function fetchUsers(filters: UserFilters): Promise<PagedResult<AppUser>> {
+  let query = supabase.from("users").select("*", { count: "exact" });
+
+  // Search by name or email.
+  const search = cleanSearchText(filters.search);
+  if (search !== "") {
+    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
+  }
+
+  if (filters.status !== "all") {
+    query = query.eq("status", filters.status);
+  }
+
+  if (filters.verification !== "all") {
+    query = query.eq("verification_status", filters.verification);
+  }
+
+  // Only ask for the rows on this page.
+  const firstRow = (filters.page - 1) * PAGE_SIZE;
+  const lastRow = firstRow + PAGE_SIZE - 1;
+  query = query.order("created_at", { ascending: false }).range(firstRow, lastRow);
+
+  const { data, error, count } = await query;
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  let total = 0;
+  if (count !== null) {
+    total = count;
+  }
+
+  return { rows: data as AppUser[], total: total };
+}
+
+// Load a single user by id.
+export async function fetchUserById(userId: string): Promise<AppUser> {
+  const { data, error } = await supabase.from("users").select("*").eq("id", userId).single();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as AppUser;
+}
+
+// Empty text boxes are saved as null, not as "".
+function toDatabaseRow(input: UserInput) {
+  let phone: string | null = input.phone.trim();
+  if (phone === "") {
+    phone = null;
+  }
+
+  let city: string | null = input.city.trim();
+  if (city === "") {
+    city = null;
+  }
+
+  return {
+    full_name: input.full_name.trim(),
+    email: input.email.trim().toLowerCase(),
+    phone: phone,
+    city: city,
+    status: input.status,
+  };
+}
+
+export async function createUser(input: UserInput): Promise<AppUser> {
+  const { data, error } = await supabase
+    .from("users")
+    .insert(toDatabaseRow(input))
+    .select()
+    .single();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as AppUser;
+}
+
+export async function updateUser(userId: string, input: UserInput): Promise<AppUser> {
+  const { data, error } = await supabase
+    .from("users")
+    .update(toDatabaseRow(input))
+    .eq("id", userId)
+    .select()
+    .single();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as AppUser;
+}
+
+export async function deleteUser(userId: string): Promise<void> {
+  const { error } = await supabase.from("users").delete().eq("id", userId);
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+// Verification requests this user has sent, newest first.
+export async function fetchVerificationsForUser(userId: string): Promise<VerificationRequest[]> {
+  const { data, error } = await supabase
+    .from("verification_requests")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as VerificationRequest[];
+}
+
+// Complaints this user has made, newest first (latest 10).
+export async function fetchComplaintsByUser(userId: string): Promise<Complaint[]> {
+  const { data, error } = await supabase
+    .from("complaints")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as Complaint[];
+}
