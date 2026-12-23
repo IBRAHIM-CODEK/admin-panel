@@ -28,3 +28,10 @@ export const COMPLAINT_PRIORITY_FILTER_OPTIONS: SelectOption[] = [
   { value: "all", label: "All priorities" },
   ...COMPLAINT_PRIORITY_OPTIONS,
 ];
+
+// The "Assigned to" filter on the complaints page.
+export const COMPLAINT_ASSIGNED_FILTER_OPTIONS: SelectOption[] = [
+  { value: "all", label: "Assigned to anyone" },
+  { value: "me", label: "Assigned to me" },
+  { value: "nobody", label: "Not assigned" },
+];

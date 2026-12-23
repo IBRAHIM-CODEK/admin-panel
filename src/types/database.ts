@@ -264,6 +264,49 @@ export interface Complaint {
   updated_at: string;
 }
 
+// One entry in a complaint's history (table: complaint_activity).
+//   note               an admin wrote a note (body)
+//   status             the status changed (old_value -> new_value)
+//   assignment         the assignee changed (admin ids, null = nobody)
+//   customer_notified  the customer was sent a message (body = title)
+export type ComplaintActivityKind = "note" | "status" | "assignment" | "customer_notified";
+
+export interface ComplaintActivity {
+  id: string;
+  complaint_id: string;
+  actor_id: string | null;
+  kind: ComplaintActivityKind;
+  body: string | null;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+}
+
+// An admin as the complaint pages see them (from complaint_staff()).
+// can_resolve = can be picked in "Assigned to".
+export interface ComplaintStaff {
+  id: string;
+  full_name: string;
+  email: string;
+  is_active: boolean;
+  can_resolve: boolean;
+}
+
+export type AdminNotificationKind = "complaint_assigned";
+
+// A message for one admin, shown in the bell (table: admin_notifications).
+export interface AdminNotification {
+  id: string;
+  admin_id: string;
+  kind: AdminNotificationKind;
+  title: string;
+  body: string;
+  complaint_id: string | null;
+  actor_id: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
 export type CarQueryStatus = "open" | "answered" | "closed";
 
 export interface CarQuery {

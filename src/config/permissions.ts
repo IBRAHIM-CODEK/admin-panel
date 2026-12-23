@@ -58,6 +58,8 @@ export type PermissionKey =
   | "locations.read"
   | "complaints.read"
   | "complaints.write"
+  | "complaints.assign"
+  | "complaints.resolve"
   | "queries.read"
   | "queries.write"
   | "notifications.read"
@@ -189,7 +191,23 @@ export const PERMISSIONS: PermissionDefinition[] = [
   {
     key: "complaints.write",
     group: "Operations",
-    description: "Create, update and resolve complaints",
+    description: "Raise complaints, edit their details and delete them",
+    defaultRoles: ["admin", "support"],
+  },
+  {
+    key: "complaints.assign",
+    group: "Operations",
+    description: "Choose who handles a complaint",
+    defaultRoles: ["admin", "support"],
+  },
+  {
+    // Admins with this can be picked in "Assigned to", and can work on
+    // the complaints assigned to them (see the complaint handling
+    // migration for the exact rules).
+    key: "complaints.resolve",
+    group: "Operations",
+    description:
+      "Work on complaints assigned to them: change the status, add notes, contact the customer",
     defaultRoles: ["admin", "support"],
   },
   {
