@@ -7,6 +7,7 @@ import usersReducer from "./slices/usersSlice";
 import verificationReducer from "./slices/verificationSlice";
 import carLocationsReducer from "./slices/carLocationsSlice";
 import driverLocationsReducer from "./slices/driverLocationsSlice";
+import dashboardReducer from "./slices/dashboardSlice";
 
 export const store = configureStore({
   reducer: {
@@ -15,6 +16,7 @@ export const store = configureStore({
     verification: verificationReducer,
     carLocations: carLocationsReducer,
     driverLocations: driverLocationsReducer,
+    dashboard: dashboardReducer,
   },
 });
 
