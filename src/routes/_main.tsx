@@ -51,7 +51,8 @@ function MainLayout() {
     <SidebarProvider>
       <AppSidebar />
 
-      <SidebarInset>
+      {/* min-w-0 lets wide tables scroll inside the page instead of stretching it */}
+      <SidebarInset className="min-w-0">
         {/* Top bar: open/close the sidebar, and go back */}
         <header className="flex h-14 items-center gap-2 px-4">
           <SidebarTrigger />
@@ -64,7 +65,7 @@ function MainLayout() {
         </header>
 
         {/* The current page */}
-        <main className="flex flex-1 flex-col gap-6 px-4 pb-10 md:px-8">
+        <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 pb-10 md:px-8">
           <Outlet />
         </main>
       </SidebarInset>
