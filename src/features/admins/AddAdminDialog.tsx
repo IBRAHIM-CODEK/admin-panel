@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField, TextField } from "@/components/form/FormFields";
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 import { getErrorMessage } from "@/lib/errors";
 import { formatLabel } from "@/lib/format";
 import { createAdmin } from "@/services/adminsService";

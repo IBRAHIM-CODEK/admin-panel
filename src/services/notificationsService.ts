@@ -3,10 +3,11 @@
 // created_by and sent_at are filled in by the database, so they are
 // never sent from here (the table's column grants also forbid it).
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { AppNotification, NotificationAudience, PagedResult } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { AppNotification, NotificationAudience } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // The filters the Notifications page can apply.
 export interface NotificationFilters {

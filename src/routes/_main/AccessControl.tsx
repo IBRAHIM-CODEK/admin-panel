@@ -22,13 +22,13 @@ import {
 } from "@/components/ui/table";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { InfoCard } from "@/components/shared/TableCard";
+import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { PermissionList } from "@/features/accessControl/PermissionList";
 import { RoleFormDialog } from "@/features/accessControl/RoleFormDialog";
 import { getErrorMessage } from "@/lib/errors";
 import { formatLabel } from "@/lib/format";
-import { useIsSuperAdmin } from "@/Redux/hooks";
+import { useIsSuperAdmin } from "@/store/hooks";
 import {
   addPermissionToRole,
   deleteRole,
@@ -39,8 +39,10 @@ import {
 } from "@/services/rolesService";
 import type { RoleWithCount } from "@/services/rolesService";
 import type { Permission, RolePermission } from "@/types/database";
+import { requireSuperAdmin } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/AccessControl")({
+  beforeLoad: () => requireSuperAdmin(),
   component: AccessControlPage,
 });
 

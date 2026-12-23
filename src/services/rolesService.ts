@@ -2,7 +2,7 @@
 // Database calls for roles, permissions and the role_permissions links.
 // Used by the Access control page and the admin edit form.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import type { Permission, Role, RolePermission } from "@/types/database";
 
 // A role plus how many admins currently have it.

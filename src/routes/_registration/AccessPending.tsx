@@ -10,21 +10,17 @@ import { useState } from "react";
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAppDispatch, useAppSelector } from "@/Redux/hooks";
-import { store } from "@/Redux/store";
-import { clearSession, setAdminProfile, setSession } from "@/Redux/slices/authSlice";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { store } from "@/store/store";
+import { clearSession, setAdminProfile } from "@/store/slices/authSlice";
 import { fetchMyAdminProfile } from "@/services/adminProfileService";
-import { supabase } from "@/utils/supabase";
+import { requireSession } from "@/lib/routeGuards";
+import { supabase } from "@/lib/supabaseClient";
 
 export const Route = createFileRoute("/_registration/AccessPending")({
   component: AccessPendingPage,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getSession();
-    const session = data.session;
-    if (session === null) {
-      throw redirect({ to: "/Login" });
-    }
-    store.dispatch(setSession(session));
+    const session = await requireSession();
 
     // Always reload here, so an admin who was just activated can continue.
     const profile = await fetchMyAdminProfile(session.user.id);

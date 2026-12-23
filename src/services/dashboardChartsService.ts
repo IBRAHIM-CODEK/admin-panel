@@ -4,7 +4,7 @@
 // supabase/migrations/20261223000500_dashboard_views.sql, so the
 // database adds up the numbers and we only download the totals.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 
 // One day on a line or bar chart, e.g. { day: "2026-12-23", total: 4 }.
 export interface DailyTotal {

@@ -6,13 +6,14 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchAuditLogs } from "@/services/auditLogsService";
 import type { AuditLogFilters } from "@/services/auditLogsService";
-import type { AuditLog, LoadStatus } from "@/types/database";
+import type { AuditLog } from "@/types/database";
+import type { LoadStatus } from "@/types/lists";
 
 interface AuditLogsState {
   rows: AuditLog[];
   total: number;
   loadStatus: LoadStatus;
-  error: string;
+  errorMessage: string;
   filters: AuditLogFilters;
   // Id of the newest request, so an older, slower answer can't overwrite it.
   latestRequestId: string;
@@ -22,7 +23,7 @@ const initialState: AuditLogsState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
   filters: {
     search: "",
     tableName: "all",
@@ -65,7 +66,7 @@ const auditLogsSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(loadAuditLogs.pending, (state, action) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
       state.latestRequestId = action.meta.requestId;
     });
     builder.addCase(loadAuditLogs.fulfilled, (state, action) => {
@@ -81,7 +82,7 @@ const auditLogsSlice = createSlice({
         return;
       }
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load the audit log.";
+      state.errorMessage = action.error.message || "Could not load the audit log.";
     });
   },
 });

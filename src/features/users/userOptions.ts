@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options for users. Values must match the database checks.
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 // For the create/edit form.
 export const USER_STATUS_OPTIONS: SelectOption[] = [

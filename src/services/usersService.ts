@@ -2,16 +2,11 @@
 // All database calls for the "users" table (the app's customers).
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type {
-  AppUser,
-  Complaint,
-  PagedResult,
-  UserStatus,
-  VerificationRequest,
-} from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { AppUser, Complaint, UserStatus, VerificationRequest } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // The filters the All users page can apply.
 export interface UserFilters {

@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options for notifications. Values must match the database checks.
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 // Who a notification goes to (for the create/edit form).
 export const AUDIENCE_OPTIONS: SelectOption[] = [

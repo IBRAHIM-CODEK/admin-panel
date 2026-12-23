@@ -8,7 +8,7 @@ import * as Yup from "yup";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextareaField } from "@/components/form/FormFields";
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 import { getErrorMessage } from "@/lib/errors";
 import { fetchActiveAdmins, updateComplaint } from "@/services/complaintsService";
 import type { ComplaintRow, ComplaintUpdateInput } from "@/services/complaintsService";

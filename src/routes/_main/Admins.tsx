@@ -31,19 +31,21 @@ import { AdminFormDialog } from "@/features/admins/AdminFormDialog";
 import { ADMIN_STATUS_FILTER_OPTIONS } from "@/features/admins/adminOptions";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate, formatLabel } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/store/hooks";
 import {
   loadAdmins,
   setAdminsPage,
   setAdminsSearch,
   setAdminsStatusFilter,
-} from "@/Redux/slices/adminsSlice";
+} from "@/store/slices/adminsSlice";
 import { deleteAdmin } from "@/services/adminsService";
 import type { AdminWithRole } from "@/services/adminsService";
 import { fetchRoles } from "@/services/rolesService";
 import type { Role } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Admins")({
+  beforeLoad: () => requirePermission("admins.read"),
   component: AdminsPage,
 });
 
@@ -52,7 +54,9 @@ const COLUMN_COUNT = 6;
 
 function AdminsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.admins);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
+    (state) => state.admins,
+  );
   const myAdmin = useAppSelector((state) => state.auth.admin);
   // Only the super admin can approve, edit and remove other admins.
   const canEdit = useIsSuperAdmin();
@@ -80,8 +84,8 @@ function AdminsPage() {
         if (!cancelled) {
           setRoles(loadedRoles);
         }
-      } catch (loadError) {
-        toast.error(getErrorMessage(loadError));
+      } catch (error) {
+        toast.error(getErrorMessage(error));
       }
     }
 
@@ -105,8 +109,8 @@ function AdminsPage() {
       await deleteAdmin(admin.id);
       toast.success("Admin removed");
       reloadTable();
-    } catch (removeError) {
-      toast.error(getErrorMessage(removeError));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -148,7 +152,7 @@ function AdminsPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No admins match these filters." />;
   } else {

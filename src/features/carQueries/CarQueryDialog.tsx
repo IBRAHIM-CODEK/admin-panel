@@ -20,7 +20,7 @@ import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, showValue } from "@/lib/format";
-import { useHasPermission } from "@/Redux/hooks";
+import { useHasPermission } from "@/store/hooks";
 import { answerCarQuery, deleteCarQuery } from "@/services/carQueriesService";
 import type { CarQueryAnswerInput, CarQueryRow } from "@/services/carQueriesService";
 import { CAR_QUERY_STATUS_OPTIONS } from "./carQueryOptions";

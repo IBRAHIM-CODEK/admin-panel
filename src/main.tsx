@@ -7,9 +7,9 @@ import { routeTree } from "./routeTree.gen";
 import "./index.css";
 import "./styles/scrollbar.css";
 import { TooltipProvider } from "./components/ui/tooltip";
-import { store } from "./Redux/store";
-import { clearSession, setSession } from "./Redux/slices/authSlice";
-import { supabase } from "./utils/supabase";
+import { store } from "@/store/store";
+import { clearSession, setSession } from "@/store/slices/authSlice";
+import { supabase } from "@/lib/supabaseClient";
 
 // defaultPreload "intent": when the mouse rests on a link (or it gets
 // keyboard focus), the router loads that page in the background, so it

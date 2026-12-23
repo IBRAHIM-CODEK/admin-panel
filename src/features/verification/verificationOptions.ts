@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options for the Verification page.
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 export const VERIFICATION_STATUS_FILTER_OPTIONS: SelectOption[] = [
   { value: "pending", label: "Pending" },

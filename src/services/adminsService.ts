@@ -3,10 +3,11 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { Admin, AdminStatus, PagedResult } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { Admin, AdminStatus } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // An admin row plus the name of its role (or null when no role is set).
 export interface AdminWithRole extends Admin {

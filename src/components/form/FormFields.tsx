@@ -14,12 +14,12 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 interface TextFieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "tel" | "number" | "date" | "url";
+  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "url";
   placeholder?: string;
   description?: string;
   disabled?: boolean;

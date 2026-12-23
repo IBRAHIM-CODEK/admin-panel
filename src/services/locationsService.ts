@@ -3,10 +3,11 @@
 // Reads the car_latest_locations view, which holds one row per car:
 // its newest GPS point.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { CarLatestLocation, PagedResult } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { CarLatestLocation } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 export interface LocationFilters {
   search: string;

@@ -3,16 +3,11 @@
 // Every complaint is about one car.
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type {
-  Admin,
-  Complaint,
-  ComplaintPriority,
-  ComplaintStatus,
-  PagedResult,
-} from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { Admin, Complaint, ComplaintPriority, ComplaintStatus } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // The filters a complaints page can apply.
 export interface ComplaintFilters {

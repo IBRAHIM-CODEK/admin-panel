@@ -1,10 +1,11 @@
 // ---------------------------------------------------------------------
 // Database calls for the audit log (read only).
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { AuditLog, PagedResult } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { AuditLog } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // The filters the Logs page can apply.
 export interface AuditLogFilters {

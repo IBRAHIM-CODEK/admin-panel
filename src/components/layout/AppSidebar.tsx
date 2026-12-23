@@ -34,10 +34,11 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { PermissionKey } from "@/config/permissions";
-import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/Redux/hooks";
-import { clearSession } from "@/Redux/slices/authSlice";
+import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/store/hooks";
+import { clearSession } from "@/store/slices/authSlice";
 import { formatLabel } from "@/lib/format";
-import { supabase } from "@/utils/supabase";
+import { getAdminDisplayName } from "@/features/admins/adminText";
+import { supabase } from "@/lib/supabaseClient";
 
 interface NavItem {
   title: string;
@@ -251,7 +252,7 @@ export function AppSidebar() {
       <SidebarFooter>
         {admin && (
           <div className="flex flex-col px-2 text-xs group-data-[collapsible=icon]:hidden">
-            <span className="truncate font-medium">{admin.full_name || admin.email}</span>
+            <span className="truncate font-medium">{getAdminDisplayName(admin)}</span>
             <span className="text-muted-foreground">{formatLabel(roleName)}</span>
           </div>
         )}

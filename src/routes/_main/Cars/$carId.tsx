@@ -21,13 +21,12 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { InfoCard } from "@/components/shared/TableCard";
+import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
-import { formatSpeed } from "@/features/cars/locationText";
 import { getErrorMessage } from "@/lib/errors";
-import { formatDate, formatDateTime, mapLink, showValue } from "@/lib/format";
-import { useHasPermission } from "@/Redux/hooks";
+import { formatDate, formatDateTime, formatSpeed, mapLink, showValue } from "@/lib/format";
+import { useHasPermission } from "@/store/hooks";
 import {
   deleteCar,
   fetchCarById,
@@ -36,8 +35,10 @@ import {
   fetchQueriesForCar,
 } from "@/services/carsService";
 import type { Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Cars/$carId")({
+  beforeLoad: () => requirePermission("cars.read"),
   component: CarDetailsPage,
 });
 

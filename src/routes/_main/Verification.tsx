@@ -27,17 +27,19 @@ import {
   VERIFICATION_STATUS_FILTER_OPTIONS,
 } from "@/features/verification/verificationOptions";
 import { formatDate, formatLabel } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadVerifications,
   setVerificationDocumentFilter,
   setVerificationPage,
   setVerificationSearch,
   setVerificationStatusFilter,
-} from "@/Redux/slices/verificationSlice";
+} from "@/store/slices/verificationSlice";
 import type { VerificationRow } from "@/services/verificationService";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Verification")({
+  beforeLoad: () => requirePermission("verification.read"),
   component: VerificationPage,
 });
 
@@ -45,7 +47,9 @@ const COLUMN_COUNT = 6;
 
 function VerificationPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.verification);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
+    (state) => state.verification,
+  );
   const canReview = useHasPermission("verification.review");
 
   // The request open in the review dialog (null = dialog closed).
@@ -64,7 +68,7 @@ function VerificationPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = (
       <TableMessageRow

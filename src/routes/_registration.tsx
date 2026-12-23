@@ -1,13 +1,17 @@
+// ---------------------------------------------------------------------
+// Layout for the signed-out pages (Login, Access pending): the page is
+// centred in the window, with no sidebar.
+// ---------------------------------------------------------------------
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_registration")({
-  component: RouteComponent,
+  component: RegistrationLayout,
 });
 
-function RouteComponent() {
+function RegistrationLayout() {
   return (
     <div className="w-screen h-screen flex items-center justify-center">
-      <Outlet></Outlet>
+      <Outlet />
     </div>
   );
 }

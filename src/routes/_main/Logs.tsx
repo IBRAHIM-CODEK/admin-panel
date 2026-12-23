@@ -23,17 +23,19 @@ import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStat
 import { LogDetailsDialog } from "@/features/logs/LogDetailsDialog";
 import { LOG_ACTION_FILTER_OPTIONS, LOG_TABLE_FILTER_OPTIONS } from "@/features/logs/logOptions";
 import { formatDateTime, formatLabel } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadAuditLogs,
   setAuditLogsActionFilter,
   setAuditLogsPage,
   setAuditLogsSearch,
   setAuditLogsTableFilter,
-} from "@/Redux/slices/auditLogsSlice";
+} from "@/store/slices/auditLogsSlice";
 import type { AuditLog } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Logs")({
+  beforeLoad: () => requirePermission("logs.read"),
   component: LogsPage,
 });
 
@@ -42,7 +44,9 @@ const COLUMN_COUNT = 6;
 
 function LogsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.auditLogs);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
+    (state) => state.auditLogs,
+  );
   const canRead = useHasPermission("logs.read");
 
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
@@ -75,7 +79,7 @@ function LogsPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = (
       <TableMessageRow columns={COLUMN_COUNT} message="No log entries match these filters." />

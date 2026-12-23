@@ -10,21 +10,16 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
-import { store } from "@/Redux/store";
-import { setAdminProfile, setSession } from "@/Redux/slices/authSlice";
+import { store } from "@/store/store";
+import { setAdminProfile } from "@/store/slices/authSlice";
 import { fetchMyAdminProfile } from "@/services/adminProfileService";
-import { supabase } from "@/utils/supabase";
+import { requireSession } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main")({
   component: MainLayout,
   beforeLoad: async () => {
     // 1. Check for a session.
-    const { data } = await supabase.auth.getSession();
-    const session = data.session;
-    if (session === null) {
-      throw redirect({ to: "/Login" });
-    }
-    store.dispatch(setSession(session));
+    const session = await requireSession();
 
     // 2. Load the admin profile once per user (not on every page change).
     const authState = store.getState().auth;

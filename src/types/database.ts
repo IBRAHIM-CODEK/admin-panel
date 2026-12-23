@@ -168,19 +168,3 @@ export interface AuditLog {
   new_data: Record<string, unknown> | null;
   created_at: string;
 }
-
-// ---------------------------------------------------------------------
-// Shared list types used by every service and Redux slice.
-// ---------------------------------------------------------------------
-
-// How many rows each table page shows.
-export const PAGE_SIZE = 10;
-
-// What every "load a page of rows" request returns.
-export interface PagedResult<RowType> {
-  rows: RowType[];
-  total: number;
-}
-
-// The loading state every list slice uses.
-export type LoadStatus = "idle" | "loading" | "succeeded" | "failed";

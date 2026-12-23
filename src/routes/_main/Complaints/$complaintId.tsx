@@ -10,15 +10,17 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { InfoCard } from "@/components/shared/TableCard";
+import { InfoCard } from "@/components/shared/InfoCard";
 import { ComplaintUpdateForm } from "@/features/complaints/ComplaintUpdateForm";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, showValue } from "@/lib/format";
-import { useHasPermission } from "@/Redux/hooks";
+import { useHasPermission } from "@/store/hooks";
 import { deleteComplaint, fetchComplaintById } from "@/services/complaintsService";
 import type { ComplaintRow } from "@/services/complaintsService";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Complaints/$complaintId")({
+  beforeLoad: () => requirePermission("complaints.read"),
   component: ComplaintDetailsPage,
 });
 

@@ -21,7 +21,7 @@ import type {
   DashboardCounts,
   DashboardVerification,
 } from "@/services/dashboardService";
-import type { LoadStatus } from "@/types/database";
+import type { LoadStatus } from "@/types/lists";
 
 interface DashboardState {
   counts: DashboardCounts;
@@ -33,7 +33,7 @@ interface DashboardState {
   carsByStatus: BreakdownTotal[];
   complaintsByPriority: BreakdownTotal[];
   loadStatus: LoadStatus;
-  error: string;
+  errorMessage: string;
 }
 
 const initialState: DashboardState = {
@@ -52,7 +52,7 @@ const initialState: DashboardState = {
   carsByStatus: [],
   complaintsByPriority: [],
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
 };
 
 // Run a list request only when the role may read that data.
@@ -111,7 +111,7 @@ const dashboardSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(loadDashboard.pending, (state) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
     });
     builder.addCase(loadDashboard.fulfilled, (state, action) => {
       state.loadStatus = "succeeded";
@@ -125,7 +125,7 @@ const dashboardSlice = createSlice({
     });
     builder.addCase(loadDashboard.rejected, (state, action) => {
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load the dashboard.";
+      state.errorMessage = action.error.message || "Could not load the dashboard.";
     });
   },
 });

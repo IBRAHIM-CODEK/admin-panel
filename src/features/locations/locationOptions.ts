@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Status filter for the Car locations page.
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 export const CAR_STATUS_FILTER_OPTIONS: SelectOption[] = [
   { value: "all", label: "All cars" },

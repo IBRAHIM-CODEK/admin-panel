@@ -1,6 +1,24 @@
-import { Button } from "@/components/ui/button";
+// ---------------------------------------------------------------------
+// The outermost layout: wraps every page in the app. It adds the loading
+// bar, and the page shown for an address that doesn't exist.
+// ---------------------------------------------------------------------
 import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 import { GlobalLoadingBar } from "@/components/layout/GlobalLoadingBar";
+
+export const Route = createRootRoute({
+  component: RootLayout,
+  notFoundComponent: GlobalNotFound,
+});
+
+function RootLayout() {
+  return (
+    <div className="min-h-screen text-white">
+      <GlobalLoadingBar />
+      <Outlet />
+    </div>
+  );
+}
 
 function GlobalNotFound() {
   const router = useRouter();
@@ -14,13 +32,3 @@ function GlobalNotFound() {
     </div>
   );
 }
-
-export const Route = createRootRoute({
-  component: () => (
-    <div className="min-h-screen text-white">
-      <GlobalLoadingBar />
-      <Outlet />
-    </div>
-  ),
-  notFoundComponent: GlobalNotFound,
-});

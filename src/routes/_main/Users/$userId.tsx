@@ -20,12 +20,12 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { InfoCard } from "@/components/shared/TableCard";
+import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { UserFormDialog } from "@/features/users/UserFormDialog";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate, formatDateTime, formatLabel, showValue } from "@/lib/format";
-import { useHasPermission } from "@/Redux/hooks";
+import { useHasPermission } from "@/store/hooks";
 import {
   deleteUser,
   fetchComplaintsByUser,
@@ -34,8 +34,10 @@ import {
 } from "@/services/usersService";
 import type { UserComplaint } from "@/services/usersService";
 import type { AppUser, VerificationRequest } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Users/$userId")({
+  beforeLoad: () => requirePermission("users.read"),
   component: UserDetailsPage,
 });
 

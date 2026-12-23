@@ -17,15 +17,15 @@ import {
 import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { InfoCard } from "@/components/shared/TableCard";
+import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { BreakdownChart } from "@/features/dashboard/BreakdownChart";
 import { ComplaintsChart } from "@/features/dashboard/ComplaintsChart";
 import { SignupsChart } from "@/features/dashboard/SignupsChart";
 import { StatCard } from "@/features/dashboard/StatCard";
 import { formatDate, formatLabel } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
-import { loadDashboard } from "@/Redux/slices/dashboardSlice";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
+import { loadDashboard } from "@/store/slices/dashboardSlice";
 import type { DashboardComplaint } from "@/services/dashboardService";
 
 export const Route = createFileRoute("/_main/Home")({
@@ -51,7 +51,7 @@ function HomePage() {
     carsByStatus,
     complaintsByPriority,
     loadStatus,
-    error,
+    errorMessage,
   } = useAppSelector((state) => state.dashboard);
   const admin = useAppSelector((state) => state.auth.admin);
 
@@ -85,7 +85,7 @@ function HomePage() {
     <>
       <PageHeader title={greeting} description="Here's what is happening across Flux today." />
 
-      {loadStatus === "failed" && <p className="text-sm text-destructive">{error}</p>}
+      {loadStatus === "failed" && <p className="text-sm text-destructive">{errorMessage}</p>}
 
       {/* Key numbers */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

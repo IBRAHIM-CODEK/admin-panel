@@ -18,23 +18,26 @@ import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { InfoCard, TableCard } from "@/components/shared/TableCard";
+import { TableCard } from "@/components/shared/TableCard";
+import { InfoCard } from "@/components/shared/InfoCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { LocationMap } from "@/features/locations/LocationMap";
 import { CAR_STATUS_FILTER_OPTIONS } from "@/features/locations/locationOptions";
 import { describeLastSeen, getSignalStatus } from "@/features/locations/lastSeen";
 import { formatDateTime, showValue } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   loadCarLocations,
   setCarLocationsPage,
   setCarLocationsSearch,
   setCarLocationsStatusFilter,
-} from "@/Redux/slices/carLocationsSlice";
+} from "@/store/slices/carLocationsSlice";
 import type { CarLatestLocation } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Cars/Locations")({
+  beforeLoad: () => requirePermission("locations.read"),
   component: CarLocationsPage,
 });
 
@@ -42,7 +45,9 @@ const COLUMN_COUNT = 6;
 
 function CarLocationsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.carLocations);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
+    (state) => state.carLocations,
+  );
 
   // The car shown on the map. If nothing is picked, show the first row.
   const [selectedCarId, setSelectedCarId] = useState("");
@@ -71,7 +76,7 @@ function CarLocationsPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No car locations found." />;
   } else {

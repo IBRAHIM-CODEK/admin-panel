@@ -2,17 +2,11 @@
 // All database calls for the "cars" table and the data shown on the
 // car details page. Every function throws an Error if Supabase fails.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type {
-  Car,
-  CarLatestLocation,
-  CarQuery,
-  CarStatus,
-  Complaint,
-  PagedResult,
-} from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { Car, CarLatestLocation, CarQuery, CarStatus, Complaint } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // The filters the All cars page can apply.
 export interface CarFilters {

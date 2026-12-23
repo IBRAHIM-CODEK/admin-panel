@@ -4,7 +4,7 @@
 // Row Level Security still applies: if your role can't read a table,
 // its count comes back as 0.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import type { Complaint, VerificationRequest } from "@/types/database";
 
 // Count rows in a table. If `values` is not empty, only rows whose

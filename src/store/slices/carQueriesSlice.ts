@@ -6,13 +6,13 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchCarQueries } from "@/services/carQueriesService";
 import type { CarQueryFilters, CarQueryRow } from "@/services/carQueriesService";
-import type { LoadStatus } from "@/types/database";
+import type { LoadStatus } from "@/types/lists";
 
 interface CarQueriesState {
   rows: CarQueryRow[];
   total: number;
   loadStatus: LoadStatus;
-  error: string;
+  errorMessage: string;
   filters: CarQueryFilters;
   // Id of the newest request, so an older, slower answer can't overwrite it.
   latestRequestId: string;
@@ -22,7 +22,7 @@ const initialState: CarQueriesState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
   filters: {
     search: "",
     status: "all",
@@ -60,7 +60,7 @@ const carQueriesSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(loadCarQueries.pending, (state, action) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
       state.latestRequestId = action.meta.requestId;
     });
     builder.addCase(loadCarQueries.fulfilled, (state, action) => {
@@ -76,7 +76,7 @@ const carQueriesSlice = createSlice({
         return;
       }
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load car queries.";
+      state.errorMessage = action.error.message || "Could not load car queries.";
     });
   },
 });

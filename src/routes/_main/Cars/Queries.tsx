@@ -23,16 +23,18 @@ import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStat
 import { CarQueryDialog, getCarPlate, getUserName } from "@/features/carQueries/CarQueryDialog";
 import { CAR_QUERY_STATUS_FILTER_OPTIONS } from "@/features/carQueries/carQueryOptions";
 import { formatDate } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   loadCarQueries,
   setCarQueriesPage,
   setCarQueriesSearch,
   setCarQueriesStatusFilter,
-} from "@/Redux/slices/carQueriesSlice";
+} from "@/store/slices/carQueriesSlice";
 import type { CarQueryRow } from "@/services/carQueriesService";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Cars/Queries")({
+  beforeLoad: () => requirePermission("queries.read"),
   component: CarQueriesPage,
 });
 
@@ -41,7 +43,9 @@ const COLUMN_COUNT = 6;
 
 function CarQueriesPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.carQueries);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
+    (state) => state.carQueries,
+  );
   // The query shown in the pop-up (null = pop-up closed).
   const [selectedQuery, setSelectedQuery] = useState<CarQueryRow | null>(null);
 
@@ -59,7 +63,7 @@ function CarQueriesPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = (
       <TableMessageRow columns={COLUMN_COUNT} message="No queries match these filters." />

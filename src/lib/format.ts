@@ -78,3 +78,11 @@ export function cleanSearchText(text: string): string {
 export function mapLink(latitude: number, longitude: number): string {
   return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`;
 }
+
+// 42.5 -> "42.5 km/h", null -> "—"
+export function formatSpeed(speedKmh: number | null): string {
+  if (speedKmh === null) {
+    return "—";
+  }
+  return `${speedKmh} km/h`;
+}

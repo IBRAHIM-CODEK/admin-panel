@@ -5,13 +5,14 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchCarLocations } from "@/services/locationsService";
 import type { LocationFilters } from "@/services/locationsService";
-import type { CarLatestLocation, LoadStatus } from "@/types/database";
+import type { CarLatestLocation } from "@/types/database";
+import type { LoadStatus } from "@/types/lists";
 
 interface CarLocationsState {
   rows: CarLatestLocation[];
   total: number;
   loadStatus: LoadStatus;
-  error: string;
+  errorMessage: string;
   filters: LocationFilters;
   latestRequestId: string;
 }
@@ -20,7 +21,7 @@ const initialState: CarLocationsState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
   filters: { search: "", status: "all", page: 1 },
   latestRequestId: "",
 };
@@ -52,7 +53,7 @@ const carLocationsSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(loadCarLocations.pending, (state, action) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
       state.latestRequestId = action.meta.requestId;
     });
     builder.addCase(loadCarLocations.fulfilled, (state, action) => {
@@ -68,7 +69,7 @@ const carLocationsSlice = createSlice({
         return;
       }
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load car locations.";
+      state.errorMessage = action.error.message || "Could not load car locations.";
     });
   },
 });

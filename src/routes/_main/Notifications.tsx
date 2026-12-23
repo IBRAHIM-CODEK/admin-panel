@@ -33,18 +33,20 @@ import {
 } from "@/features/notifications/notificationOptions";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadNotifications,
   setNotificationsAudienceFilter,
   setNotificationsPage,
   setNotificationsSearch,
   setNotificationsStatusFilter,
-} from "@/Redux/slices/notificationsSlice";
+} from "@/store/slices/notificationsSlice";
 import { deleteNotification, sendNotification } from "@/services/notificationsService";
 import type { AppNotification } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Notifications")({
+  beforeLoad: () => requirePermission("notifications.read"),
   component: NotificationsPage,
 });
 
@@ -53,7 +55,7 @@ const COLUMN_COUNT = 5;
 
 function NotificationsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector(
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
     (state) => state.notifications,
   );
   const canEdit = useHasPermission("notifications.write");
@@ -85,8 +87,8 @@ function NotificationsPage() {
       await sendNotification(notification.id);
       toast.success("Notification sent");
       reloadTable();
-    } catch (sendError) {
-      toast.error(getErrorMessage(sendError));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -95,8 +97,8 @@ function NotificationsPage() {
       await deleteNotification(notification.id);
       toast.success("Draft deleted");
       reloadTable();
-    } catch (deleteError) {
-      toast.error(getErrorMessage(deleteError));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -134,7 +136,7 @@ function NotificationsPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = (
       <TableMessageRow columns={COLUMN_COUNT} message="No notifications match these filters." />

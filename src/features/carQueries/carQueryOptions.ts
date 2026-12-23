@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options for car queries. Values must match the database checks.
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 // For the answer form.
 export const CAR_QUERY_STATUS_OPTIONS: SelectOption[] = [
