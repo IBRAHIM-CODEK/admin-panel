@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------
 // Car details page: vehicle info, rental details, latest location,
-// recent complaints and recent questions about this car.
+// recent bookings, recent complaints and recent questions about this car.
 // Admins with "cars.write" can edit or delete the car here.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
@@ -45,6 +45,8 @@ import {
   fetchQueriesForCar,
 } from "@/services/carsService";
 import { fetchBranchById } from "@/services/branchesService";
+import { fetchBookingsForCar } from "@/services/bookingsService";
+import type { BookingRow } from "@/services/bookingsService";
 import type { Branch, Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
 
@@ -53,10 +55,26 @@ export const Route = createFileRoute("/_main/Cars/$carId")({
   component: CarDetailsPage,
 });
 
+// Bookings are kept for the records, so the database refuses to delete
+// a car that has any. This is what we tell the admin instead.
+const CAR_HAS_BOOKINGS_MESSAGE =
+  "Cars with bookings can't be deleted — set the status to Inactive instead.";
+
+// The database's message for a refused delete is technical, e.g.
+// 'violates foreign key constraint "bookings_car_id_fkey"'. Say it plainly.
+function explainDeleteError(error: unknown): string {
+  const message = getErrorMessage(error);
+  if (message.includes("foreign key") && message.includes("bookings")) {
+    return CAR_HAS_BOOKINGS_MESSAGE;
+  }
+  return message;
+}
+
 function CarDetailsPage() {
   const { carId } = Route.useParams();
   const navigate = useNavigate();
   const canEdit = useHasPermission("cars.write");
+  const canReadBookings = useHasPermission("bookings.read");
 
   const [car, setCar] = useState<Car | null>(null);
   // The car's home branch, or null if it has none.
@@ -64,6 +82,7 @@ function CarDetailsPage() {
   const [location, setLocation] = useState<CarLatestLocation | null>(null);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [queries, setQueries] = useState<CarQuery[]>([]);
+  const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -75,14 +94,22 @@ function CarDetailsPage() {
 
     async function loadPage() {
       try {
+        // Bookings are only asked for if the admin may read them.
+        let bookingsRequest: Promise<BookingRow[]> = Promise.resolve([]);
+        if (canReadBookings) {
+          bookingsRequest = fetchBookingsForCar(carId);
+        }
+
         // Start every request at the same time and wait for all of them,
         // instead of waiting for each one before starting the next.
-        const [loadedCar, loadedLocation, loadedComplaints, loadedQueries] = await Promise.all([
-          fetchCarById(carId),
-          fetchLatestLocationForCar(carId),
-          fetchComplaintsForCar(carId),
-          fetchQueriesForCar(carId),
-        ]);
+        const [loadedCar, loadedLocation, loadedComplaints, loadedQueries, loadedBookings] =
+          await Promise.all([
+            fetchCarById(carId),
+            fetchLatestLocationForCar(carId),
+            fetchComplaintsForCar(carId),
+            fetchQueriesForCar(carId),
+            bookingsRequest,
+          ]);
         // The branch needs the car's branch_id, so it loads after the car.
         let loadedBranch: Branch | null = null;
         if (loadedCar.branch_id !== null) {
@@ -96,6 +123,7 @@ function CarDetailsPage() {
         setLocation(loadedLocation);
         setComplaints(loadedComplaints);
         setQueries(loadedQueries);
+        setBookings(loadedBookings);
       } catch (error) {
         if (cancelled) {
           return;
@@ -111,7 +139,7 @@ function CarDetailsPage() {
     return () => {
       cancelled = true;
     };
-  }, [carId]);
+  }, [carId, canReadBookings]);
 
   // After an edit, show the saved car and load its (maybe new) branch.
   async function showSavedCar(savedCar: Car) {
@@ -133,7 +161,7 @@ function CarDetailsPage() {
       toast.success("Car deleted");
       await navigate({ to: "/Cars" });
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.error(explainDeleteError(error));
     }
   }
 
@@ -180,7 +208,7 @@ function CarDetailsPage() {
               <ConfirmDialog
                 triggerLabel="Delete"
                 title="Delete this car?"
-                description="This removes the car, its GPS history and its complaints. This cannot be undone."
+                description={`This removes the car, its GPS history and its complaints. This cannot be undone. ${CAR_HAS_BOOKINGS_MESSAGE}`}
                 confirmLabel="Delete car"
                 destructive
                 onConfirm={handleDelete}
@@ -246,6 +274,8 @@ function CarDetailsPage() {
           </DetailGrid>
         )}
       </InfoCard>
+
+      {canReadBookings && <RecentBookingsCard bookings={bookings} />}
 
       <InfoCard title="Recent complaints">
         <Table>
@@ -321,5 +351,61 @@ function CarDetailsPage() {
         onSaved={(savedCar) => void showSavedCar(savedCar)}
       />
     </>
+  );
+}
+
+// The customer's name, or "—" when it can't be read.
+function getCustomerName(booking: BookingRow): string {
+  if (booking.customer !== null) {
+    return booking.customer.full_name;
+  }
+  return "—";
+}
+
+interface RecentBookingsCardProps {
+  bookings: BookingRow[];
+}
+
+// The newest bookings of this car. Click a row to open the booking.
+function RecentBookingsCard({ bookings }: RecentBookingsCardProps) {
+  return (
+    <InfoCard title="Recent bookings">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Booking</TableHead>
+            <TableHead>Customer</TableHead>
+            <TableHead>Pickup</TableHead>
+            <TableHead>Return</TableHead>
+            <TableHead>Status</TableHead>
+            <ArrowColumnHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {bookings.length === 0 && (
+            <TableMessageRow columns={6} message="This car has not been booked yet." />
+          )}
+          {bookings.map((booking) => (
+            <LinkRow key={booking.id} href={`/Bookings/${booking.id}`}>
+              <TableCell className="font-medium">
+                <Link
+                  to="/Bookings/$bookingId"
+                  params={{ bookingId: booking.id }}
+                  className="group-hover/row:underline"
+                >
+                  {booking.booking_number}
+                </Link>
+              </TableCell>
+              <TableCell>{getCustomerName(booking)}</TableCell>
+              <TableCell>{formatDate(booking.pickup_at)}</TableCell>
+              <TableCell>{formatDate(booking.return_at)}</TableCell>
+              <TableCell>
+                <StatusBadge value={booking.status} />
+              </TableCell>
+            </LinkRow>
+          ))}
+        </TableBody>
+      </Table>
+    </InfoCard>
   );
 }

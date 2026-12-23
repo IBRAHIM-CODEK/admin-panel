@@ -5,10 +5,28 @@
 // its count comes back as 0.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
-import type { Complaint, VerificationRequest } from "@/types/database";
+import type { Booking, Complaint, VerificationRequest } from "@/types/database";
 
 // How many rows the two short lists on the dashboard show.
 const DASHBOARD_LIST_SIZE = 5;
+
+// How many pickups, and how many returns, "Today at the counter" shows.
+const TODAY_AT_COUNTER_LIST_SIZE = 8;
+
+// A booking waiting to be picked up is "pending" or "confirmed".
+// A booking whose car is out with the customer is "active".
+const WAITING_FOR_PICKUP_STATUSES = ["pending", "confirmed"];
+const CAR_OUT_STATUSES = ["active"];
+
+// Midnight at the start of today and of tomorrow, in the admin's own
+// time zone, as ISO text for the database.
+function getTodayRange(): { startOfToday: string; startOfTomorrow: string } {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return { startOfToday: today.toISOString(), startOfTomorrow: tomorrow.toISOString() };
+}
 
 // Count every row in a table.
 async function countAllRows(tableName: string): Promise<number> {
@@ -39,6 +57,45 @@ async function countRowsWithStatus(tableName: string, statuses: string[]): Promi
   return count;
 }
 
+// Count the bookings in one of `statuses` whose pickup (or return,
+// depending on `timeColumn`) is today.
+async function countBookingsToday(
+  statuses: string[],
+  timeColumn: "pickup_at" | "return_at",
+): Promise<number> {
+  const { startOfToday, startOfTomorrow } = getTodayRange();
+  const { count, error } = await supabase
+    .from("bookings")
+    .select("*", { count: "exact", head: true })
+    .in("status", statuses)
+    .gte(timeColumn, startOfToday)
+    .lt(timeColumn, startOfTomorrow);
+  if (error) {
+    throw new Error(error.message);
+  }
+  if (count === null) {
+    return 0;
+  }
+  return count;
+}
+
+// Count the cars that are out and should already be back.
+async function countOverdueBookings(): Promise<number> {
+  const now = new Date().toISOString();
+  const { count, error } = await supabase
+    .from("bookings")
+    .select("*", { count: "exact", head: true })
+    .in("status", CAR_OUT_STATUSES)
+    .lt("return_at", now);
+  if (error) {
+    throw new Error(error.message);
+  }
+  if (count === null) {
+    return 0;
+  }
+  return count;
+}
+
 export interface DashboardCounts {
   totalUsers: number;
   pendingVerifications: number;
@@ -46,6 +103,11 @@ export interface DashboardCounts {
   totalCars: number;
   openComplaints: number;
   openQueries: number;
+  // Rentals
+  pickupsToday: number;
+  returnsToday: number;
+  rentalsOut: number;
+  overdueReturns: number;
 }
 
 // Which parts of the dashboard the admin's role can read. Parts it
@@ -56,6 +118,8 @@ export interface DashboardAccess {
   cars: boolean;
   complaints: boolean;
   queries: boolean;
+  bookings: boolean;
+  payments: boolean;
 }
 
 export async function fetchDashboardCounts(access: DashboardAccess): Promise<DashboardCounts> {
@@ -89,6 +153,17 @@ export async function fetchDashboardCounts(access: DashboardAccess): Promise<Das
     openQueriesRequest = countRowsWithStatus("car_queries", ["open"]);
   }
 
+  let pickupsTodayRequest = Promise.resolve(0);
+  let returnsTodayRequest = Promise.resolve(0);
+  let rentalsOutRequest = Promise.resolve(0);
+  let overdueReturnsRequest = Promise.resolve(0);
+  if (access.bookings) {
+    pickupsTodayRequest = countBookingsToday(WAITING_FOR_PICKUP_STATUSES, "pickup_at");
+    returnsTodayRequest = countBookingsToday(CAR_OUT_STATUSES, "return_at");
+    rentalsOutRequest = countRowsWithStatus("bookings", CAR_OUT_STATUSES);
+    overdueReturnsRequest = countOverdueBookings();
+  }
+
   // Wait until every count has finished. If one fails, this throws.
   await Promise.all([
     totalUsersRequest,
@@ -97,6 +172,10 @@ export async function fetchDashboardCounts(access: DashboardAccess): Promise<Das
     totalCarsRequest,
     openComplaintsRequest,
     openQueriesRequest,
+    pickupsTodayRequest,
+    returnsTodayRequest,
+    rentalsOutRequest,
+    overdueReturnsRequest,
   ]);
 
   // All finished, so these just read the results.
@@ -106,6 +185,10 @@ export async function fetchDashboardCounts(access: DashboardAccess): Promise<Das
   const totalCars = await totalCarsRequest;
   const openComplaints = await openComplaintsRequest;
   const openQueries = await openQueriesRequest;
+  const pickupsToday = await pickupsTodayRequest;
+  const returnsToday = await returnsTodayRequest;
+  const rentalsOut = await rentalsOutRequest;
+  const overdueReturns = await overdueReturnsRequest;
 
   return {
     totalUsers: totalUsers,
@@ -114,6 +197,10 @@ export async function fetchDashboardCounts(access: DashboardAccess): Promise<Das
     totalCars: totalCars,
     openComplaints: openComplaints,
     openQueries: openQueries,
+    pickupsToday: pickupsToday,
+    returnsToday: returnsToday,
+    rentalsOut: rentalsOut,
+    overdueReturns: overdueReturns,
   };
 }
 
@@ -165,4 +252,62 @@ export async function fetchOldestPendingVerifications(
     throw new Error(error.message);
   }
   return data as DashboardVerification[];
+}
+
+// A booking on the "Today at the counter" card, plus who is renting
+// which car and at which branches.
+export interface DashboardBooking extends Booking {
+  customer: { full_name: string } | null;
+  car: { plate_number: string } | null;
+  pickup_branch: { name: string } | null;
+  return_branch: { name: string } | null;
+}
+
+// "branches!pickup_branch_id" means "the branch in pickup_branch_id",
+// because a booking links to the branches table twice.
+const DASHBOARD_BOOKING_SELECT =
+  "*, customer:users(full_name), car:cars(plate_number), pickup_branch:branches!pickup_branch_id(name), return_branch:branches!return_branch_id(name)";
+
+// Cars to hand over today, earliest first.
+// Returns an empty list when the admin may not read bookings.
+export async function fetchTodaysPickups(allowed: boolean): Promise<DashboardBooking[]> {
+  if (!allowed) {
+    return [];
+  }
+
+  const { startOfToday, startOfTomorrow } = getTodayRange();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(DASHBOARD_BOOKING_SELECT)
+    .in("status", WAITING_FOR_PICKUP_STATUSES)
+    .gte("pickup_at", startOfToday)
+    .lt("pickup_at", startOfTomorrow)
+    .order("pickup_at", { ascending: true })
+    .limit(TODAY_AT_COUNTER_LIST_SIZE);
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as DashboardBooking[];
+}
+
+// Cars due back today, earliest first.
+// Returns an empty list when the admin may not read bookings.
+export async function fetchTodaysReturns(allowed: boolean): Promise<DashboardBooking[]> {
+  if (!allowed) {
+    return [];
+  }
+
+  const { startOfToday, startOfTomorrow } = getTodayRange();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(DASHBOARD_BOOKING_SELECT)
+    .in("status", CAR_OUT_STATUSES)
+    .gte("return_at", startOfToday)
+    .lt("return_at", startOfTomorrow)
+    .order("return_at", { ascending: true })
+    .limit(TODAY_AT_COUNTER_LIST_SIZE);
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as DashboardBooking[];
 }

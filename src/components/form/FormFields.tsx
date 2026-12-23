@@ -19,7 +19,7 @@ import type { SelectOption } from "@/types/options";
 interface TextFieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "url";
+  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "datetime-local" | "url";
   placeholder?: string;
   description?: string;
   disabled?: boolean;

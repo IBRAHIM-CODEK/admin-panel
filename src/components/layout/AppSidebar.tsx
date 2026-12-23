@@ -8,6 +8,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Bell,
   Building2,
+  CalendarRange,
   Car,
   CircleQuestionMark,
   KeyRound,
@@ -15,6 +16,7 @@ import {
   LogOut,
   MapPinned,
   MessageSquareWarning,
+  Receipt,
   ScrollText,
   ShieldCheck,
   UserCog,
@@ -86,6 +88,20 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: "Rentals",
     items: [
+      {
+        title: "Bookings",
+        tooltip: "Rentals, pickups and returns",
+        to: "/Bookings",
+        icon: CalendarRange,
+        permission: "bookings.read",
+      },
+      {
+        title: "Payments",
+        tooltip: "Payments and refunds",
+        to: "/Payments",
+        icon: Receipt,
+        permission: "payments.read",
+      },
       {
         title: "Branches",
         tooltip: "Pickup and return places",

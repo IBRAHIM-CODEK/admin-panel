@@ -134,6 +134,66 @@ export interface CarLatestLocation {
   recorded_at: string;
 }
 
+// ----- Bookings and payments -----
+
+export type BookingStatus =
+  | "pending"
+  | "confirmed"
+  | "active"
+  | "completed"
+  | "cancelled"
+  | "no_show";
+
+// One rental: a customer, a car, and when and where they pick it up
+// and bring it back. The database works out daily_rate, rental_days and
+// total_amount, gives it its booking_number, and fills in the times.
+export interface Booking {
+  id: string;
+  booking_number: string;
+  user_id: string;
+  car_id: string;
+  pickup_branch_id: string;
+  return_branch_id: string;
+  pickup_at: string;
+  return_at: string;
+  status: BookingStatus;
+  daily_rate: number;
+  rental_days: number;
+  discount_amount: number;
+  total_amount: number;
+  deposit_amount: number;
+  odometer_out: number | null;
+  odometer_in: number | null;
+  notes: string | null;
+  cancel_reason: string | null;
+  picked_up_at: string | null;
+  returned_at: string | null;
+  cancelled_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PaymentKind = "rental" | "deposit" | "extra_charge" | "refund";
+export type PaymentMethod = "card" | "cash" | "bank_transfer";
+export type PaymentStatus = "pending" | "paid" | "failed";
+
+// Money in (rental, deposit, extra charge) or out (refund) for a booking.
+export interface Payment {
+  id: string;
+  booking_id: string;
+  kind: PaymentKind;
+  method: PaymentMethod;
+  amount: number;
+  status: PaymentStatus;
+  reference: string | null;
+  note: string | null;
+  paid_at: string | null;
+  recorded_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // ----- Operations -----
 
 export type ComplaintPriority = "low" | "medium" | "high" | "urgent";

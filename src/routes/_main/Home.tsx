@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
-// Home dashboard: key numbers, charts of recent activity, plus the work
-// that needs attention now (open complaints and pending verifications).
+// Home dashboard: today's rentals first (pickups, returns, late cars),
+// then key numbers, charts of recent activity, and the work that needs
+// attention now (open complaints and pending verifications).
 // Each part only shows if the admin's role can read that data.
 // ---------------------------------------------------------------------
 import { useEffect } from "react";
@@ -8,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DashboardCharts } from "@/features/dashboard/DashboardCharts";
 import { NewestComplaintsCard } from "@/features/dashboard/NewestComplaintsCard";
+import { RentalStatCards } from "@/features/dashboard/RentalStatCards";
 import { StatCards } from "@/features/dashboard/StatCards";
+import { TodayAtCounterCard } from "@/features/dashboard/TodayAtCounterCard";
 import { WaitingVerificationsCard } from "@/features/dashboard/WaitingVerificationsCard";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import { loadDashboard } from "@/store/slices/dashboardSlice";
@@ -21,8 +24,11 @@ function HomePage() {
   const dispatch = useAppDispatch();
   const {
     counts,
+    todaysPickups,
+    todaysReturns,
     complaints,
     verifications,
+    dailyRevenue,
     dailySignups,
     dailyComplaints,
     carsByStatus,
@@ -38,6 +44,8 @@ function HomePage() {
   const canReadCars = useHasPermission("cars.read");
   const canReadComplaints = useHasPermission("complaints.read");
   const canReadQueries = useHasPermission("queries.read");
+  const canReadBookings = useHasPermission("bookings.read");
+  const canReadPayments = useHasPermission("payments.read");
 
   useEffect(() => {
     void dispatch(
@@ -47,9 +55,20 @@ function HomePage() {
         cars: canReadCars,
         complaints: canReadComplaints,
         queries: canReadQueries,
+        bookings: canReadBookings,
+        payments: canReadPayments,
       }),
     );
-  }, [dispatch, canReadUsers, canReadVerification, canReadCars, canReadComplaints, canReadQueries]);
+  }, [
+    dispatch,
+    canReadUsers,
+    canReadVerification,
+    canReadCars,
+    canReadComplaints,
+    canReadQueries,
+    canReadBookings,
+    canReadPayments,
+  ]);
 
   const loading = loadStatus === "loading" || loadStatus === "idle";
 
@@ -64,10 +83,23 @@ function HomePage() {
 
       {loadStatus === "failed" && <p className="text-sm text-destructive">{errorMessage}</p>}
 
+      {/* Today's rentals: what the front desk needs first */}
+      {canReadBookings && <RentalStatCards counts={counts} loading={loading} />}
+      {canReadBookings && (
+        <TodayAtCounterCard
+          pickups={todaysPickups}
+          returns={todaysReturns}
+          pickupsCount={counts.pickupsToday}
+          returnsCount={counts.returnsToday}
+          loading={loading}
+        />
+      )}
+
       <StatCards counts={counts} loading={loading} />
 
       {loadStatus === "succeeded" && (
         <DashboardCharts
+          dailyRevenue={dailyRevenue}
           dailySignups={dailySignups}
           dailyComplaints={dailyComplaints}
           carsByStatus={carsByStatus}

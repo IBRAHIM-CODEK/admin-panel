@@ -23,6 +23,9 @@ const STATUS_COLOURS: Record<string, string> = {
   sent: GREEN,
   insert: GREEN,
   live: GREEN,
+  completed: GREEN,
+  paid: GREEN,
+  confirmed: GREEN,
 
   pending: AMBER,
   open: AMBER,
@@ -31,6 +34,7 @@ const STATUS_COLOURS: Record<string, string> = {
 
   in_progress: BLUE,
   in_use: BLUE,
+  scheduled: BLUE,
   medium: BLUE,
   update: BLUE,
 
@@ -39,6 +43,8 @@ const STATUS_COLOURS: Record<string, string> = {
   rejected: RED,
   urgent: RED,
   delete: RED,
+  no_show: RED,
+  failed: RED,
 };
 
 interface StatusBadgeProps {
