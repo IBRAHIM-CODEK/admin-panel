@@ -1,15 +1,19 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Spinner } from "@/components/ui/spinner";
+import { supabase } from "@/utils/supabase";
 
 export const Route = createFileRoute("/")({
   pendingComponent: PendingScreen,
-  beforeLoad: () => {
-    // const token = localStorage.getItem("TOEKN");
-    // if (!token) {
-    //   throw redirect({ to: "/Login" });
-    // } else {
+  beforeLoad: async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session) {
+      throw redirect({ to: "/Login" });
+    }
+
     throw redirect({ to: "/Home" });
-    // }
   },
 });
 
