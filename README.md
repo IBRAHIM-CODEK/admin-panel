@@ -1,32 +1,102 @@
-# React + TypeScript + Vite
+# Flux Admin Panel
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Admin panel for the Flux app: manage users, cars, drivers, complaints,
+queries, notifications and admin access. Data lives in Supabase.
 
-Currently, two official plugins are available:
+Stack: React 19, TypeScript, Vite+ (`vp`), TanStack Router, Redux Toolkit,
+Formik + Yup, shadcn/ui, Tailwind CSS, Supabase.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Getting started
 
-## React Compiler
+1. Install packages:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+   ```powershell
+   pnpm install
+   ```
 
-## Expanding the Oxlint configuration
+2. Copy `.env.example` to `.env.local` and fill in your Supabase URL and
+   **publishable** key (Supabase dashboard → Project Settings → API).
+   Never put the service-role key in this project.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+3. Set up the database: see [`supabase/README.md`](supabase/README.md). It
+   explains how to apply the migrations and make yourself the first admin.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+4. Start the app:
+
+   ```powershell
+   pnpm dev
+   ```
+
+## Scripts
+
+| Command              | What it does                                   |
+| -------------------- | ---------------------------------------------- |
+| `pnpm dev`           | Start the dev server                           |
+| `pnpm build`         | Type-check (`tsc -b`) and build for production |
+| `pnpm lint`          | Lint with Oxlint (type-aware)                  |
+| `pnpm exec vp check` | Format check + lint + type check               |
+
+## Folder structure
+
+```
+src/
+  routes/              Pages. The file path is the URL (TanStack Router).
+    _main.tsx          Layout + guard for signed-in admin pages
+    _main/Users/       /Users (list) and /Users/$userId (details)
+    _registration/     Login, Signup, AccessPending
+  features/<name>/     Pieces used by one feature: form dialogs, dropdown options
+  services/            All Supabase calls, one file per table/feature
+  Redux/
+    store.ts           Registers every slice
+    hooks.ts           useAppDispatch, useAppSelector, useHasPermission
+    slices/            One slice per list page (rows, filters, loading)
+  components/
+    ui/                shadcn/ui components (generated, don't edit by hand)
+    shared/            PageHeader, SearchInput, TablePagination, StatusBadge...
+    form/              Formik fields: TextField, SelectField, TextareaField
+    layout/            AppSidebar (add new pages to NAV_SECTIONS here)
+  types/database.ts    One TypeScript interface per database table
+  lib/                 Small helpers (formatDate, getErrorMessage...)
+supabase/
+  migrations/          SQL for every table, policy and trigger
+  seed.sql             Sample data for local development
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## How a list page works
+
+Every list page (Users, Cars, Drivers, ...) follows the same steps.
+`src/routes/_main/Users/index.tsx` is the best one to read first.
+
+1. **Service** (`services/usersService.ts`): `fetchUsers(filters)` builds a
+   Supabase query from the filters and returns `{ rows, total }`.
+2. **Slice** (`Redux/slices/usersSlice.ts`): keeps `rows`, `total`,
+   `loadStatus`, `error` and `filters`. The `loadUsers` thunk calls the
+   service. Reducers like `setUsersSearch` change a filter.
+3. **Page**: reads the slice with `useAppSelector`, and a `useEffect`
+   dispatches `loadUsers(filters)` whenever the filters change.
+4. **Form dialog** (`features/users/UserFormDialog.tsx`): a Formik form with
+   a Yup schema that matches the database rules. On save it calls the
+   service and then tells the page to reload.
+
+Detail pages (`/Users/$userId`) load their data straight from the service
+into local state, because no other page needs it.
+
+## Permissions
+
+Each admin has a role, and each role has permissions such as `users.read`
+or `cars.write`. The database enforces them with Row Level Security. The
+UI also hides buttons you can't use:
+
+```tsx
+const canEdit = useHasPermission("users.write");
+```
+
+Manage roles on the **Access control** page. New admins sign up, wait on
+the "Access pending" screen, and are approved on the **All admins** page.
+
+## Git flow
+
+- `main`: released code
+- `develop`: integration branch
+- `feature/<name>`: one branch per piece of work, branched from `develop`
+  and merged back into it
