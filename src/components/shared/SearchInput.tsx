@@ -3,6 +3,7 @@
 // calling onSearch, so we don't hit the database on every key press.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
+import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
@@ -13,9 +14,11 @@ interface SearchInputProps {
   value: string;
   placeholder: string;
   onSearch: (text: string) => void;
+  // Optional: change the width (it is 18rem on wider screens by default).
+  className?: string;
 }
 
-export function SearchInput({ value, placeholder, onSearch }: SearchInputProps) {
+export function SearchInput({ value, placeholder, onSearch, className }: SearchInputProps) {
   // What is currently typed in the box.
   const [text, setText] = useState(value);
 
@@ -33,7 +36,7 @@ export function SearchInput({ value, placeholder, onSearch }: SearchInputProps) 
   }, [text, value, onSearch]);
 
   return (
-    <InputGroup className="w-full sm:w-72">
+    <InputGroup className={cn("w-full sm:w-72", className)}>
       <InputGroupAddon>
         <SearchIcon />
       </InputGroupAddon>

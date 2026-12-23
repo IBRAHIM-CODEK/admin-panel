@@ -31,12 +31,14 @@ import {
   deleteUser,
   fetchComplaintsByUser,
   fetchUserById,
+  fetchDevicesForUser,
   fetchVerificationsForUser,
 } from "@/services/usersService";
 import type { UserComplaint } from "@/services/usersService";
 import { fetchBookingsForUser } from "@/services/bookingsService";
 import type { BookingRow } from "@/services/bookingsService";
-import type { AppUser, VerificationRequest } from "@/types/database";
+import type { AppUser, UserDevice, VerificationRequest } from "@/types/database";
+import { platformLabel } from "@/features/notifications/notificationOptions";
 import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Users/$userId")({
@@ -77,6 +79,7 @@ function UserDetailsPage() {
   const [verifications, setVerifications] = useState<VerificationRequest[]>([]);
   const [complaints, setComplaints] = useState<UserComplaint[]>([]);
   const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [devices, setDevices] = useState<UserDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -96,12 +99,13 @@ function UserDetailsPage() {
 
         // Start every request at the same time and wait for all of them,
         // instead of waiting for each one before starting the next.
-        const [loadedUser, loadedVerifications, loadedComplaints, loadedBookings] =
+        const [loadedUser, loadedVerifications, loadedComplaints, loadedBookings, loadedDevices] =
           await Promise.all([
             fetchUserById(userId),
             fetchVerificationsForUser(userId),
             fetchComplaintsByUser(userId),
             bookingsRequest,
+            fetchDevicesForUser(userId),
           ]);
         if (cancelled) {
           return;
@@ -110,6 +114,7 @@ function UserDetailsPage() {
         setVerifications(loadedVerifications);
         setComplaints(loadedComplaints);
         setBookings(loadedBookings);
+        setDevices(loadedDevices);
       } catch (error) {
         if (cancelled) {
           return;
@@ -188,7 +193,34 @@ function UserDetailsPage() {
           <DetailItem label="City">{showValue(user.city)}</DetailItem>
           <DetailItem label="Joined">{formatDateTime(user.created_at)}</DetailItem>
           <DetailItem label="Last updated">{formatDateTime(user.updated_at)}</DetailItem>
+          <DetailItem label="User id">
+            <span className="font-mono text-xs break-all">{user.id}</span>
+          </DetailItem>
         </DetailGrid>
+      </InfoCard>
+
+      <InfoCard title="Customer app">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Phone</TableHead>
+              <TableHead>App version</TableHead>
+              <TableHead>Last opened</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {devices.length === 0 && (
+              <TableMessageRow columns={3} message="This user hasn't opened the app yet." />
+            )}
+            {devices.map((device) => (
+              <TableRow key={device.id}>
+                <TableCell>{platformLabel(device.platform)}</TableCell>
+                <TableCell className="font-mono">{device.app_version}</TableCell>
+                <TableCell>{formatDateTime(device.last_seen_at)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </InfoCard>
 
       {canReadBookings && <BookingsCard bookings={bookings} />}

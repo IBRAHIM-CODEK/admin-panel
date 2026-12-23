@@ -6,11 +6,11 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchNotifications } from "@/services/notificationsService";
 import type { NotificationFilters } from "@/services/notificationsService";
-import type { AppNotification } from "@/types/database";
+import type { NotificationRow } from "@/services/notificationsService";
 import type { LoadStatus } from "@/types/lists";
 
 interface NotificationsState {
-  rows: AppNotification[];
+  rows: NotificationRow[];
   total: number;
   loadStatus: LoadStatus;
   errorMessage: string;

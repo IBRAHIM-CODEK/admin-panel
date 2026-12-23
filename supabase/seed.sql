@@ -337,3 +337,31 @@ insert into public.maintenance_records (car_id, kind, description, status, sched
   ((select id from public.cars where plate_number = 'FLX-107'), 'service', '45,000 km service.', 'completed', current_date - 20, 389.00, 44100),
   ((select id from public.cars where plate_number = 'FLX-102'), 'cleaning', 'Deep clean after smoke smell complaint.', 'completed', current_date - 9, 120.00, null),
   ((select id from public.cars where plate_number = 'FLX-108'), 'repair', 'Fix rear left seat belt.', 'completed', current_date - 16, 210.00, 37800);
+
+-- ---------------------------------------------------------------------
+-- Customer app installs (normally sent by the app itself through
+-- public.register_my_device). Most people are on 1.4.0; a few are
+-- still on the old 1.2.3 and 1.3.x versions.
+-- ---------------------------------------------------------------------
+insert into public.user_devices (user_id, device_key, platform, app_version, last_seen_at)
+select
+  person.id,
+  'seed-device-' || person.row_number,
+  case when person.row_number % 3 = 0 then 'ios' else 'android' end,
+  case
+    when person.row_number % 7 = 0 then '1.2.3'
+    when person.row_number % 5 = 0 then '1.3.0'
+    when person.row_number % 4 = 0 then '1.3.1'
+    else '1.4.0'
+  end,
+  now() - (person.row_number || ' hours')::interval
+from (
+  select users.id, row_number() over (order by users.email) as row_number
+  from public.users
+) as person;
+
+-- Olivia also has an old tablet that was never updated.
+insert into public.user_devices (user_id, device_key, platform, app_version, last_seen_at)
+select users.id, 'seed-device-olivia-tablet', 'ios', '1.2.3', now() - interval '6 days'
+from public.users
+where users.email = 'olivia.smith@example.com';

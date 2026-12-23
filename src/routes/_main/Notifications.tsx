@@ -29,7 +29,7 @@ import { NotificationFormDialog } from "@/features/notifications/NotificationFor
 import {
   AUDIENCE_FILTER_OPTIONS,
   NOTIFICATION_STATUS_FILTER_OPTIONS,
-  audienceLabel,
+  describeAudience,
 } from "@/features/notifications/notificationOptions";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
@@ -42,7 +42,7 @@ import {
   setNotificationsStatusFilter,
 } from "@/store/slices/notificationsSlice";
 import { deleteNotification, sendNotification } from "@/services/notificationsService";
-import type { AppNotification } from "@/types/database";
+import type { NotificationRow } from "@/services/notificationsService";
 import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Notifications")({
@@ -60,7 +60,7 @@ function NotificationsPage() {
   );
   const canEdit = useHasPermission("notifications.write");
 
-  const [editingNotification, setEditingNotification] = useState<AppNotification | null>(null);
+  const [editingNotification, setEditingNotification] = useState<NotificationRow | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   // Load the table again whenever a filter or the page changes.
@@ -77,12 +77,12 @@ function NotificationsPage() {
     setFormOpen(true);
   }
 
-  function openEditForm(notification: AppNotification) {
+  function openEditForm(notification: NotificationRow) {
     setEditingNotification(notification);
     setFormOpen(true);
   }
 
-  async function handleSend(notification: AppNotification, note: string) {
+  async function handleSend(notification: NotificationRow, note: string) {
     try {
       await sendNotification(notification.id, note);
       toast.success("Notification sent");
@@ -92,7 +92,7 @@ function NotificationsPage() {
     }
   }
 
-  async function handleDelete(notification: AppNotification, reason: string) {
+  async function handleDelete(notification: NotificationRow, reason: string) {
     try {
       await deleteNotification(notification.id, reason);
       toast.success("Draft deleted");
@@ -104,12 +104,12 @@ function NotificationsPage() {
 
   // The buttons at the end of each row. Only drafts can be changed.
   // Clicking the row itself opens the edit form.
-  function renderActions(notification: AppNotification) {
+  function renderActions(notification: NotificationRow) {
     if (!canEdit || notification.status !== "draft") {
       return null;
     }
 
-    const audienceText = audienceLabel(notification.audience);
+    const audienceText = describeAudience(notification);
     const sendDescription =
       `"${notification.title}" will go to: ${audienceText}. ` +
       "Sent notifications cannot be edited or deleted.";
@@ -163,7 +163,9 @@ function NotificationsPage() {
               </span>
             </div>
           </TableCell>
-          <TableCell>{audienceLabel(notification.audience)}</TableCell>
+          <TableCell className="max-w-56 whitespace-normal">
+            {describeAudience(notification)}
+          </TableCell>
           <TableCell>
             <StatusBadge value={notification.status} />
           </TableCell>

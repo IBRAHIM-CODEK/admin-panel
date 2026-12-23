@@ -7,11 +7,23 @@ import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
-import type { AppNotification, NotificationAudience } from "@/types/database";
+import type { AppNotification, AppVersionInUse, NotificationAudience } from "@/types/database";
 import type { PagedResult } from "@/types/lists";
 
-// The most users the "send to one user" dropdown lists.
-const RECIPIENT_LIST_LIMIT = 200;
+// The most matches the "find a user" search shows.
+const RECIPIENT_SEARCH_LIMIT = 8;
+
+// A user id looks like 3b1f7bce-3b30-4780-810a-0efc5e8cedb1.
+const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The list also shows who a "One user" notification goes to.
+const NOTIFICATION_SELECT = "*, user:users(full_name, email)";
+
+// A notification as the list loads it.
+export interface NotificationRow extends AppNotification {
+  // The person, for "One user" notifications. null for other audiences.
+  user: { full_name: string; email: string } | null;
+}
 
 // The filters the Notifications page can apply.
 export interface NotificationFilters {
@@ -25,25 +37,30 @@ export interface NotificationFilters {
 
 // The values the create/edit form sends.
 // user_id is "" when the audience is not "One user".
+// app_versions is [] and app_platform "" when it is not "App versions".
 export interface NotificationInput {
   title: string;
   body: string;
   audience: NotificationAudience;
   user_id: string;
+  app_versions: string[];
+  // "ios", "android", or "" for both.
+  app_platform: string;
 }
 
-// A person to pick in the "send to one user" dropdown.
+// A person to pick for a "One user" notification.
 export interface RecipientOption {
   id: string;
   full_name: string;
   email: string;
+  phone: string | null;
 }
 
 // Load one page of notifications, newest first.
 export async function fetchNotifications(
   filters: NotificationFilters,
-): Promise<PagedResult<AppNotification>> {
-  let query = supabase.from("notifications").select("*", { count: "exact" });
+): Promise<PagedResult<NotificationRow>> {
+  let query = supabase.from("notifications").select(NOTIFICATION_SELECT, { count: "exact" });
 
   const search = cleanSearchText(filters.search);
   if (search !== "") {
@@ -78,15 +95,26 @@ export async function fetchNotifications(
     total = count;
   }
 
-  return { rows: data as AppNotification[], total: total };
+  return { rows: data as NotificationRow[], total: total };
 }
 
-// Turn the form values into a database row. Only "One user" keeps
-// the user's id; every other audience saves null.
+// Turn the form values into a database row. Each audience keeps only
+// its own details (the database checks this too):
+//   One user     -> user_id
+//   App versions -> app_versions, and app_platform if one was picked
 function toDatabaseRow(input: NotificationInput) {
   let userId: string | null = null;
   if (input.audience === "single_user") {
     userId = input.user_id;
+  }
+
+  let appVersions: string[] | null = null;
+  let appPlatform: string | null = null;
+  if (input.audience === "app_versions") {
+    appVersions = input.app_versions;
+    if (input.app_platform !== "") {
+      appPlatform = input.app_platform;
+    }
   }
 
   return {
@@ -94,6 +122,8 @@ function toDatabaseRow(input: NotificationInput) {
     body: input.body.trim(),
     audience: input.audience,
     user_id: userId,
+    app_versions: appVersions,
+    app_platform: appPlatform,
   };
 }
 
@@ -160,15 +190,47 @@ export async function deleteNotification(notificationId: string, reason: string)
   }
 }
 
-// Users for the "send to one user" dropdown, A to Z (only the first ones).
-export async function fetchUserOptions(): Promise<RecipientOption[]> {
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, full_name, email")
-    .order("full_name")
-    .limit(RECIPIENT_LIST_LIMIT);
+// Find users for a "One user" notification.
+// A pasted user id finds exactly that user; anything else is looked
+// for in the name, email and phone number.
+export async function searchRecipients(text: string): Promise<RecipientOption[]> {
+  const search = cleanSearchText(text);
+  if (search === "") {
+    return [];
+  }
+
+  let query = supabase.from("users").select("id, full_name, email, phone");
+  if (USER_ID_PATTERN.test(search)) {
+    query = query.eq("id", search);
+  } else {
+    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
+  }
+
+  const { data, error } = await query.order("full_name").limit(RECIPIENT_SEARCH_LIMIT);
   if (error) {
     throw new Error(error.message);
   }
   return data as RecipientOption[];
+}
+
+// One user by id (to show who an existing draft goes to).
+export async function fetchRecipient(userId: string): Promise<RecipientOption | null> {
+  const { data, error } = await supabase
+    .from("users")
+    .select("id, full_name, email, phone")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as RecipientOption | null;
+}
+
+// Which app versions customers run, and on how many devices.
+export async function fetchAppVersionsInUse(): Promise<AppVersionInUse[]> {
+  const { data, error } = await supabase.from("app_versions_in_use").select("*");
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as AppVersionInUse[];
 }
