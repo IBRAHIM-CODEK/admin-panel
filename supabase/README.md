@@ -33,19 +33,24 @@ applied to a shared project — add a new one instead.
 
 ## Applying the migrations
 
-```powershell
-# one time: install the CLI and link this folder to your project
-npx supabase init          # creates supabase/config.toml, keeps migrations
-npx supabase login
-npx supabase link --project-ref <your-project-ref>
+This repo only allows pnpm, so run the Supabase CLI with `pnpm dlx`.
+`supabase/config.jsonc` is already in the repo.
 
-# preview what will run, then apply
-npx supabase db push --dry-run
-npx supabase db push
+```powershell
+# one time: sign in and link this folder to your project
+pnpm dlx supabase login
+pnpm dlx supabase link --project-ref <your-project-ref>
+
+# preview what will run, then apply (--remote = the linked project)
+pnpm dlx supabase db push --remote --dry-run
+pnpm dlx supabase db push --remote
 ```
 
-For a local database with sample data: `npx supabase start` then
-`npx supabase db reset` (runs the migrations and `seed.sql`).
+`db push` does not run `seed.sql` unless you add `--include-seed`. Don't
+add it for a real project: the seed is sample data.
+
+For a local database with sample data: `pnpm dlx supabase start` then
+`pnpm dlx supabase db reset` (runs the migrations and `seed.sql`).
 
 ## Making the first admin
 
