@@ -110,19 +110,19 @@ where car.status in ('in_use', 'available');
 -- ---------------------------------------------------------------------
 -- Complaints about cars
 -- ---------------------------------------------------------------------
-insert into public.complaints (car_id, user_id, title, description, priority, status, created_at) values
+insert into public.complaints (car_id, user_id, title, description, priority, status, resolution_note, created_at) values
   ((select id from public.cars where plate_number = 'FLX-102'), (select id from public.users where email = 'olivia.smith@example.com'),
-   'Air conditioning not working', 'The AC only blew warm air for the whole rental.', 'medium', 'open', now() - interval '2 days'),
+   'Air conditioning not working', 'The AC only blew warm air for the whole rental.', 'medium', 'open', null, now() - interval '2 days'),
   ((select id from public.cars where plate_number = 'FLX-105'), (select id from public.users where email = 'grace.walker@example.com'),
-   'Strong smell inside the car', 'Smelled of smoke even though the car is non-smoking.', 'low', 'in_progress', now() - interval '6 days'),
+   'Strong smell inside the car', 'Smelled of smoke even though the car is non-smoking.', 'low', 'in_progress', null, now() - interval '6 days'),
   ((select id from public.cars where plate_number = 'FLX-106'), (select id from public.users where email = 'leo.hall@example.com'),
-   'Warning light on dashboard', 'A brake warning light came on during the rental.', 'urgent', 'open', now() - interval '1 days'),
+   'Warning light on dashboard', 'A brake warning light came on during the rental.', 'urgent', 'open', null, now() - interval '1 days'),
   ((select id from public.cars where plate_number = 'FLX-108'), (select id from public.users where email = 'max.young@example.com'),
-   'Seat belt stuck', 'Rear left seat belt would not come out.', 'high', 'resolved', now() - interval '17 days');
+   'Seat belt stuck', 'Rear left seat belt would not come out.', 'high', 'resolved', 'The workshop replaced the seat belt reel.', now() - interval '17 days');
 
 -- Extra generated complaints over the last 30 days, so the dashboard
 -- charts have something to show.
-insert into public.complaints (car_id, user_id, title, description, priority, status, created_at)
+insert into public.complaints (car_id, user_id, title, description, priority, status, resolution_note, created_at)
 select
   (select id from public.cars order by plate_number offset (n % 12) limit 1),
   (select id from public.users order by email offset (n % 45) limit 1),
@@ -130,6 +130,8 @@ select
   'Sample complaint for testing the dashboard.',
   (array['low', 'medium', 'medium', 'high', 'urgent'])[1 + (n % 5)],
   (array['open', 'in_progress', 'resolved', 'closed', 'resolved'])[1 + (n % 5)],
+  -- Resolved complaints need a note saying what was done.
+  case when n % 5 in (2, 4) then 'Sorted out with the customer (sample data).' end,
   now() - ((n * 11) % 30) * interval '1 day' - n * interval '53 minutes'
 from generate_series(1, 25) as n;
 

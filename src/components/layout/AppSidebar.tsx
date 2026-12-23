@@ -36,6 +36,7 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
+  SidebarMenuBadge,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -57,6 +58,8 @@ interface NavItem {
   permission?: PermissionKey;
   // True for links only the super admin should see.
   superAdminOnly?: boolean;
+  // True to show how many open complaints are assigned to the admin.
+  showsMyOpenComplaints?: boolean;
 }
 
 interface NavSection {
@@ -145,6 +148,7 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/Cars/Complaints",
         icon: MessageSquareWarning,
         permission: "complaints.read",
+        showsMyOpenComplaints: true,
       },
       {
         title: "Queries",
@@ -235,6 +239,7 @@ export function AppSidebar() {
   const isSuperAdmin = useIsSuperAdmin();
   const temporaryAccess = useAppSelector((state) => state.auth.temporaryAccess);
   const permissions = useAppSelector((state) => state.auth.permissions);
+  const myOpenComplaintCount = useAppSelector((state) => state.myWork.openComplaintCount);
   const { isMobile, setOpenMobile } = useSidebar();
 
   const activeLink = findActiveLink(pathname);
@@ -310,6 +315,15 @@ export function AppSidebar() {
                           <Icon data-icon="inline-start" />
                           {item.title}
                         </SidebarMenuButton>
+                        {item.showsMyOpenComplaints && myOpenComplaintCount > 0 && (
+                          <SidebarMenuBadge
+                            title="Open complaints assigned to you"
+                            className="bg-primary text-primary-foreground peer-data-active/menu-button:text-primary-foreground peer-hover/menu-button:text-primary-foreground"
+                          >
+                            {myOpenComplaintCount}
+                            <span className="sr-only"> assigned to you</span>
+                          </SidebarMenuBadge>
+                        )}
                       </SidebarMenuItem>
                     );
                   })}

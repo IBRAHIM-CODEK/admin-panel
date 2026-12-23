@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
 // Car complaints page: problems customers reported with a car.
-// Click a row to open the complaint.
+// Click a row to open the complaint. "Assigned to me" shows the
+// complaints the signed-in admin has to deal with.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -27,13 +28,16 @@ import { formatDate } from "@/lib/format";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadComplaints,
+  setComplaintsAssignedFilter,
   setComplaintsPage,
   setComplaintsPriorityFilter,
   setComplaintsSearch,
   setComplaintsStatusFilter,
 } from "@/store/slices/complaintsSlice";
-import type { ComplaintRow } from "@/services/complaintsService";
+import type { ComplaintAssignedFilter, ComplaintRow } from "@/services/complaintsService";
+import { useComplaintStaff } from "@/features/complaints/useComplaintStaff";
 import {
+  COMPLAINT_ASSIGNED_FILTER_OPTIONS,
   COMPLAINT_PRIORITY_FILTER_OPTIONS,
   COMPLAINT_STATUS_FILTER_OPTIONS,
 } from "@/features/complaints/complaintOptions";
@@ -45,7 +49,7 @@ export const Route = createFileRoute("/_main/Cars/Complaints")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 7;
+const COLUMN_COUNT = 8;
 
 // The plate shown in the "Car" column.
 function getCarPlate(complaint: ComplaintRow): string {
@@ -70,14 +74,22 @@ function CarComplaintsPage() {
   );
   const canEdit = useHasPermission("complaints.write");
   const [raiseOpen, setRaiseOpen] = useState(false);
+  const { getStaffName } = useComplaintStaff();
+
+  // The route guard has already checked that an admin is signed in.
+  const admin = useAppSelector((state) => state.auth.admin);
+  let myAdminId = "";
+  if (admin !== null) {
+    myAdminId = admin.id;
+  }
 
   // Load the table again whenever a filter or the page changes.
   useEffect(() => {
-    void dispatch(loadComplaints(filters));
-  }, [dispatch, filters]);
+    void dispatch(loadComplaints({ filters: filters, myAdminId: myAdminId }));
+  }, [dispatch, filters, myAdminId]);
 
   function reloadTable() {
-    void dispatch(loadComplaints(filters));
+    void dispatch(loadComplaints({ filters: filters, myAdminId: myAdminId }));
   }
 
   // Decide what goes in the table body.
@@ -109,6 +121,9 @@ function CarComplaintsPage() {
         </TableCell>
         <TableCell>
           <StatusBadge value={complaint.status} />
+        </TableCell>
+        <TableCell className="text-muted-foreground">
+          {getStaffName(complaint.assigned_admin_id)}
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(complaint.created_at)}</TableCell>
       </LinkRow>
@@ -150,6 +165,14 @@ function CarComplaintsPage() {
               options={COMPLAINT_PRIORITY_FILTER_OPTIONS}
               onChange={(value) => dispatch(setComplaintsPriorityFilter(value))}
             />
+            <FilterSelect
+              label="Filter by who it is assigned to"
+              value={filters.assigned}
+              options={COMPLAINT_ASSIGNED_FILTER_OPTIONS}
+              onChange={(value) =>
+                dispatch(setComplaintsAssignedFilter(value as ComplaintAssignedFilter))
+              }
+            />
           </>
         }
       >
@@ -161,6 +184,7 @@ function CarComplaintsPage() {
               <TableHead>Reported by</TableHead>
               <TableHead>Priority</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Assigned to</TableHead>
               <TableHead>Created</TableHead>
               <ArrowColumnHead />
             </TableRow>

@@ -16,6 +16,7 @@ import notificationsReducer from "./slices/notificationsSlice";
 import bookingsReducer from "./slices/bookingsSlice";
 import paymentsReducer from "./slices/paymentsSlice";
 import maintenanceReducer from "./slices/maintenanceSlice";
+import myWorkReducer from "./slices/myWorkSlice";
 
 export const store = configureStore({
   reducer: {
@@ -33,6 +34,7 @@ export const store = configureStore({
     bookings: bookingsReducer,
     payments: paymentsReducer,
     maintenance: maintenanceReducer,
+    myWork: myWorkReducer,
   },
 });
 

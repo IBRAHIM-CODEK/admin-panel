@@ -13,6 +13,7 @@ import { RentalStatCards } from "@/features/dashboard/RentalStatCards";
 import { StatCards } from "@/features/dashboard/StatCards";
 import { TodayAtCounterCard } from "@/features/dashboard/TodayAtCounterCard";
 import { WaitingVerificationsCard } from "@/features/dashboard/WaitingVerificationsCard";
+import { MyComplaintsCard } from "@/features/myWork/MyComplaintsCard";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import { loadDashboard } from "@/store/slices/dashboardSlice";
 
@@ -43,6 +44,7 @@ function HomePage() {
   const canReadVerification = useHasPermission("verification.read");
   const canReadCars = useHasPermission("cars.read");
   const canReadComplaints = useHasPermission("complaints.read");
+  const canResolveComplaints = useHasPermission("complaints.resolve");
   const canReadQueries = useHasPermission("queries.read");
   const canReadBookings = useHasPermission("bookings.read");
   const canReadPayments = useHasPermission("payments.read");
@@ -82,6 +84,9 @@ function HomePage() {
       <PageHeader title={greeting} description="Here's what is happening across Flux today." />
 
       {loadStatus === "failed" && <p className="text-sm text-destructive">{errorMessage}</p>}
+
+      {/* The admin's own work first */}
+      {canReadComplaints && canResolveComplaints && <MyComplaintsCard />}
 
       {/* Today's rentals: what the front desk needs first */}
       {canReadBookings && <RentalStatCards counts={counts} loading={loading} />}
