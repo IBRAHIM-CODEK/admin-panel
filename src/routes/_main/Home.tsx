@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/TableCard";
@@ -202,14 +203,15 @@ function HomePage() {
                   <TableHead>About</TableHead>
                   <TableHead>Priority</TableHead>
                   <TableHead>Created</TableHead>
+                  <ArrowColumnHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {!loading && complaints.length === 0 && (
-                  <TableMessageRow columns={4} message="No open complaints. Nice work." />
+                  <TableMessageRow columns={5} message="No open complaints. Nice work." />
                 )}
                 {complaints.map((complaint) => (
-                  <TableRow key={complaint.id}>
+                  <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
                     <TableCell className="max-w-56 truncate font-medium">
                       <Link
                         to="/Complaints/$complaintId"
@@ -226,7 +228,7 @@ function HomePage() {
                     <TableCell className="text-muted-foreground">
                       {formatDate(complaint.created_at)}
                     </TableCell>
-                  </TableRow>
+                  </ClickableRow>
                 ))}
               </TableBody>
             </Table>
@@ -248,11 +250,12 @@ function HomePage() {
                   <TableHead>User</TableHead>
                   <TableHead>Document</TableHead>
                   <TableHead>Sent</TableHead>
+                  <ArrowColumnHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {!loading && verifications.length === 0 && (
-                  <TableMessageRow columns={3} message="No requests waiting." />
+                  <TableMessageRow columns={4} message="No requests waiting." />
                 )}
                 {verifications.map((request) => {
                   let userName = "Unknown user";
@@ -260,7 +263,7 @@ function HomePage() {
                     userName = request.user.full_name;
                   }
                   return (
-                    <TableRow key={request.id}>
+                    <ClickableRow key={request.id} href={`/Users/${request.user_id}`}>
                       <TableCell>
                         <Link
                           to="/Users/$userId"
@@ -274,7 +277,7 @@ function HomePage() {
                       <TableCell className="text-muted-foreground">
                         {formatDate(request.created_at)}
                       </TableCell>
-                    </TableRow>
+                    </ClickableRow>
                   );
                 })}
               </TableBody>

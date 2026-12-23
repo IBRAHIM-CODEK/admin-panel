@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -83,7 +84,12 @@ function DriverLocationsPage() {
       }
 
       return (
-        <TableRow key={row.driver_id} data-state={isSelected ? "selected" : undefined}>
+        <ClickableRow
+          key={row.driver_id}
+          href={`/Drivers/${row.driver_id}`}
+          selected={isSelected}
+          showArrow={false}
+        >
           <TableCell>
             <div className="flex flex-col">
               <Link
@@ -111,7 +117,7 @@ function DriverLocationsPage() {
               Show on map
             </Button>
           </TableCell>
-        </TableRow>
+        </ClickableRow>
       );
     });
   }

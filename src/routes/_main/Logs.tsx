@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_main/Logs")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 5;
+const COLUMN_COUNT = 6;
 
 function LogsPage() {
   const dispatch = useAppDispatch();
@@ -91,7 +92,7 @@ function LogsPage() {
       }
 
       return (
-        <TableRow key={log.id} className="cursor-pointer" onClick={() => openDetails(log)}>
+        <ClickableRow key={log.id} onOpen={() => openDetails(log)} showArrow focusable>
           <TableCell className="text-muted-foreground">{formatDateTime(log.created_at)}</TableCell>
           <TableCell>{actor}</TableCell>
           <TableCell>
@@ -101,7 +102,7 @@ function LogsPage() {
           <TableCell className="max-w-40 truncate font-mono text-xs text-muted-foreground">
             {recordId}
           </TableCell>
-        </TableRow>
+        </ClickableRow>
       );
     });
   }
@@ -144,6 +145,7 @@ function LogsPage() {
               <TableHead>Action</TableHead>
               <TableHead>Table</TableHead>
               <TableHead>Record</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>

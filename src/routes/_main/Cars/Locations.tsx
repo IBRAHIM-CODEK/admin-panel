@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -81,7 +82,12 @@ function CarLocationsPage() {
       }
 
       return (
-        <TableRow key={row.car_id} data-state={isSelected ? "selected" : undefined}>
+        <ClickableRow
+          key={row.car_id}
+          href={`/Cars/${row.car_id}`}
+          selected={isSelected}
+          showArrow={false}
+        >
           <TableCell>
             <div className="flex flex-col">
               <Link
@@ -111,7 +117,7 @@ function CarLocationsPage() {
               Show on map
             </Button>
           </TableCell>
-        </TableRow>
+        </ClickableRow>
       );
     });
   }

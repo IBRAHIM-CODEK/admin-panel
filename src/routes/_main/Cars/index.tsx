@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/_main/Cars/")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 7;
 
 function CarsPage() {
   const dispatch = useAppDispatch();
@@ -63,7 +64,7 @@ function CarsPage() {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No cars match these filters." />;
   } else {
     tableBody = rows.map((car) => (
-      <TableRow key={car.id}>
+      <ClickableRow key={car.id} href={`/Cars/${car.id}`}>
         <TableCell>
           <Link
             to="/Cars/$carId"
@@ -82,7 +83,7 @@ function CarsPage() {
           <StatusBadge value={car.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(car.created_at)}</TableCell>
-      </TableRow>
+      </ClickableRow>
     ));
   }
 
@@ -127,6 +128,7 @@ function CarsPage() {
               <TableHead>Colour</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Added</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>

@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_main/Drivers/")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 7;
 
 // The assigned car's plate, or "—" when the driver has no car.
 function getCarPlate(driver: DriverWithCar): string {
@@ -74,7 +75,7 @@ function DriversPage() {
     );
   } else {
     tableBody = rows.map((driver) => (
-      <TableRow key={driver.id}>
+      <ClickableRow key={driver.id} href={`/Drivers/${driver.id}`}>
         <TableCell>
           <Link
             to="/Drivers/$driverId"
@@ -91,7 +92,7 @@ function DriversPage() {
         <TableCell>
           <StatusBadge value={driver.status} />
         </TableCell>
-      </TableRow>
+      </ClickableRow>
     ));
   }
 
@@ -136,6 +137,7 @@ function DriversPage() {
               <TableHead>Car</TableHead>
               <TableHead>Rating</TableHead>
               <TableHead>Status</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>

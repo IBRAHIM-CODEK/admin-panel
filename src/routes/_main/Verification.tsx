@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -86,7 +87,7 @@ function VerificationPage() {
       }
 
       return (
-        <TableRow key={request.id}>
+        <ClickableRow key={request.id} onOpen={() => setSelectedRequest(request)}>
           <TableCell>
             <div className="flex flex-col">
               <span className="font-medium">{userName}</span>
@@ -104,7 +105,7 @@ function VerificationPage() {
               {buttonLabel}
             </Button>
           </TableCell>
-        </TableRow>
+        </ClickableRow>
       );
     });
   }

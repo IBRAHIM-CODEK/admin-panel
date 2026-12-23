@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ClickableRow } from "@/components/shared/ClickableRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -146,8 +147,14 @@ function NotificationsPage() {
         dateText = "Sent " + formatDateTime(notification.sent_at);
       }
 
+      // Drafts can be clicked to edit them. Sent notifications can't change.
+      let openRow: (() => void) | undefined = undefined;
+      if (canEdit && notification.status === "draft") {
+        openRow = () => openEditForm(notification);
+      }
+
       return (
-        <TableRow key={notification.id}>
+        <ClickableRow key={notification.id} onOpen={openRow}>
           <TableCell className="max-w-80 whitespace-normal">
             <div className="flex flex-col gap-0.5">
               <span className="font-medium">{notification.title}</span>
@@ -162,7 +169,7 @@ function NotificationsPage() {
           </TableCell>
           <TableCell className="text-muted-foreground">{dateText}</TableCell>
           <TableCell className="text-right">{renderActions(notification)}</TableCell>
-        </TableRow>
+        </ClickableRow>
       );
     });
   }
