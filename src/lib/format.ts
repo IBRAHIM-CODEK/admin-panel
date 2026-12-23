@@ -1,18 +1,16 @@
 // ---------------------------------------------------------------------
 // Small helpers for showing values on screen.
+// Dates use dayjs: https://day.js.org/docs/en/display/format lists the
+// format letters (D = day, MMM = "Dec", YYYY = year, h:mm a = "9:30 pm").
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 
 // "2026-12-23T10:30:00Z" -> "23 Dec 2026"
 export function formatDate(value: string | null): string {
   if (value === null || value === "") {
     return "—";
   }
-  const date = new Date(value);
-  return date.toLocaleDateString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  return dayjs(value).format("D MMM YYYY");
 }
 
 // "2026-12-23T10:30:00Z" -> "23 Dec 2026, 9:30 pm"
@@ -20,34 +18,23 @@ export function formatDateTime(value: string | null): string {
   if (value === null || value === "") {
     return "—";
   }
-  const date = new Date(value);
-  return date.toLocaleString("en-AU", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return dayjs(value).format("D MMM YYYY, h:mm a");
+}
+
+// "2026-12-23T10:30:00Z" -> "9:30 pm" (just the time)
+export function formatTime(value: string): string {
+  return dayjs(value).format("h:mm a");
 }
 
 // A calendar day from the database, "2026-12-23".
 // short: "23 Dec"    long: "Wed 23 Dec 2026"
-// The parts are read one by one so the day never shifts with time zones.
+// dayjs reads "2026-12-23" as that day in the admin's own time zone,
+// so the day never shifts.
 export function formatDay(day: string, style: "short" | "long"): string {
-  const year = Number(day.slice(0, 4));
-  const month = Number(day.slice(5, 7));
-  const dayOfMonth = Number(day.slice(8, 10));
-  const date = new Date(year, month - 1, dayOfMonth);
-
   if (style === "short") {
-    return date.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+    return dayjs(day).format("D MMM");
   }
-  return date.toLocaleDateString("en-AU", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  return dayjs(day).format("ddd D MMM YYYY");
 }
 
 // "in_progress" -> "In progress"
@@ -98,10 +85,5 @@ export function formatMoney(amount: number): string {
 // How many days from today until a calendar day like "2027-03-01".
 // 0 = today, negative = already passed.
 export function daysUntil(day: string): number {
-  const [year, month, dayOfMonth] = day.split("-");
-  const target = new Date(Number(year), Number(month) - 1, Number(dayOfMonth));
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const millisecondsPerDay = 24 * 60 * 60 * 1000;
-  return Math.round((target.getTime() - today.getTime()) / millisecondsPerDay);
+  return dayjs(day).diff(dayjs().startOf("day"), "day");
 }

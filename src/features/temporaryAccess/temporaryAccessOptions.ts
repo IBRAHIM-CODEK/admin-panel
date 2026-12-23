@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options and helpers for the Temporary access page.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import type { TemporaryAccessRow } from "@/services/temporaryAccessService";
 import type { SelectOption } from "@/types/options";
 
@@ -27,7 +28,7 @@ export function getTemporaryAccessStatus(row: TemporaryAccessRow): string {
   if (row.revoked_at !== null) {
     return "taken_back";
   }
-  if (new Date(row.ends_at).getTime() <= Date.now()) {
+  if (!dayjs(row.ends_at).isAfter(dayjs())) {
     return "ended";
   }
   return "active";

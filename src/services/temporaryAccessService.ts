@@ -6,6 +6,7 @@
 // the super admin give it or take it back. Rows are never deleted.
 // Every function throws an Error with a plain message if it fails.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { PAGE_SIZE } from "@/types/lists";
@@ -29,8 +30,6 @@ const TEMPORARY_ACCESS_SELECT =
   "permission:permissions(key, description, group_name), " +
   "granted_by_admin:admins!granted_by(full_name, email)";
 
-const ONE_HOUR_MS = 60 * 60 * 1000;
-
 // Turn database errors into plain words.
 function explainTemporaryAccessError(message: string): string {
   if (message.includes("max_30_days")) {
@@ -52,7 +51,7 @@ export async function fetchTemporaryAccess(
   let query = supabase.from("temporary_access").select(TEMPORARY_ACCESS_SELECT, { count: "exact" });
 
   if (filter === "current") {
-    query = query.is("revoked_at", null).gt("ends_at", new Date().toISOString());
+    query = query.is("revoked_at", null).gt("ends_at", dayjs().toISOString());
   }
 
   const firstRow = (page - 1) * PAGE_SIZE;
@@ -86,7 +85,7 @@ export interface GiveTemporaryAccessInput {
 
 // One row per permission, all saved in one request (all or nothing).
 export async function giveTemporaryAccess(input: GiveTemporaryAccessInput): Promise<void> {
-  const endsAt = new Date(Date.now() + input.hours * ONE_HOUR_MS).toISOString();
+  const endsAt = dayjs().add(input.hours, "hour").toISOString();
 
   const rows = [];
   for (const permissionId of input.permissionIds) {
@@ -109,7 +108,7 @@ export async function giveTemporaryAccess(input: GiveTemporaryAccessInput): Prom
 export async function takeBackTemporaryAccess(accessId: string, reason: string): Promise<void> {
   const { data, error } = await supabase
     .from("temporary_access")
-    .update({ revoked_at: new Date().toISOString() })
+    .update({ revoked_at: dayjs().toISOString() })
     .eq("id", accessId)
     .select("id")
     .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));

@@ -2,6 +2,7 @@
 // The left-hand navigation. One flat list of links under small section
 // labels. To add a page, add an item to NAV_SECTIONS below.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
@@ -200,7 +201,7 @@ const NAV_SECTIONS: NavSection[] = [
 function getLatestEnd(temporaryAccess: MyTemporaryAccess[]): string {
   let latest = temporaryAccess[0].endsAt;
   for (const access of temporaryAccess) {
-    if (new Date(access.endsAt) > new Date(latest)) {
+    if (dayjs(access.endsAt).isAfter(dayjs(latest))) {
       latest = access.endsAt;
     }
   }

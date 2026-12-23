@@ -9,6 +9,7 @@
 // the database keeps in the audit log (see src/lib/changeReason.ts).
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
+import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
@@ -47,11 +48,12 @@ const RECENT_BOOKINGS_LIMIT = 10;
 
 // Midnight at the start of today and of tomorrow, as ISO text.
 function getTodayRange(): { startOfToday: string; startOfTomorrow: string } {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return { startOfToday: today.toISOString(), startOfTomorrow: tomorrow.toISOString() };
+  const startOfToday = dayjs().startOf("day");
+  const startOfTomorrow = startOfToday.add(1, "day");
+  return {
+    startOfToday: startOfToday.toISOString(),
+    startOfTomorrow: startOfTomorrow.toISOString(),
+  };
 }
 
 // Load one page of bookings that match the filters.
@@ -82,7 +84,7 @@ export async function fetchBookings(filters: BookingFilters): Promise<PagedResul
       .lt("return_at", startOfTomorrow);
   } else if (filters.timing === "overdue") {
     // Cars out now that should already be back.
-    query = query.eq("status", "active").lt("return_at", new Date().toISOString());
+    query = query.eq("status", "active").lt("return_at", dayjs().toISOString());
   }
 
   // Soonest pickup first for the "today" filters, newest pickup first otherwise.
@@ -195,8 +197,8 @@ function toDatabaseRow(input: BookingInput) {
     pickup_branch_id: input.pickup_branch_id,
     return_branch_id: input.return_branch_id,
     // The browser's local time, turned into a full date with time zone.
-    pickup_at: new Date(input.pickup_at).toISOString(),
-    return_at: new Date(input.return_at).toISOString(),
+    pickup_at: dayjs(input.pickup_at).toISOString(),
+    return_at: dayjs(input.return_at).toISOString(),
     status: input.status,
     discount_amount: discount,
     deposit_amount: deposit,
