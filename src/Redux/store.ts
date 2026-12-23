@@ -10,6 +10,8 @@ import driverLocationsReducer from "./slices/driverLocationsSlice";
 import dashboardReducer from "./slices/dashboardSlice";
 import complaintsReducer from "./slices/complaintsSlice";
 import carQueriesReducer from "./slices/carQueriesSlice";
+import carsReducer from "./slices/carsSlice";
+import driversReducer from "./slices/driversSlice";
 
 export const store = configureStore({
   reducer: {
@@ -21,6 +23,8 @@ export const store = configureStore({
     dashboard: dashboardReducer,
     complaints: complaintsReducer,
     carQueries: carQueriesReducer,
+    cars: carsReducer,
+    drivers: driversReducer,
   },
 });
 

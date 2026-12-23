@@ -1,11 +1,145 @@
-import { createFileRoute } from "@tanstack/react-router";
+// ---------------------------------------------------------------------
+// All cars page: searchable, filterable, paginated table of vehicles.
+// ---------------------------------------------------------------------
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { SearchInput } from "@/components/shared/SearchInput";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { TableCard } from "@/components/shared/TableCard";
+import { TablePagination } from "@/components/shared/TablePagination";
+import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
+import { CarFormDialog } from "@/features/cars/CarFormDialog";
+import { CAR_STATUS_FILTER_OPTIONS } from "@/features/cars/carOptions";
+import { formatDate, showValue } from "@/lib/format";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import {
+  loadCars,
+  setCarsPage,
+  setCarsSearch,
+  setCarsStatusFilter,
+} from "@/Redux/slices/carsSlice";
 
-// Placeholder: this page is replaced by its feature branch.
 export const Route = createFileRoute("/_main/Cars/")({
-  component: PlaceholderPage,
+  component: CarsPage,
 });
 
-function PlaceholderPage() {
-  return <PageHeader title="All cars" description="This page is being built." />;
+// Number of columns in the table (used by the loading / empty rows).
+const COLUMN_COUNT = 6;
+
+function CarsPage() {
+  const dispatch = useAppDispatch();
+  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.cars);
+  const canEdit = useHasPermission("cars.write");
+  const [formOpen, setFormOpen] = useState(false);
+
+  // Load the table again whenever a filter or the page changes.
+  useEffect(() => {
+    void dispatch(loadCars(filters));
+  }, [dispatch, filters]);
+
+  function reloadTable() {
+    void dispatch(loadCars(filters));
+  }
+
+  // Decide what goes in the table body.
+  let tableBody;
+  if (loadStatus === "loading" && rows.length === 0) {
+    tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
+  } else if (loadStatus === "failed") {
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+  } else if (rows.length === 0) {
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No cars match these filters." />;
+  } else {
+    tableBody = rows.map((car) => (
+      <TableRow key={car.id}>
+        <TableCell>
+          <Link
+            to="/Cars/$carId"
+            params={{ carId: car.id }}
+            className="font-medium hover:underline"
+          >
+            {car.plate_number}
+          </Link>
+        </TableCell>
+        <TableCell>
+          {car.make} {car.model}
+        </TableCell>
+        <TableCell>{car.year}</TableCell>
+        <TableCell className="text-muted-foreground">{showValue(car.color)}</TableCell>
+        <TableCell>
+          <StatusBadge value={car.status} />
+        </TableCell>
+        <TableCell className="text-muted-foreground">{formatDate(car.created_at)}</TableCell>
+      </TableRow>
+    ));
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="All cars"
+        description="Vehicles in the Flux fleet."
+        actions={
+          canEdit && (
+            <Button onClick={() => setFormOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
+              Add car
+            </Button>
+          )
+        }
+      />
+
+      <TableCard
+        toolbar={
+          <>
+            <SearchInput
+              value={filters.search}
+              placeholder="Search plate, make or model"
+              onSearch={(text) => dispatch(setCarsSearch(text))}
+            />
+            <FilterSelect
+              label="Filter by status"
+              value={filters.status}
+              options={CAR_STATUS_FILTER_OPTIONS}
+              onChange={(value) => dispatch(setCarsStatusFilter(value))}
+            />
+          </>
+        }
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Plate</TableHead>
+              <TableHead>Car</TableHead>
+              <TableHead>Year</TableHead>
+              <TableHead>Colour</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Added</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>{tableBody}</TableBody>
+        </Table>
+
+        <TablePagination
+          page={filters.page}
+          total={total}
+          onPageChange={(page) => dispatch(setCarsPage(page))}
+        />
+      </TableCard>
+
+      <CarFormDialog open={formOpen} onOpenChange={setFormOpen} car={null} onSaved={reloadTable} />
+    </>
+  );
 }
