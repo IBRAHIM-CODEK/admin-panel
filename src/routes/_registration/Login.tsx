@@ -15,15 +15,21 @@ function RouteComponent() {
       <CardHeader>
         <CardTitle>Login</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-6">
         <div className="flex justify-start flex-col gap-2">
           <Label htmlFor="email">Email</Label>
-          <Input type="email" placeholder="abc@example.com" name="email" id="email"></Input>
+          <Input
+            title="Email"
+            type="email"
+            placeholder="abc@example.com"
+            name="email"
+            id="email"
+          ></Input>
         </div>
 
         <div className="flex justify-start flex-col gap-2">
           <Label htmlFor="password">Password</Label>
-          <Input name="password" id="password" placeholder="********"></Input>
+          <Input title="Password" name="password" id="password" placeholder="********"></Input>
         </div>
         <Button>Login</Button>
         <Button variant={"secondary"} className={"flex items-center"}>

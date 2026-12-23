@@ -15,7 +15,7 @@ function RouteComponent() {
       <CardHeader>
         <CardTitle>Signup</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-6">
         <div className="flex justify-start flex-col gap-2">
           <Label htmlFor="fullName">Full Name</Label>
           <Input type="text" placeholder="John Doe" name="fullName" id="fullName"></Input>
@@ -29,14 +29,14 @@ function RouteComponent() {
           <Label htmlFor="password">Password</Label>
           <Input name="password" id="password" placeholder="********"></Input>
         </div>
-        <Button>Login</Button>
+        <Button>Signup</Button>
         <Button variant={"secondary"} className={"flex items-center"}>
           <GoogleIcon /> Login with Google
         </Button>
         <p>
-          Don't have an Account?{" "}
-          <Link to={"/Signup"} className="underline">
-            Signup here
+          Already have an account?{" "}
+          <Link to={"/Login"} className="underline">
+            Login here
           </Link>
         </p>
       </CardContent>

@@ -4,12 +4,12 @@ import { Spinner } from "@/components/ui/spinner";
 export const Route = createFileRoute("/")({
   pendingComponent: PendingScreen,
   beforeLoad: () => {
-    //   const token = localStorage.getItem("TOEKN");
-    //   if (!token) {
-    //     throw redirect({ to: "/Login" });
-    //   } else {
+    // const token = localStorage.getItem("TOEKN");
+    // if (!token) {
+    //   throw redirect({ to: "/Login" });
+    // } else {
     throw redirect({ to: "/Home" });
-    //   }
+    // }
   },
 });
 
