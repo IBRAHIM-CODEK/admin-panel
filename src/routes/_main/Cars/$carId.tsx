@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// Car details page: vehicle info, assigned driver, latest location,
+// Car details page: vehicle info, latest location,
 // recent complaints and recent questions about this car.
 // Admins with "cars.write" can edit or delete the car here.
 // ---------------------------------------------------------------------
@@ -32,11 +32,10 @@ import {
   deleteCar,
   fetchCarById,
   fetchComplaintsForCar,
-  fetchDriverForCar,
   fetchLatestLocationForCar,
   fetchQueriesForCar,
 } from "@/services/carsService";
-import type { Car, CarLatestLocation, CarQuery, Complaint, Driver } from "@/types/database";
+import type { Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
 
 export const Route = createFileRoute("/_main/Cars/$carId")({
   component: CarDetailsPage,
@@ -48,7 +47,6 @@ function CarDetailsPage() {
   const canEdit = useHasPermission("cars.write");
 
   const [car, setCar] = useState<Car | null>(null);
-  const [driver, setDriver] = useState<Driver | null>(null);
   const [location, setLocation] = useState<CarLatestLocation | null>(null);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [queries, setQueries] = useState<CarQuery[]>([]);
@@ -65,19 +63,16 @@ function CarDetailsPage() {
       try {
         // Start every request at the same time and wait for all of them,
         // instead of waiting for each one before starting the next.
-        const [loadedCar, loadedDriver, loadedLocation, loadedComplaints, loadedQueries] =
-          await Promise.all([
-            fetchCarById(carId),
-            fetchDriverForCar(carId),
-            fetchLatestLocationForCar(carId),
-            fetchComplaintsForCar(carId),
-            fetchQueriesForCar(carId),
-          ]);
+        const [loadedCar, loadedLocation, loadedComplaints, loadedQueries] = await Promise.all([
+          fetchCarById(carId),
+          fetchLatestLocationForCar(carId),
+          fetchComplaintsForCar(carId),
+          fetchQueriesForCar(carId),
+        ]);
         if (cancelled) {
           return;
         }
         setCar(loadedCar);
-        setDriver(loadedDriver);
         setLocation(loadedLocation);
         setComplaints(loadedComplaints);
         setQueries(loadedQueries);
@@ -137,7 +132,7 @@ function CarDetailsPage() {
               <ConfirmDialog
                 triggerLabel="Delete"
                 title="Delete this car?"
-                description="This removes the car, its GPS history and its complaints. Its driver is kept but loses the car. This cannot be undone."
+                description="This removes the car, its GPS history and its complaints. This cannot be undone."
                 confirmLabel="Delete car"
                 destructive
                 onConfirm={handleDelete}
@@ -164,52 +159,27 @@ function CarDetailsPage() {
         </DetailGrid>
       </InfoCard>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <InfoCard title="Assigned driver">
-          {driver === null && (
-            <p className="text-sm text-muted-foreground">No driver is assigned to this car.</p>
-          )}
-          {driver !== null && (
-            <DetailGrid>
-              <DetailItem label="Name">
-                <Link
-                  to="/Drivers/$driverId"
-                  params={{ driverId: driver.id }}
-                  className="font-medium hover:underline"
-                >
-                  {driver.full_name}
-                </Link>
-              </DetailItem>
-              <DetailItem label="Phone">{driver.phone}</DetailItem>
-              <DetailItem label="Status">
-                <StatusBadge value={driver.status} />
-              </DetailItem>
-            </DetailGrid>
-          )}
-        </InfoCard>
-
-        <InfoCard title="Latest location">
-          {location === null && (
-            <p className="text-sm text-muted-foreground">No GPS points recorded yet.</p>
-          )}
-          {location !== null && (
-            <DetailGrid>
-              <DetailItem label="Coordinates">
-                <a
-                  href={mapLink(location.latitude, location.longitude)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:underline"
-                >
-                  {location.latitude}, {location.longitude}
-                </a>
-              </DetailItem>
-              <DetailItem label="Speed">{formatSpeed(location.speed_kmh)}</DetailItem>
-              <DetailItem label="Recorded">{formatDateTime(location.recorded_at)}</DetailItem>
-            </DetailGrid>
-          )}
-        </InfoCard>
-      </div>
+      <InfoCard title="Latest location">
+        {location === null && (
+          <p className="text-sm text-muted-foreground">No GPS points recorded yet.</p>
+        )}
+        {location !== null && (
+          <DetailGrid>
+            <DetailItem label="Coordinates">
+              <a
+                href={mapLink(location.latitude, location.longitude)}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:underline"
+              >
+                {location.latitude}, {location.longitude}
+              </a>
+            </DetailItem>
+            <DetailItem label="Speed">{formatSpeed(location.speed_kmh)}</DetailItem>
+            <DetailItem label="Recorded">{formatDateTime(location.recorded_at)}</DetailItem>
+          </DetailGrid>
+        )}
+      </InfoCard>
 
       <InfoCard title="Recent complaints">
         <Table>

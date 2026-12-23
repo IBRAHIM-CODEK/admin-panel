@@ -32,7 +32,8 @@ import {
   fetchUserById,
   fetchVerificationsForUser,
 } from "@/services/usersService";
-import type { AppUser, Complaint, VerificationRequest } from "@/types/database";
+import type { UserComplaint } from "@/services/usersService";
+import type { AppUser, VerificationRequest } from "@/types/database";
 
 export const Route = createFileRoute("/_main/Users/$userId")({
   component: UserDetailsPage,
@@ -45,7 +46,7 @@ function UserDetailsPage() {
 
   const [user, setUser] = useState<AppUser | null>(null);
   const [verifications, setVerifications] = useState<VerificationRequest[]>([]);
-  const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [complaints, setComplaints] = useState<UserComplaint[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -186,7 +187,7 @@ function UserDetailsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Title</TableHead>
-              <TableHead>About</TableHead>
+              <TableHead>Car</TableHead>
               <TableHead>Priority</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
@@ -208,7 +209,7 @@ function UserDetailsPage() {
                     {complaint.title}
                   </Link>
                 </TableCell>
-                <TableCell>{formatLabel(complaint.subject_type)}</TableCell>
+                <TableCell>{complaint.car === null ? "—" : complaint.car.plate_number}</TableCell>
                 <TableCell>
                   <StatusBadge value={complaint.priority} />
                 </TableCell>

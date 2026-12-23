@@ -73,7 +73,7 @@ export interface VerificationRequest {
   updated_at: string;
 }
 
-// ----- Cars and drivers -----
+// ----- Cars -----
 
 export type CarStatus = "available" | "in_use" | "maintenance" | "inactive";
 
@@ -91,23 +91,6 @@ export interface Car {
   updated_at: string;
 }
 
-export type DriverStatus = "pending" | "active" | "inactive" | "suspended";
-
-export interface Driver {
-  id: string;
-  auth_user_id: string | null;
-  full_name: string;
-  email: string;
-  phone: string;
-  license_number: string;
-  license_expiry: string;
-  car_id: string | null;
-  status: DriverStatus;
-  rating: number | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface CarLatestLocation {
   car_id: string;
   plate_number: string;
@@ -120,28 +103,14 @@ export interface CarLatestLocation {
   recorded_at: string;
 }
 
-export interface DriverLatestLocation {
-  driver_id: string;
-  full_name: string;
-  phone: string;
-  driver_status: DriverStatus;
-  latitude: number;
-  longitude: number;
-  speed_kmh: number | null;
-  recorded_at: string;
-}
-
 // ----- Operations -----
 
-export type ComplaintSubject = "car" | "driver";
 export type ComplaintPriority = "low" | "medium" | "high" | "urgent";
 export type ComplaintStatus = "open" | "in_progress" | "resolved" | "closed";
 
 export interface Complaint {
   id: string;
-  subject_type: ComplaintSubject;
-  car_id: string | null;
-  driver_id: string | null;
+  car_id: string;
   user_id: string | null;
   title: string;
   description: string;
@@ -170,12 +139,7 @@ export interface CarQuery {
   updated_at: string;
 }
 
-export type NotificationAudience =
-  | "all_users"
-  | "all_drivers"
-  | "admins"
-  | "single_user"
-  | "single_driver";
+export type NotificationAudience = "all_users" | "admins" | "single_user";
 export type NotificationStatus = "draft" | "sent";
 
 export interface AppNotification {
@@ -184,7 +148,6 @@ export interface AppNotification {
   body: string;
   audience: NotificationAudience;
   user_id: string | null;
-  driver_id: string | null;
   status: NotificationStatus;
   created_by: string | null;
   sent_at: string | null;

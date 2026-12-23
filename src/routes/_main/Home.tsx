@@ -5,14 +5,7 @@
 // ---------------------------------------------------------------------
 import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  Car,
-  CircleQuestionMark,
-  IdCard,
-  MessageSquareWarning,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { Car, CircleQuestionMark, MessageSquareWarning, ShieldCheck, Users } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -39,15 +32,12 @@ export const Route = createFileRoute("/_main/Home")({
   component: HomePage,
 });
 
-// "FLX-101" for a car complaint, "Ava Thompson" for a driver complaint.
-function describeComplaintSubject(complaint: DashboardComplaint): string {
+// The plate of the car a complaint is about, e.g. "FLX-101".
+function getComplaintCarPlate(complaint: DashboardComplaint): string {
   if (complaint.car !== null) {
     return complaint.car.plate_number;
   }
-  if (complaint.driver !== null) {
-    return complaint.driver.full_name;
-  }
-  return formatLabel(complaint.subject_type);
+  return "—";
 }
 
 function HomePage() {
@@ -68,7 +58,6 @@ function HomePage() {
   // Which parts of the dashboard this admin may see.
   const canReadUsers = useHasPermission("users.read");
   const canReadVerification = useHasPermission("verification.read");
-  const canReadDrivers = useHasPermission("drivers.read");
   const canReadCars = useHasPermission("cars.read");
   const canReadComplaints = useHasPermission("complaints.read");
   const canReadQueries = useHasPermission("queries.read");
@@ -78,21 +67,12 @@ function HomePage() {
       loadDashboard({
         users: canReadUsers,
         verification: canReadVerification,
-        drivers: canReadDrivers,
         cars: canReadCars,
         complaints: canReadComplaints,
         queries: canReadQueries,
       }),
     );
-  }, [
-    dispatch,
-    canReadUsers,
-    canReadVerification,
-    canReadDrivers,
-    canReadCars,
-    canReadComplaints,
-    canReadQueries,
-  ]);
+  }, [dispatch, canReadUsers, canReadVerification, canReadCars, canReadComplaints, canReadQueries]);
 
   const loading = loadStatus === "loading" || loadStatus === "idle";
 
@@ -124,15 +104,6 @@ function HomePage() {
             value={counts.pendingVerifications}
             icon={ShieldCheck}
             to="/Verification"
-            loading={loading}
-          />
-        )}
-        {canReadDrivers && (
-          <StatCard
-            label="Active drivers"
-            value={counts.activeDrivers}
-            icon={IdCard}
-            to="/Drivers"
             loading={loading}
           />
         )}
@@ -221,7 +192,7 @@ function HomePage() {
                         {complaint.title}
                       </Link>
                     </TableCell>
-                    <TableCell>{describeComplaintSubject(complaint)}</TableCell>
+                    <TableCell>{getComplaintCarPlate(complaint)}</TableCell>
                     <TableCell>
                       <StatusBadge value={complaint.priority} />
                     </TableCell>

@@ -144,15 +144,20 @@ export async function fetchVerificationsForUser(userId: string): Promise<Verific
 }
 
 // Complaints this user has made, newest first (latest 10).
-export async function fetchComplaintsByUser(userId: string): Promise<Complaint[]> {
+// A complaint with the plate of the car it is about.
+export interface UserComplaint extends Complaint {
+  car: { plate_number: string } | null;
+}
+
+export async function fetchComplaintsByUser(userId: string): Promise<UserComplaint[]> {
   const { data, error } = await supabase
     .from("complaints")
-    .select("*")
+    .select("*, car:cars(plate_number)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(10);
   if (error) {
     throw new Error(error.message);
   }
-  return data as Complaint[];
+  return data as UserComplaint[];
 }

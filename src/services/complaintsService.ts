@@ -1,7 +1,6 @@
 // ---------------------------------------------------------------------
 // All database calls for the "complaints" table.
-// Car complaints and driver complaints live in the same table; the
-// subject_type column ("car" or "driver") tells them apart.
+// Every complaint is about one car.
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/utils/supabase";
@@ -12,7 +11,6 @@ import type {
   Complaint,
   ComplaintPriority,
   ComplaintStatus,
-  ComplaintSubject,
   PagedResult,
 } from "@/types/database";
 
@@ -26,18 +24,17 @@ export interface ComplaintFilters {
   page: number;
 }
 
-// A complaint plus the names of the car, driver, user and admin it links to.
+// A complaint plus the names of the car, user and admin it links to.
 // Supabase fills these in from the "embedded" parts of the select below.
 export interface ComplaintRow extends Complaint {
   car: { plate_number: string } | null;
-  driver: { full_name: string } | null;
   user: { full_name: string } | null;
   assigned_admin: { full_name: string; email: string } | null;
 }
 
 // The related rows we ask Supabase to include with every complaint.
 const COMPLAINT_SELECT =
-  "*, car:cars(plate_number), driver:drivers(full_name), user:users(full_name), assigned_admin:admins(full_name, email)";
+  "*, car:cars(plate_number), user:users(full_name), assigned_admin:admins(full_name, email)";
 
 // The values the "Update complaint" form sends.
 export interface ComplaintUpdateInput {
@@ -48,15 +45,11 @@ export interface ComplaintUpdateInput {
   resolution_note: string;
 }
 
-// Load one page of car or driver complaints that match the filters.
+// Load one page of complaints that match the filters.
 export async function fetchComplaints(
-  subjectType: ComplaintSubject,
   filters: ComplaintFilters,
 ): Promise<PagedResult<ComplaintRow>> {
-  let query = supabase
-    .from("complaints")
-    .select(COMPLAINT_SELECT, { count: "exact" })
-    .eq("subject_type", subjectType);
+  let query = supabase.from("complaints").select(COMPLAINT_SELECT, { count: "exact" });
 
   // Search by title.
   const search = cleanSearchText(filters.search);

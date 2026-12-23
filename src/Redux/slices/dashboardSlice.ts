@@ -14,11 +14,7 @@ import {
   fetchDailySignups,
   fetchOpenComplaintsByPriority,
 } from "@/services/dashboardChartsService";
-import type {
-  BreakdownTotal,
-  DailyComplaints,
-  DailyTotal,
-} from "@/services/dashboardChartsService";
+import type { BreakdownTotal, DailyTotal } from "@/services/dashboardChartsService";
 import type {
   DashboardAccess,
   DashboardComplaint,
@@ -33,7 +29,7 @@ interface DashboardState {
   verifications: DashboardVerification[];
   // Chart data
   dailySignups: DailyTotal[];
-  dailyComplaints: DailyComplaints[];
+  dailyComplaints: DailyTotal[];
   carsByStatus: BreakdownTotal[];
   complaintsByPriority: BreakdownTotal[];
   loadStatus: LoadStatus;
@@ -44,7 +40,6 @@ const initialState: DashboardState = {
   counts: {
     totalUsers: 0,
     pendingVerifications: 0,
-    activeDrivers: 0,
     carsInUse: 0,
     totalCars: 0,
     openComplaints: 0,

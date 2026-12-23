@@ -6,10 +6,8 @@ import type { SelectOption } from "@/components/shared/FilterSelect";
 // Who a notification goes to (for the create/edit form).
 export const AUDIENCE_OPTIONS: SelectOption[] = [
   { value: "all_users", label: "All users" },
-  { value: "all_drivers", label: "All drivers" },
   { value: "admins", label: "Admins" },
   { value: "single_user", label: "One user" },
-  { value: "single_driver", label: "One driver" },
 ];
 
 // For the filters above the table (with an extra "All" choice).

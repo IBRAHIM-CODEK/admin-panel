@@ -10,8 +10,9 @@
 -- ---------------------------------------------------------------------
 -- Make yourself the first admin
 -- ---------------------------------------------------------------------
--- 1. Sign up in the app (or create a user in the Supabase dashboard).
--- 2. In the SQL editor, run this with your email:
+-- 1. Create a user in the Supabase dashboard (Authentication -> Users
+--    -> Add user), with "Auto confirm user" ticked.
+-- 2. In the SQL editor, run this with that email:
 --
 --    insert into public.admins (id, email, full_name, role_id, status)
 --    select u.id, u.email, 'Owner', r.id, 'active'
@@ -21,8 +22,7 @@
 --    on conflict (id) do update
 --      set role_id = excluded.role_id, status = 'active';
 --
--- After that, new admins sign up, land on the "access pending" screen,
--- and you approve them on the All Admins page.
+-- After that, add every other admin on the All admins page.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -41,21 +41,6 @@ insert into public.cars (plate_number, make, model, year, color, seats, vin, sta
   ('FLX-110', 'Volkswagen','ID.4',         2023, 'Green',  5, 'WVGDMPE25PP000110', 'inactive'),
   ('FLX-111', 'Nissan',    'Leaf',         2021, 'Blue',   5, '1N4AZ1CP5MC000111', 'available'),
   ('FLX-112', 'BYD',       'Atto 3',       2024, 'Orange', 5, 'LGXCE4CB5P0000112', 'in_use');
-
--- ---------------------------------------------------------------------
--- Drivers (some linked to a car)
--- ---------------------------------------------------------------------
-insert into public.drivers (full_name, email, phone, license_number, license_expiry, car_id, status, rating) values
-  ('Ava Thompson',    'ava.thompson@example.com',    '+61 400 000 201', 'DL-200201', '2028-03-31', (select id from public.cars where plate_number = 'FLX-102'), 'active',    4.8),
-  ('Noah Williams',   'noah.williams@example.com',   '+61 400 000 202', 'DL-200202', '2027-07-15', (select id from public.cars where plate_number = 'FLX-103'), 'active',    4.6),
-  ('Mia Chen',        'mia.chen@example.com',        '+61 400 000 203', 'DL-200203', '2029-01-10', (select id from public.cars where plate_number = 'FLX-105'), 'active',    4.9),
-  ('Liam Patel',      'liam.patel@example.com',      '+61 400 000 204', 'DL-200204', '2026-12-31', (select id from public.cars where plate_number = 'FLX-108'), 'active',    4.2),
-  ('Zoe Martin',      'zoe.martin@example.com',      '+61 400 000 205', 'DL-200205', '2028-09-30', (select id from public.cars where plate_number = 'FLX-112'), 'active',    4.7),
-  ('Ethan Nguyen',    'ethan.nguyen@example.com',    '+61 400 000 206', 'DL-200206', '2027-05-20', null, 'inactive',  3.9),
-  ('Chloe Brown',     'chloe.brown@example.com',     '+61 400 000 207', 'DL-200207', '2028-11-11', null, 'pending',   null),
-  ('Lucas Garcia',    'lucas.garcia@example.com',    '+61 400 000 208', 'DL-200208', '2025-08-01', null, 'suspended', 2.8),
-  ('Isla Wilson',     'isla.wilson@example.com',     '+61 400 000 209', 'DL-200209', '2029-04-04', null, 'pending',   null),
-  ('Jack Robinson',   'jack.robinson@example.com',   '+61 400 000 210', 'DL-200210', '2027-02-28', (select id from public.cars where plate_number = 'FLX-107'), 'active',    4.4);
 
 -- ---------------------------------------------------------------------
 -- Users (customers)
@@ -104,7 +89,7 @@ insert into public.verification_requests (user_id, document_type, document_numbe
   ((select id from public.users where email = 'sophie.clark@example.com'), 'national_id', 'ID0001112', 'rejected', 'The photo is blurry. Please upload a clearer picture.');
 
 -- ---------------------------------------------------------------------
--- GPS history: 6 points per active car and driver around Sydney.
+-- GPS history: 6 points per car around Sydney.
 -- ---------------------------------------------------------------------
 insert into public.car_locations (car_id, latitude, longitude, speed_kmh, recorded_at)
 select
@@ -117,51 +102,26 @@ from public.cars as car
 cross join generate_series(0, 5) as step
 where car.status in ('in_use', 'available');
 
-insert into public.driver_locations (driver_id, latitude, longitude, speed_kmh, recorded_at)
-select
-  driver.id,
-  -33.8688 + (random() - 0.5) * 0.2,
-  151.2093 + (random() - 0.5) * 0.2,
-  round((random() * 70)::numeric, 1),
-  now() - (step * interval '10 minutes')
-from public.drivers as driver
-cross join generate_series(0, 5) as step
-where driver.status = 'active';
-
 -- ---------------------------------------------------------------------
--- Complaints about cars and drivers
+-- Complaints about cars
 -- ---------------------------------------------------------------------
-insert into public.complaints (subject_type, car_id, user_id, title, description, priority, status, created_at) values
-  ('car', (select id from public.cars where plate_number = 'FLX-102'), (select id from public.users where email = 'olivia.smith@example.com'),
-   'Air conditioning not working', 'The AC only blew warm air for the whole trip.', 'medium', 'open', now() - interval '2 days'),
-  ('car', (select id from public.cars where plate_number = 'FLX-105'), (select id from public.users where email = 'grace.walker@example.com'),
+insert into public.complaints (car_id, user_id, title, description, priority, status, created_at) values
+  ((select id from public.cars where plate_number = 'FLX-102'), (select id from public.users where email = 'olivia.smith@example.com'),
+   'Air conditioning not working', 'The AC only blew warm air for the whole rental.', 'medium', 'open', now() - interval '2 days'),
+  ((select id from public.cars where plate_number = 'FLX-105'), (select id from public.users where email = 'grace.walker@example.com'),
    'Strong smell inside the car', 'Smelled of smoke even though the car is non-smoking.', 'low', 'in_progress', now() - interval '6 days'),
-  ('car', (select id from public.cars where plate_number = 'FLX-106'), (select id from public.users where email = 'leo.hall@example.com'),
-   'Warning light on dashboard', 'A brake warning light came on halfway through the ride.', 'urgent', 'open', now() - interval '1 days'),
-  ('car', (select id from public.cars where plate_number = 'FLX-108'), (select id from public.users where email = 'max.young@example.com'),
+  ((select id from public.cars where plate_number = 'FLX-106'), (select id from public.users where email = 'leo.hall@example.com'),
+   'Warning light on dashboard', 'A brake warning light came on during the rental.', 'urgent', 'open', now() - interval '1 days'),
+  ((select id from public.cars where plate_number = 'FLX-108'), (select id from public.users where email = 'max.young@example.com'),
    'Seat belt stuck', 'Rear left seat belt would not come out.', 'high', 'resolved', now() - interval '17 days');
 
-insert into public.complaints (subject_type, driver_id, user_id, title, description, priority, status, created_at) values
-  ('driver', (select id from public.drivers where email = 'liam.patel@example.com'), (select id from public.users where email = 'ella.king@example.com'),
-   'Driver took a longer route', 'The trip took 20 minutes longer than the app estimate.', 'medium', 'open', now() - interval '4 days'),
-  ('driver', (select id from public.drivers where email = 'lucas.garcia@example.com'), (select id from public.users where email = 'james.jones@example.com'),
-   'Rude behaviour', 'The driver was rude when asked to turn the music down.', 'high', 'in_progress', now() - interval '9 days'),
-  ('driver', (select id from public.drivers where email = 'noah.williams@example.com'), (select id from public.users where email = 'ruby.allen@example.com'),
-   'Late pickup', 'Driver arrived 15 minutes after the pickup time.', 'low', 'closed', now() - interval '24 days');
-
 -- Extra generated complaints over the last 30 days, so the dashboard
--- charts have something to show. Even numbers are about a car, odd
--- numbers about a driver.
-insert into public.complaints (subject_type, car_id, driver_id, user_id, title, description, priority, status, created_at)
+-- charts have something to show.
+insert into public.complaints (car_id, user_id, title, description, priority, status, created_at)
 select
-  case when n % 2 = 0 then 'car' else 'driver' end,
-  case when n % 2 = 0 then (select id from public.cars order by plate_number offset (n % 12) limit 1) end,
-  case when n % 2 = 1 then (select id from public.drivers order by email offset (n % 10) limit 1) end,
+  (select id from public.cars order by plate_number offset (n % 12) limit 1),
   (select id from public.users order by email offset (n % 45) limit 1),
-  case when n % 2 = 0
-    then (array['Dirty interior', 'Car arrived late', 'Phone charger broken', 'Bumpy ride'])[1 + (n % 4)]
-    else (array['Unsafe driving', 'Wrong pickup spot', 'Driver on the phone', 'Cancelled at the last minute'])[1 + (n % 4)]
-  end,
+  (array['Dirty interior', 'Car not ready at pickup', 'Phone charger broken', 'Low tyre pressure'])[1 + (n % 4)],
   'Sample complaint for testing the dashboard.',
   (array['low', 'medium', 'medium', 'high', 'urgent'])[1 + (n % 5)],
   (array['open', 'in_progress', 'resolved', 'closed', 'resolved'])[1 + (n % 5)],
@@ -177,7 +137,7 @@ insert into public.car_queries (car_id, user_id, subject, message, status) value
   ((select id from public.cars where plate_number = 'FLX-103'), (select id from public.users where email = 'lily.scott@example.com'),
    'Child seat available?', 'Does this car have a child seat for a 3 year old?', 'open'),
   (null, (select id from public.users where email = 'charlotte.taylor@example.com'),
-   'Electric cars only?', 'Can I choose to only be matched with electric cars?', 'open');
+   'Electric cars only?', 'Can I book an electric car for my whole trip?', 'open');
 
 insert into public.car_queries (car_id, user_id, subject, message, status, answer) values
   ((select id from public.cars where plate_number = 'FLX-105'), (select id from public.users where email = 'olivia.smith@example.com'),
@@ -188,8 +148,7 @@ insert into public.car_queries (car_id, user_id, subject, message, status, answe
 -- Notifications
 -- ---------------------------------------------------------------------
 insert into public.notifications (title, body, audience, status) values
-  ('Holiday surge pricing', 'Prices may be higher between 24 and 26 December.', 'all_users', 'sent'),
-  ('New safety checklist', 'Please complete the new vehicle safety checklist before each shift.', 'all_drivers', 'sent'),
+  ('Holiday opening hours', 'Our branches close at 2pm on 24 December and stay closed on 25 December.', 'all_users', 'sent'),
   ('Weekend maintenance', 'The admin panel will be read-only on Sunday from 2am to 4am.', 'admins', 'draft');
 
 insert into public.notifications (title, body, audience, user_id, status) values

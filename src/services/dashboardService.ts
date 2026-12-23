@@ -28,7 +28,6 @@ async function countRows(tableName: string, column: string, values: string[]): P
 export interface DashboardCounts {
   totalUsers: number;
   pendingVerifications: number;
-  activeDrivers: number;
   carsInUse: number;
   totalCars: number;
   openComplaints: number;
@@ -40,7 +39,6 @@ export interface DashboardCounts {
 export interface DashboardAccess {
   users: boolean;
   verification: boolean;
-  drivers: boolean;
   cars: boolean;
   complaints: boolean;
   queries: boolean;
@@ -63,28 +61,19 @@ async function countRowsIfAllowed(
 export async function fetchDashboardCounts(access: DashboardAccess): Promise<DashboardCounts> {
   // All counts are asked for at the same time and we wait for them
   // together. One after another would take about 7 times as long.
-  const [
-    totalUsers,
-    pendingVerifications,
-    activeDrivers,
-    carsInUse,
-    totalCars,
-    openComplaints,
-    openQueries,
-  ] = await Promise.all([
-    countRowsIfAllowed(access.users, "users", "status", []),
-    countRowsIfAllowed(access.verification, "verification_requests", "status", ["pending"]),
-    countRowsIfAllowed(access.drivers, "drivers", "status", ["active"]),
-    countRowsIfAllowed(access.cars, "cars", "status", ["in_use"]),
-    countRowsIfAllowed(access.cars, "cars", "status", []),
-    countRowsIfAllowed(access.complaints, "complaints", "status", ["open", "in_progress"]),
-    countRowsIfAllowed(access.queries, "car_queries", "status", ["open"]),
-  ]);
+  const [totalUsers, pendingVerifications, carsInUse, totalCars, openComplaints, openQueries] =
+    await Promise.all([
+      countRowsIfAllowed(access.users, "users", "status", []),
+      countRowsIfAllowed(access.verification, "verification_requests", "status", ["pending"]),
+      countRowsIfAllowed(access.cars, "cars", "status", ["in_use"]),
+      countRowsIfAllowed(access.cars, "cars", "status", []),
+      countRowsIfAllowed(access.complaints, "complaints", "status", ["open", "in_progress"]),
+      countRowsIfAllowed(access.queries, "car_queries", "status", ["open"]),
+    ]);
 
   return {
     totalUsers,
     pendingVerifications,
-    activeDrivers,
     carsInUse,
     totalCars,
     openComplaints,
@@ -92,17 +81,16 @@ export async function fetchDashboardCounts(access: DashboardAccess): Promise<Das
   };
 }
 
-// An open complaint with the car plate or driver name it is about.
+// An open complaint with the plate of the car it is about.
 export interface DashboardComplaint extends Complaint {
   car: { plate_number: string } | null;
-  driver: { full_name: string } | null;
 }
 
 // The five newest complaints that still need work.
 export async function fetchRecentOpenComplaints(): Promise<DashboardComplaint[]> {
   const { data, error } = await supabase
     .from("complaints")
-    .select("*, car:cars(plate_number), driver:drivers(full_name)")
+    .select("*, car:cars(plate_number)")
     .in("status", ["open", "in_progress"])
     .order("created_at", { ascending: false })
     .limit(5);

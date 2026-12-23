@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// Complaint details page (used for both car and driver complaints).
+// Complaint details page.
 // Admins with "complaints.write" can update or delete the complaint here.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/TableCard";
 import { ComplaintUpdateForm } from "@/features/complaints/ComplaintUpdateForm";
 import { getErrorMessage } from "@/lib/errors";
-import { formatDateTime, formatLabel, showValue } from "@/lib/format";
+import { formatDateTime, showValue } from "@/lib/format";
 import { useHasPermission } from "@/Redux/hooks";
 import { deleteComplaint, fetchComplaintById } from "@/services/complaintsService";
 import type { ComplaintRow } from "@/services/complaintsService";
@@ -67,12 +67,7 @@ function ComplaintDetailsPage() {
     try {
       await deleteComplaint(complaint.id);
       toast.success("Complaint deleted");
-      // Go back to the list this complaint belongs to.
-      if (complaint.subject_type === "car") {
-        await navigate({ to: "/Cars/Complaints" });
-      } else {
-        await navigate({ to: "/Drivers/Complaints" });
-      }
+      await navigate({ to: "/Cars/Complaints" });
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
@@ -94,29 +89,14 @@ function ComplaintDetailsPage() {
 
   // --- Values to show ---
 
-  // The car plate or driver name this complaint is about.
-  let subjectLabel = "Car";
-  let subjectName = <span>—</span>;
-  if (complaint.subject_type === "car" && complaint.car !== null && complaint.car_id !== null) {
-    subjectName = (
+  // The car this complaint is about, linked to its page.
+  let carLink = <span>—</span>;
+  if (complaint.car !== null) {
+    carLink = (
       <Link to="/Cars/$carId" params={{ carId: complaint.car_id }} className="hover:underline">
         {complaint.car.plate_number}
       </Link>
     );
-  }
-  if (complaint.subject_type === "driver") {
-    subjectLabel = "Driver";
-    if (complaint.driver !== null && complaint.driver_id !== null) {
-      subjectName = (
-        <Link
-          to="/Drivers/$driverId"
-          params={{ driverId: complaint.driver_id }}
-          className="hover:underline"
-        >
-          {complaint.driver.full_name}
-        </Link>
-      );
-    }
   }
 
   // The customer who made the complaint, linked to their page.
@@ -147,7 +127,7 @@ function ComplaintDetailsPage() {
     <>
       <PageHeader
         title={complaint.title}
-        description={`${formatLabel(complaint.subject_type)} complaint`}
+        description="Car complaint"
         actions={
           canEdit && (
             <ConfirmDialog
@@ -170,7 +150,7 @@ function ComplaintDetailsPage() {
           <DetailItem label="Priority">
             <StatusBadge value={complaint.priority} />
           </DetailItem>
-          <DetailItem label={subjectLabel}>{subjectName}</DetailItem>
+          <DetailItem label="Car">{carLink}</DetailItem>
           <DetailItem label="Reported by">{reporter}</DetailItem>
           <DetailItem label="Assigned to">{assignedTo}</DetailItem>
           <DetailItem label="Created">{formatDateTime(complaint.created_at)}</DetailItem>

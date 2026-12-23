@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// Notifications page: messages admins send to users, drivers or admins.
+// Notifications page: messages admins send to users or admins.
 // New notifications start as drafts. Drafts can be edited, sent or
 // deleted. Sent notifications are final.
 // ---------------------------------------------------------------------
@@ -178,7 +178,7 @@ function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        description="Messages for users, drivers and admins. Save a draft, then send it when it is ready."
+        description="Messages for users and admins. Save a draft, then send it when it is ready."
         actions={
           canEdit && (
             <Button onClick={openCreateForm}>

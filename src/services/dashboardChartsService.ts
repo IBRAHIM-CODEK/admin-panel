@@ -12,13 +12,6 @@ export interface DailyTotal {
   total: number;
 }
 
-// One day of complaints, split into car and driver complaints.
-export interface DailyComplaints {
-  day: string;
-  car_total: number;
-  driver_total: number;
-}
-
 // One bar in a breakdown chart, e.g. { key: "in_use", total: 5 }.
 export interface BreakdownTotal {
   key: string;
@@ -75,23 +68,19 @@ export async function fetchDailySignups(): Promise<DailyTotal[]> {
 }
 
 // Complaints opened per day for the last 30 days (oldest day first).
-export async function fetchDailyComplaints(): Promise<DailyComplaints[]> {
+export async function fetchDailyComplaints(): Promise<DailyTotal[]> {
   const { data, error } = await supabase
     .from("dashboard_daily_complaints")
-    .select("day, car_total, driver_total")
+    .select("day, total")
     .order("day", { ascending: true });
   if (error) {
     throw new Error(error.message);
   }
 
-  const rows = data as DailyComplaints[];
-  const days: DailyComplaints[] = [];
+  const rows = data as DailyTotal[];
+  const days: DailyTotal[] = [];
   for (const row of rows) {
-    days.push({
-      day: toDayText(row.day),
-      car_total: row.car_total,
-      driver_total: row.driver_total,
-    });
+    days.push({ day: toDayText(row.day), total: row.total });
   }
   return days;
 }

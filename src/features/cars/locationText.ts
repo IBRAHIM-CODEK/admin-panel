@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// Text helpers for GPS points, used on the car and driver detail pages.
+// Text helpers for GPS points, used on the car details page.
 // ---------------------------------------------------------------------
 
 // 42.5 -> "42.5 km/h", null -> "—"

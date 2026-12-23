@@ -9,7 +9,6 @@ export const LOG_TABLE_FILTER_OPTIONS: SelectOption[] = [
   { value: "users", label: "Users" },
   { value: "verification_requests", label: "Verification requests" },
   { value: "cars", label: "Cars" },
-  { value: "drivers", label: "Drivers" },
   { value: "complaints", label: "Complaints" },
   { value: "car_queries", label: "Car queries" },
   { value: "notifications", label: "Notifications" },
