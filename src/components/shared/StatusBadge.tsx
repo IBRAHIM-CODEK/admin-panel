@@ -22,6 +22,7 @@ const STATUS_COLOURS: Record<string, string> = {
   answered: GREEN,
   sent: GREEN,
   insert: GREEN,
+  live: GREEN,
 
   pending: AMBER,
   open: AMBER,
