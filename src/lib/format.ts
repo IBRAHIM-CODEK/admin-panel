@@ -30,6 +30,26 @@ export function formatDateTime(value: string | null): string {
   });
 }
 
+// A calendar day from the database, "2026-12-23".
+// short: "23 Dec"    long: "Wed 23 Dec 2026"
+// The parts are read one by one so the day never shifts with time zones.
+export function formatDay(day: string, style: "short" | "long"): string {
+  const year = Number(day.slice(0, 4));
+  const month = Number(day.slice(5, 7));
+  const dayOfMonth = Number(day.slice(8, 10));
+  const date = new Date(year, month - 1, dayOfMonth);
+
+  if (style === "short") {
+    return date.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+  }
+  return date.toLocaleDateString("en-AU", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 // "in_progress" -> "In progress"
 export function formatLabel(value: string | null): string {
   if (value === null || value === "") {
