@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Pop-up form to create a notification draft or edit an existing draft.
 // Pass `notification={null}` to create.
-// When the audience is "One user" or "One driver", a second dropdown
+// When the audience is "One user", a second dropdown
 // appears to pick that person.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
@@ -23,7 +23,6 @@ import type { SelectOption } from "@/components/shared/FilterSelect";
 import { getErrorMessage } from "@/lib/errors";
 import {
   createNotification,
-  fetchDriverOptions,
   fetchUserOptions,
   updateNotification,
 } from "@/services/notificationsService";
@@ -35,16 +34,10 @@ import { AUDIENCE_OPTIONS } from "./notificationOptions";
 const notificationSchema = Yup.object({
   title: Yup.string().trim().max(120, "Use 120 characters or fewer").required("Enter a title"),
   body: Yup.string().trim().max(2000, "Use 2000 characters or fewer").required("Enter a message"),
-  audience: Yup.string()
-    .oneOf(["all_users", "all_drivers", "admins", "single_user", "single_driver"])
-    .required(),
+  audience: Yup.string().oneOf(["all_users", "admins", "single_user"]).required(),
   user_id: Yup.string().when("audience", {
     is: "single_user",
     then: (schema) => schema.required("Pick a user"),
-  }),
-  driver_id: Yup.string().when("audience", {
-    is: "single_driver",
-    then: (schema) => schema.required("Pick a driver"),
   }),
 });
 
@@ -59,16 +52,12 @@ interface NotificationFormDialogProps {
 // Work out the starting values of the form.
 function getInitialValues(notification: AppNotification | null): NotificationInput {
   if (notification === null) {
-    return { title: "", body: "", audience: "all_users", user_id: "", driver_id: "" };
+    return { title: "", body: "", audience: "all_users", user_id: "" };
   }
 
   let userId = "";
   if (notification.user_id !== null) {
     userId = notification.user_id;
-  }
-  let driverId = "";
-  if (notification.driver_id !== null) {
-    driverId = notification.driver_id;
   }
 
   return {
@@ -76,7 +65,6 @@ function getInitialValues(notification: AppNotification | null): NotificationInp
     body: notification.body,
     audience: notification.audience,
     user_id: userId,
-    driver_id: driverId,
   };
 }
 
@@ -97,9 +85,8 @@ export function NotificationFormDialog({
 }: NotificationFormDialogProps) {
   const isEditing = notification !== null;
   const [users, setUsers] = useState<RecipientOption[]>([]);
-  const [drivers, setDrivers] = useState<RecipientOption[]>([]);
 
-  // Load the user and driver lists when the dialog opens.
+  // Load the list of users when the dialog opens.
   useEffect(() => {
     if (!open) {
       return;
@@ -108,16 +95,11 @@ export function NotificationFormDialog({
 
     async function loadRecipients() {
       try {
-        // Start the requests together instead of one after another.
-        const [loadedUsers, loadedDrivers] = await Promise.all([
-          fetchUserOptions(),
-          fetchDriverOptions(),
-        ]);
+        const loadedUsers = await fetchUserOptions();
         if (cancelled) {
           return;
         }
         setUsers(loadedUsers);
-        setDrivers(loadedDrivers);
       } catch (error) {
         toast.error(getErrorMessage(error));
       }
@@ -172,14 +154,6 @@ export function NotificationFormDialog({
                     name="user_id"
                     label="User"
                     options={buildRecipientOptions(users, "Choose a user")}
-                  />
-                )}
-
-                {formik.values.audience === "single_driver" && (
-                  <SelectField
-                    name="driver_id"
-                    label="Driver"
-                    options={buildRecipientOptions(drivers, "Choose a driver")}
                   />
                 )}
               </FieldGroup>

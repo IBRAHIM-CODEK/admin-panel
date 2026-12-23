@@ -1,6 +1,6 @@
 # Flux Admin Panel
 
-Admin panel for the Flux app: manage users, cars, drivers, complaints,
+Admin panel for the Flux car rental business: manage users, cars, complaints,
 queries, notifications and admin access. Data lives in Supabase.
 
 Stack: React 19, TypeScript, Vite+ (`vp`), TanStack Router, Redux Toolkit,
@@ -69,7 +69,7 @@ supabase/
 
 ## How a list page works
 
-Every list page (Users, Cars, Drivers, ...) follows the same steps.
+Every list page (Users, Cars, Complaints, ...) follows the same steps.
 `src/routes/_main/Users/index.tsx` is the best one to read first.
 
 1. **Service** (`services/usersService.ts`): `fetchUsers(filters)` builds a

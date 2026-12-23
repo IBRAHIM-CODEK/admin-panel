@@ -2,7 +2,7 @@
 // Helpers for "how long ago was this GPS point recorded?"
 // ---------------------------------------------------------------------
 
-// A car or driver with no GPS point for this many minutes counts as offline.
+// A car with no GPS point for this many minutes counts as offline.
 export const OFFLINE_AFTER_MINUTES = 15;
 
 // Minutes between the given time and now (rounded down).

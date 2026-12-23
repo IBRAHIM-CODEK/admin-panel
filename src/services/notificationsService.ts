@@ -19,16 +19,15 @@ export interface NotificationFilters {
 }
 
 // The values the create/edit form sends.
-// user_id / driver_id are "" when not needed.
+// user_id is "" when the audience is not "One user".
 export interface NotificationInput {
   title: string;
   body: string;
   audience: NotificationAudience;
   user_id: string;
-  driver_id: string;
 }
 
-// A person to pick in the "send to one user/driver" dropdown.
+// A person to pick in the "send to one user" dropdown.
 export interface RecipientOption {
   id: string;
   full_name: string;
@@ -72,17 +71,12 @@ export async function fetchNotifications(
   return { rows: data as AppNotification[], total: total };
 }
 
-// Turn the form values into a database row. Only the audience that
-// targets one person keeps that person's id; everything else is null.
+// Turn the form values into a database row. Only "One user" keeps
+// the user's id; every other audience saves null.
 function toDatabaseRow(input: NotificationInput) {
   let userId: string | null = null;
-  let driverId: string | null = null;
-
   if (input.audience === "single_user") {
     userId = input.user_id;
-  }
-  if (input.audience === "single_driver") {
-    driverId = input.driver_id;
   }
 
   return {
@@ -90,7 +84,6 @@ function toDatabaseRow(input: NotificationInput) {
     body: input.body.trim(),
     audience: input.audience,
     user_id: userId,
-    driver_id: driverId,
   };
 }
 
@@ -154,19 +147,6 @@ export async function deleteNotification(notificationId: string): Promise<void> 
 export async function fetchUserOptions(): Promise<RecipientOption[]> {
   const { data, error } = await supabase
     .from("users")
-    .select("id, full_name, email")
-    .order("full_name")
-    .limit(200);
-  if (error) {
-    throw new Error(error.message);
-  }
-  return data as RecipientOption[];
-}
-
-// Up to 200 drivers for the "send to one driver" dropdown, A to Z.
-export async function fetchDriverOptions(): Promise<RecipientOption[]> {
-  const { data, error } = await supabase
-    .from("drivers")
     .select("id, full_name, email")
     .order("full_name")
     .limit(200);

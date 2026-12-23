@@ -11,7 +11,6 @@ import type {
   CarQuery,
   CarStatus,
   Complaint,
-  Driver,
   PagedResult,
 } from "@/types/database";
 
@@ -79,19 +78,6 @@ export async function fetchCarById(carId: string): Promise<Car> {
   return data as Car;
 }
 
-// Load every car, sorted by plate. The driver form uses this to
-// choose an assigned car.
-export async function fetchAllCarsForPicker(): Promise<Car[]> {
-  const { data, error } = await supabase
-    .from("cars")
-    .select("*")
-    .order("plate_number", { ascending: true });
-  if (error) {
-    throw new Error(error.message);
-  }
-  return data as Car[];
-}
-
 // Turn the form values into a database row.
 // Empty text boxes are saved as null, and numbers are converted.
 function toDatabaseRow(input: CarInput) {
@@ -147,22 +133,6 @@ export async function deleteCar(carId: string): Promise<void> {
   if (error) {
     throw new Error(error.message);
   }
-}
-
-// The driver assigned to this car, or null if nobody drives it.
-export async function fetchDriverForCar(carId: string): Promise<Driver | null> {
-  const { data, error } = await supabase
-    .from("drivers")
-    .select("*")
-    .eq("car_id", carId)
-    .maybeSingle();
-  if (error) {
-    throw new Error(error.message);
-  }
-  if (data === null) {
-    return null;
-  }
-  return data as Driver;
 }
 
 // The newest GPS point for this car, or null if it has none.

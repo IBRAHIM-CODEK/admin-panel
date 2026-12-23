@@ -85,31 +85,17 @@ export const PERMISSIONS = [
     defaultRoles: ["admin"],
   },
 
-  // ---- Drivers ----
-  {
-    key: "drivers.read",
-    group: "Drivers",
-    description: "View drivers",
-    defaultRoles: ["admin", "support", "viewer"],
-  },
-  {
-    key: "drivers.write",
-    group: "Drivers",
-    description: "Create, edit and delete drivers",
-    defaultRoles: ["admin"],
-  },
-
   // ---- Operations ----
   {
     key: "locations.read",
     group: "Operations",
-    description: "View car and driver locations",
+    description: "View car locations",
     defaultRoles: ["admin", "support", "viewer"],
   },
   {
     key: "complaints.read",
     group: "Operations",
-    description: "View car and driver complaints",
+    description: "View car complaints",
     defaultRoles: ["admin", "support", "viewer"],
   },
   {
