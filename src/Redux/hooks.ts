@@ -4,6 +4,7 @@
 // TypeScript knows the shape of the store.
 // ---------------------------------------------------------------------
 import { useDispatch, useSelector } from "react-redux";
+import type { PermissionKey } from "@/config/permissions";
 import type { AppDispatch, RootState } from "./store";
 
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
@@ -11,7 +12,8 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 
 // Returns true when the signed-in admin's role has this permission.
 // Example: const canEdit = useHasPermission("users.write");
-export function useHasPermission(permissionKey: string): boolean {
+// The keys come from src/config/permissions.ts, so a typo is a type error.
+export function useHasPermission(permissionKey: PermissionKey): boolean {
   const permissions = useAppSelector((state) => state.auth.permissions);
   return permissions.includes(permissionKey);
 }

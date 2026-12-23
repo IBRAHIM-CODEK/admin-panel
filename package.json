@@ -8,7 +8,8 @@
     "build": "tsc -b && vp build",
     "lint": "vp lint",
     "preview": "vp preview",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "permissions:sync": "node scripts/sync-permissions.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
