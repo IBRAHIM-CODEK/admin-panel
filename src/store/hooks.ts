@@ -20,7 +20,7 @@ export function useHasPermission(permissionKey: PermissionKey): boolean {
 
 // Returns true when the signed-in admin has the built-in super_admin
 // role. Only the super admin can approve, edit and remove other admins
-// and change roles on the Access control page.
+// and give temporary access.
 // This only hides buttons and pages; the database checks it again.
 export function useIsSuperAdmin(): boolean {
   const roleName = useAppSelector((state) => state.auth.roleName);

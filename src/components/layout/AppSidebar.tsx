@@ -19,6 +19,7 @@ import {
   Receipt,
   ScrollText,
   ShieldCheck,
+  Timer,
   UserCog,
   Wrench,
   Users,
@@ -40,9 +41,10 @@ import {
 import type { PermissionKey } from "@/config/permissions";
 import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/store/hooks";
 import { clearSession } from "@/store/slices/authSlice";
-import { formatLabel } from "@/lib/format";
+import { formatDateTime, formatLabel } from "@/lib/format";
 import { getAdminDisplayName } from "@/features/admins/adminText";
 import { supabase } from "@/lib/supabaseClient";
+import type { MyTemporaryAccess } from "@/services/adminProfileService";
 
 interface NavItem {
   title: string;
@@ -163,10 +165,17 @@ const NAV_SECTIONS: NavSection[] = [
         permission: "admins.read",
       },
       {
-        title: "Access control",
-        tooltip: "Roles and permissions",
-        to: "/AccessControl",
+        title: "Roles",
+        tooltip: "Roles and what they allow",
+        to: "/Roles",
         icon: KeyRound,
+        permission: "roles.manage",
+      },
+      {
+        title: "Temporary access",
+        tooltip: "Give an admin extra access for a while",
+        to: "/TemporaryAccess",
+        icon: Timer,
         superAdminOnly: true,
       },
       {
@@ -186,6 +195,17 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
+
+// The last moment any of the admin's temporary access is still running.
+function getLatestEnd(temporaryAccess: MyTemporaryAccess[]): string {
+  let latest = temporaryAccess[0].endsAt;
+  for (const access of temporaryAccess) {
+    if (new Date(access.endsAt) > new Date(latest)) {
+      latest = access.endsAt;
+    }
+  }
+  return latest;
+}
 
 // Find which nav link should be highlighted for the current URL.
 // We pick the longest link the URL starts with, so "/Cars/123" highlights
@@ -212,6 +232,7 @@ export function AppSidebar() {
   const admin = useAppSelector((state) => state.auth.admin);
   const roleName = useAppSelector((state) => state.auth.roleName);
   const isSuperAdmin = useIsSuperAdmin();
+  const temporaryAccess = useAppSelector((state) => state.auth.temporaryAccess);
   const permissions = useAppSelector((state) => state.auth.permissions);
   const { isMobile, setOpenMobile } = useSidebar();
 
@@ -291,6 +312,11 @@ export function AppSidebar() {
           <div className="flex flex-col px-2 text-xs group-data-[collapsible=icon]:hidden">
             <span className="truncate font-medium">{getAdminDisplayName(admin)}</span>
             <span className="text-muted-foreground">{formatLabel(roleName)}</span>
+            {temporaryAccess.length > 0 && (
+              <span className="text-amber-700 dark:text-amber-300">
+                Temporary access until {formatDateTime(getLatestEnd(temporaryAccess))}
+              </span>
+            )}
           </div>
         )}
         <SidebarMenu>

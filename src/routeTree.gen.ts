@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MainRouteImport } from './routes/_main'
 import { Route as RegistrationRouteImport } from './routes/_registration'
-import { Route as MainAccessControlRouteImport } from './routes/_main/AccessControl'
 import { Route as MainAdminsRouteImport } from './routes/_main/Admins'
 import { Route as MainBranchesRouteImport } from './routes/_main/Branches'
 import { Route as MainHomeRouteImport } from './routes/_main/Home'
@@ -20,6 +19,8 @@ import { Route as MainLogsRouteImport } from './routes/_main/Logs'
 import { Route as MainMaintenanceRouteImport } from './routes/_main/Maintenance'
 import { Route as MainNotificationsRouteImport } from './routes/_main/Notifications'
 import { Route as MainPaymentsRouteImport } from './routes/_main/Payments'
+import { Route as MainRolesRouteImport } from './routes/_main/Roles'
+import { Route as MainTemporaryAccessRouteImport } from './routes/_main/TemporaryAccess'
 import { Route as MainVerificationRouteImport } from './routes/_main/Verification'
 import { Route as RegistrationAccessPendingRouteImport } from './routes/_registration/AccessPending'
 import { Route as RegistrationLoginRouteImport } from './routes/_registration/Login'
@@ -46,11 +47,6 @@ const MainRoute = MainRouteImport.update({
 const RegistrationRoute = RegistrationRouteImport.update({
   id: '/_registration',
   getParentRoute: () => rootRouteImport,
-} as any)
-const MainAccessControlRoute = MainAccessControlRouteImport.update({
-  id: '/AccessControl',
-  path: '/AccessControl',
-  getParentRoute: () => MainRoute,
 } as any)
 const MainAdminsRoute = MainAdminsRouteImport.update({
   id: '/Admins',
@@ -85,6 +81,16 @@ const MainNotificationsRoute = MainNotificationsRouteImport.update({
 const MainPaymentsRoute = MainPaymentsRouteImport.update({
   id: '/Payments',
   path: '/Payments',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainRolesRoute = MainRolesRouteImport.update({
+  id: '/Roles',
+  path: '/Roles',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainTemporaryAccessRoute = MainTemporaryAccessRouteImport.update({
+  id: '/TemporaryAccess',
+  path: '/TemporaryAccess',
   getParentRoute: () => MainRoute,
 } as any)
 const MainVerificationRoute = MainVerificationRouteImport.update({
@@ -157,7 +163,6 @@ const MainUsersUserIdRoute = MainUsersUserIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/AccessControl': typeof MainAccessControlRoute
   '/Admins': typeof MainAdminsRoute
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
@@ -165,6 +170,8 @@ export interface FileRoutesByFullPath {
   '/Maintenance': typeof MainMaintenanceRoute
   '/Notifications': typeof MainNotificationsRoute
   '/Payments': typeof MainPaymentsRoute
+  '/Roles': typeof MainRolesRoute
+  '/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/Verification': typeof MainVerificationRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
@@ -181,7 +188,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/AccessControl': typeof MainAccessControlRoute
   '/Admins': typeof MainAdminsRoute
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
@@ -189,6 +195,8 @@ export interface FileRoutesByTo {
   '/Maintenance': typeof MainMaintenanceRoute
   '/Notifications': typeof MainNotificationsRoute
   '/Payments': typeof MainPaymentsRoute
+  '/Roles': typeof MainRolesRoute
+  '/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/Verification': typeof MainVerificationRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
@@ -208,7 +216,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_main': typeof MainRouteWithChildren
   '/_registration': typeof RegistrationRouteWithChildren
-  '/_main/AccessControl': typeof MainAccessControlRoute
   '/_main/Admins': typeof MainAdminsRoute
   '/_main/Branches': typeof MainBranchesRoute
   '/_main/Home': typeof MainHomeRoute
@@ -216,6 +223,8 @@ export interface FileRoutesById {
   '/_main/Maintenance': typeof MainMaintenanceRoute
   '/_main/Notifications': typeof MainNotificationsRoute
   '/_main/Payments': typeof MainPaymentsRoute
+  '/_main/Roles': typeof MainRolesRoute
+  '/_main/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/_main/Verification': typeof MainVerificationRoute
   '/_registration/AccessPending': typeof RegistrationAccessPendingRoute
   '/_registration/Login': typeof RegistrationLoginRoute
@@ -234,7 +243,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/AccessControl'
     | '/Admins'
     | '/Branches'
     | '/Home'
@@ -242,6 +250,8 @@ export interface FileRouteTypes {
     | '/Maintenance'
     | '/Notifications'
     | '/Payments'
+    | '/Roles'
+    | '/TemporaryAccess'
     | '/Verification'
     | '/AccessPending'
     | '/Login'
@@ -258,7 +268,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/AccessControl'
     | '/Admins'
     | '/Branches'
     | '/Home'
@@ -266,6 +275,8 @@ export interface FileRouteTypes {
     | '/Maintenance'
     | '/Notifications'
     | '/Payments'
+    | '/Roles'
+    | '/TemporaryAccess'
     | '/Verification'
     | '/AccessPending'
     | '/Login'
@@ -284,7 +295,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_main'
     | '/_registration'
-    | '/_main/AccessControl'
     | '/_main/Admins'
     | '/_main/Branches'
     | '/_main/Home'
@@ -292,6 +302,8 @@ export interface FileRouteTypes {
     | '/_main/Maintenance'
     | '/_main/Notifications'
     | '/_main/Payments'
+    | '/_main/Roles'
+    | '/_main/TemporaryAccess'
     | '/_main/Verification'
     | '/_registration/AccessPending'
     | '/_registration/Login'
@@ -335,13 +347,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof RegistrationRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_main/AccessControl': {
-      id: '/_main/AccessControl'
-      path: '/AccessControl'
-      fullPath: '/AccessControl'
-      preLoaderRoute: typeof MainAccessControlRouteImport
-      parentRoute: typeof MainRoute
     }
     '/_main/Admins': {
       id: '/_main/Admins'
@@ -390,6 +395,20 @@ declare module '@tanstack/react-router' {
       path: '/Payments'
       fullPath: '/Payments'
       preLoaderRoute: typeof MainPaymentsRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/Roles': {
+      id: '/_main/Roles'
+      path: '/Roles'
+      fullPath: '/Roles'
+      preLoaderRoute: typeof MainRolesRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/TemporaryAccess': {
+      id: '/_main/TemporaryAccess'
+      path: '/TemporaryAccess'
+      fullPath: '/TemporaryAccess'
+      preLoaderRoute: typeof MainTemporaryAccessRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/Verification': {
@@ -487,7 +506,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface MainRouteChildren {
-  MainAccessControlRoute: typeof MainAccessControlRoute
   MainAdminsRoute: typeof MainAdminsRoute
   MainBranchesRoute: typeof MainBranchesRoute
   MainHomeRoute: typeof MainHomeRoute
@@ -495,6 +513,8 @@ interface MainRouteChildren {
   MainMaintenanceRoute: typeof MainMaintenanceRoute
   MainNotificationsRoute: typeof MainNotificationsRoute
   MainPaymentsRoute: typeof MainPaymentsRoute
+  MainRolesRoute: typeof MainRolesRoute
+  MainTemporaryAccessRoute: typeof MainTemporaryAccessRoute
   MainVerificationRoute: typeof MainVerificationRoute
   MainBookingsBookingIdRoute: typeof MainBookingsBookingIdRoute
   MainCarsCarIdRoute: typeof MainCarsCarIdRoute
@@ -509,7 +529,6 @@ interface MainRouteChildren {
 }
 
 const MainRouteChildren: MainRouteChildren = {
-  MainAccessControlRoute: MainAccessControlRoute,
   MainAdminsRoute: MainAdminsRoute,
   MainBranchesRoute: MainBranchesRoute,
   MainHomeRoute: MainHomeRoute,
@@ -517,6 +536,8 @@ const MainRouteChildren: MainRouteChildren = {
   MainMaintenanceRoute: MainMaintenanceRoute,
   MainNotificationsRoute: MainNotificationsRoute,
   MainPaymentsRoute: MainPaymentsRoute,
+  MainRolesRoute: MainRolesRoute,
+  MainTemporaryAccessRoute: MainTemporaryAccessRoute,
   MainVerificationRoute: MainVerificationRoute,
   MainBookingsBookingIdRoute: MainBookingsBookingIdRoute,
   MainCarsCarIdRoute: MainCarsCarIdRoute,

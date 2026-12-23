@@ -101,7 +101,7 @@ ${keyLines.join(",\n")}
 
 -- 2. Add new permissions and give them to their default roles.
 --    Permissions that already exist are skipped here, so this never
---    undoes changes made on the Access control page.
+--    undoes changes made on the Roles page.
 with wanted (key, group_name, description, default_roles) as (
   values
 ${wantedLines.join(",\n")}

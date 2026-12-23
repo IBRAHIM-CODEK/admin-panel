@@ -1,8 +1,12 @@
 // ---------------------------------------------------------------------
-// Access control page: roles on the left, the selected role's
-// permissions on the right. Only the super admin can open this page
-// (see requireSuperAdmin below): they create and delete roles and
-// tick/untick permissions. System roles are read-only.
+// Roles page: roles on the left, the selected role's permissions on the
+// right. Open to the super admin and to admins with "roles.manage".
+//
+// Role managers have limits (the database checks them too):
+//   - they can only tick or untick permissions their own role has
+//   - they can't change their own role
+//   - they can only delete roles nobody has
+// System roles (super admin) can't be changed by anyone.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -13,11 +17,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { InfoCard } from "@/components/shared/InfoCard";
-import { PermissionList } from "@/features/accessControl/PermissionList";
-import { RoleFormDialog } from "@/features/accessControl/RoleFormDialog";
-import { RolesTable } from "@/features/accessControl/RolesTable";
+import { PermissionList } from "@/features/roles/PermissionList";
+import { RoleFormDialog } from "@/features/roles/RoleFormDialog";
+import { RolesTable } from "@/features/roles/RolesTable";
 import { getErrorMessage } from "@/lib/errors";
 import { formatLabel } from "@/lib/format";
+import { requirePermission } from "@/lib/routeGuards";
 import {
   addPermissionToRole,
   deleteRole,
@@ -27,12 +32,12 @@ import {
   removePermissionFromRole,
 } from "@/services/rolesService";
 import type { RoleWithCount } from "@/services/rolesService";
-import type { Permission, Role, RolePermission } from "@/types/database";
-import { requireSuperAdmin } from "@/lib/routeGuards";
+import { useAppSelector, useIsSuperAdmin } from "@/store/hooks";
+import type { Permission, RolePermission } from "@/types/database";
 
-export const Route = createFileRoute("/_main/AccessControl")({
-  beforeLoad: () => requireSuperAdmin(),
-  component: AccessControlPage,
+export const Route = createFileRoute("/_main/Roles")({
+  beforeLoad: () => requirePermission("roles.manage"),
+  component: RolesPage,
 });
 
 // Is this link the one between the given role and permission?
@@ -40,7 +45,11 @@ function isLinkBetween(link: RolePermission, roleId: string, permissionId: strin
   return link.role_id === roleId && link.permission_id === permissionId;
 }
 
-function AccessControlPage() {
+function RolesPage() {
+  const isSuperAdmin = useIsSuperAdmin();
+  const myAdmin = useAppSelector((state) => state.auth.admin);
+  const myRolePermissions = useAppSelector((state) => state.auth.rolePermissions);
+
   const [roles, setRoles] = useState<RoleWithCount[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   // Which role has which permission.
@@ -50,6 +59,11 @@ function AccessControlPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [savingPermissionId, setSavingPermissionId] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+
+  let myRoleId = "";
+  if (myAdmin !== null && myAdmin.role_id !== null) {
+    myRoleId = myAdmin.role_id;
+  }
 
   // Load roles, permissions and the links between them.
   async function loadPage() {
@@ -78,6 +92,38 @@ function AccessControlPage() {
     // oxlint-disable-next-line react/set-state-in-effect
     void loadPage();
   }, []);
+
+  // The permissions this admin may hand out: all of them for the super
+  // admin, only their own role's for a role manager.
+  const allowedPermissionIds: string[] = [];
+  const lockedPermissionKeys: string[] = [];
+  for (const permission of permissions) {
+    if (isSuperAdmin || myRolePermissions.includes(permission.key)) {
+      allowedPermissionIds.push(permission.id);
+    } else {
+      lockedPermissionKeys.push(permission.key);
+    }
+  }
+
+  function canEditRole(role: RoleWithCount): boolean {
+    if (role.is_system) {
+      return false;
+    }
+    if (isSuperAdmin) {
+      return true;
+    }
+    return role.id !== myRoleId;
+  }
+
+  function canDeleteRole(role: RoleWithCount): boolean {
+    if (role.is_system) {
+      return false;
+    }
+    if (isSuperAdmin) {
+      return true;
+    }
+    return role.id !== myRoleId && role.adminCount === 0;
+  }
 
   // Which role is shown on the right. If none is picked (or the picked
   // one was deleted), show the first role.
@@ -143,8 +189,8 @@ function AccessControlPage() {
     }
   }
 
-  function handleRoleCreated(role: Role) {
-    setSelectedRoleId(role.id);
+  function handleRoleCreated(roleId: string) {
+    setSelectedRoleId(roleId);
     void loadPage();
   }
 
@@ -159,18 +205,23 @@ function AccessControlPage() {
   }
 
   if (errorMessage !== "") {
-    return <PageHeader title="Access control" description={errorMessage} />;
+    return <PageHeader title="Roles" description={errorMessage} />;
   }
 
   // Right side: the permissions of the selected role.
   let permissionsCard = null;
   if (selectedRole !== null) {
-    // System roles are fixed: no ticking, no deleting.
-    let permissionsNote = "Changes apply the next time an admin with this role signs in.";
-    let deleteButton = null;
+    let permissionsNote = "Changes apply straight away.";
     if (selectedRole.is_system) {
       permissionsNote = "This is a system role. Its permissions are fixed and cannot be changed.";
-    } else {
+    } else if (!canEditRole(selectedRole)) {
+      permissionsNote = "This is your own role. Only the super admin can change it.";
+    } else if (!isSuperAdmin) {
+      permissionsNote = "You can tick or untick the permissions your own role has.";
+    }
+
+    let deleteButton = null;
+    if (canDeleteRole(selectedRole)) {
       const deleteDescription =
         `Admins with this role (${selectedRole.adminCount}) will be left without a role ` +
         "and lose access until they get a new one. This cannot be undone.";
@@ -192,7 +243,8 @@ function AccessControlPage() {
         <PermissionList
           permissions={permissions}
           grantedIds={grantedIds}
-          editable={!selectedRole.is_system}
+          editable={canEditRole(selectedRole)}
+          allowedIds={allowedPermissionIds}
           savingId={savingPermissionId}
           onToggle={handleToggle}
         />
@@ -203,8 +255,8 @@ function AccessControlPage() {
   return (
     <>
       <PageHeader
-        title="Access control"
-        description="Roles decide what each admin can see and change."
+        title="Roles"
+        description="A role is a named set of permissions. Each admin has one role."
         actions={
           <Button onClick={() => setFormOpen(true)}>
             <PlusIcon data-icon="inline-start" />
@@ -222,7 +274,15 @@ function AccessControlPage() {
         {permissionsCard}
       </div>
 
-      <RoleFormDialog open={formOpen} onOpenChange={setFormOpen} onSaved={handleRoleCreated} />
+      {formOpen && (
+        <RoleFormDialog
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          permissions={permissions}
+          lockedKeys={lockedPermissionKeys}
+          onSaved={handleRoleCreated}
+        />
+      )}
     </>
   );
 }
