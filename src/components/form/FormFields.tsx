@@ -23,6 +23,8 @@ interface TextFieldProps {
   placeholder?: string;
   description?: string;
   disabled?: boolean;
+  // Browser autofill hint, e.g. "off" or "new-password".
+  autoComplete?: string;
 }
 
 export function TextField({
@@ -32,6 +34,7 @@ export function TextField({
   placeholder,
   description,
   disabled = false,
+  autoComplete,
 }: TextFieldProps) {
   const [field, meta] = useField<string>(name);
   const showError = meta.touched === true && meta.error !== undefined;
@@ -44,6 +47,7 @@ export function TextField({
         type={type}
         placeholder={placeholder}
         disabled={disabled}
+        autoComplete={autoComplete}
         aria-invalid={showError}
         {...field}
       />

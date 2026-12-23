@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------
 // Pop-up form to change another admin's role and status.
-// This is how a pending sign-up gets approved: pick a role, set Active.
+// New admins are added with AddAdminDialog instead.
 // ---------------------------------------------------------------------
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -94,8 +94,7 @@ export function AdminFormDialog({
         <DialogHeader>
           <DialogTitle>Edit admin</DialogTitle>
           <DialogDescription>
-            Change the role and status of {adminName}. To approve a pending sign-up, pick a role and
-            set the status to Active.
+            Change the role and status of {adminName}. Suspended admins can't sign in to the panel.
           </DialogDescription>
         </DialogHeader>
 

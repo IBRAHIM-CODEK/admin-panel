@@ -62,21 +62,3 @@ export async function fetchMyAdminProfile(userId: string): Promise<MyAdminProfil
 
   return { admin, roleName, permissions };
 }
-
-// Create a 'pending' admin row for the signed-in person. The database
-// only allows this for your own account and your own email.
-export async function requestAdminAccess(
-  userId: string,
-  email: string,
-  fullName: string,
-): Promise<void> {
-  const { error } = await supabase.from("admins").insert({
-    id: userId,
-    email: email,
-    full_name: fullName,
-  });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-}

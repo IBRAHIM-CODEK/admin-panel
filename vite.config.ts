@@ -13,7 +13,8 @@ export default defineConfig({
     ignorePatterns: ["src/routeTree.gen.ts"],
   },
   lint: {
-    ignorePatterns: ["src/routeTree.gen.ts"],
+    // supabase/functions is Deno code (Edge Functions); Deno checks it on deploy.
+    ignorePatterns: ["src/routeTree.gen.ts", "supabase/functions"],
     plugins: ["react", "typescript", "oxc"],
     rules: {
       "react/rules-of-hooks": "error",

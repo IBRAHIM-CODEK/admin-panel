@@ -1,16 +1,30 @@
 import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LOGIN_ERROR_MESSAGES, readLoginErrorCode } from "@/lib/loginErrors";
+import type { LoginErrorCode } from "@/lib/loginErrors";
 import { GoogleIcon } from "@/utils/GoogleIcon";
 import { supabase } from "@/utils/supabase";
 
+// ?error=not_invited (for example) explains why a login was refused.
+interface LoginSearch {
+  error?: LoginErrorCode;
+}
+
 export const Route = createFileRoute("/_registration/Login")({
   component: RouteComponent,
+  validateSearch: (search: Record<string, unknown>): LoginSearch => {
+    const code = readLoginErrorCode(search.error);
+    if (code === undefined) {
+      return {};
+    }
+    return { error: code };
+  },
 });
 
 const loginSchema = Yup.object({
@@ -20,7 +34,14 @@ const loginSchema = Yup.object({
 
 function RouteComponent() {
   const navigate = useNavigate();
-  const [authError, setAuthError] = useState("");
+  const search = Route.useSearch();
+
+  // Start with the reason a Google login was refused, if there is one.
+  let firstError = "";
+  if (search.error !== undefined) {
+    firstError = LOGIN_ERROR_MESSAGES[search.error];
+  }
+  const [authError, setAuthError] = useState(firstError);
 
   const formik = useFormik({
     initialValues: { email: "", password: "" },
@@ -98,11 +119,9 @@ function RouteComponent() {
             <GoogleIcon /> Login with Google
           </Button>
 
-          <p>
-            Don't have an account?{" "}
-            <Link to="/Signup" className="underline">
-              Signup here
-            </Link>
+          {/* Admins are invite-only, so there is no sign-up link. */}
+          <p className="text-sm text-muted-foreground">
+            Need access? Ask the super admin to add you.
           </p>
         </form>
       </CardContent>

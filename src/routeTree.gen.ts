@@ -20,7 +20,6 @@ import { Route as MainNotificationsRouteImport } from './routes/_main/Notificati
 import { Route as MainVerificationRouteImport } from './routes/_main/Verification'
 import { Route as RegistrationAccessPendingRouteImport } from './routes/_registration/AccessPending'
 import { Route as RegistrationLoginRouteImport } from './routes/_registration/Login'
-import { Route as RegistrationSignupRouteImport } from './routes/_registration/Signup'
 import { Route as MainCarsIndexRouteImport } from './routes/_main/Cars/index'
 import { Route as MainCarsCarIdRouteImport } from './routes/_main/Cars/$carId'
 import { Route as MainCarsComplaintsRouteImport } from './routes/_main/Cars/Complaints'
@@ -86,11 +85,6 @@ const RegistrationAccessPendingRoute =
 const RegistrationLoginRoute = RegistrationLoginRouteImport.update({
   id: '/Login',
   path: '/Login',
-  getParentRoute: () => RegistrationRoute,
-} as any)
-const RegistrationSignupRoute = RegistrationSignupRouteImport.update({
-  id: '/Signup',
-  path: '/Signup',
   getParentRoute: () => RegistrationRoute,
 } as any)
 const MainCarsIndexRoute = MainCarsIndexRouteImport.update({
@@ -165,7 +159,6 @@ export interface FileRoutesByFullPath {
   '/Verification': typeof MainVerificationRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
-  '/Signup': typeof RegistrationSignupRoute
   '/Cars/$carId': typeof MainCarsCarIdRoute
   '/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/Cars/Locations': typeof MainCarsLocationsRoute
@@ -189,7 +182,6 @@ export interface FileRoutesByTo {
   '/Verification': typeof MainVerificationRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
-  '/Signup': typeof RegistrationSignupRoute
   '/Cars/$carId': typeof MainCarsCarIdRoute
   '/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/Cars/Locations': typeof MainCarsLocationsRoute
@@ -216,7 +208,6 @@ export interface FileRoutesById {
   '/_main/Verification': typeof MainVerificationRoute
   '/_registration/AccessPending': typeof RegistrationAccessPendingRoute
   '/_registration/Login': typeof RegistrationLoginRoute
-  '/_registration/Signup': typeof RegistrationSignupRoute
   '/_main/Cars/$carId': typeof MainCarsCarIdRoute
   '/_main/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/_main/Cars/Locations': typeof MainCarsLocationsRoute
@@ -242,7 +233,6 @@ export interface FileRouteTypes {
     | '/Verification'
     | '/AccessPending'
     | '/Login'
-    | '/Signup'
     | '/Cars/$carId'
     | '/Cars/Complaints'
     | '/Cars/Locations'
@@ -266,7 +256,6 @@ export interface FileRouteTypes {
     | '/Verification'
     | '/AccessPending'
     | '/Login'
-    | '/Signup'
     | '/Cars/$carId'
     | '/Cars/Complaints'
     | '/Cars/Locations'
@@ -292,7 +281,6 @@ export interface FileRouteTypes {
     | '/_main/Verification'
     | '/_registration/AccessPending'
     | '/_registration/Login'
-    | '/_registration/Signup'
     | '/_main/Cars/$carId'
     | '/_main/Cars/Complaints'
     | '/_main/Cars/Locations'
@@ -390,13 +378,6 @@ declare module '@tanstack/react-router' {
       path: '/Login'
       fullPath: '/Login'
       preLoaderRoute: typeof RegistrationLoginRouteImport
-      parentRoute: typeof RegistrationRoute
-    }
-    '/_registration/Signup': {
-      id: '/_registration/Signup'
-      path: '/Signup'
-      fullPath: '/Signup'
-      preLoaderRoute: typeof RegistrationSignupRouteImport
       parentRoute: typeof RegistrationRoute
     }
     '/_main/Cars/': {
@@ -533,13 +514,11 @@ const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)
 interface RegistrationRouteChildren {
   RegistrationAccessPendingRoute: typeof RegistrationAccessPendingRoute
   RegistrationLoginRoute: typeof RegistrationLoginRoute
-  RegistrationSignupRoute: typeof RegistrationSignupRoute
 }
 
 const RegistrationRouteChildren: RegistrationRouteChildren = {
   RegistrationAccessPendingRoute: RegistrationAccessPendingRoute,
   RegistrationLoginRoute: RegistrationLoginRoute,
-  RegistrationSignupRoute: RegistrationSignupRoute,
 }
 
 const RegistrationRouteWithChildren = RegistrationRoute._addFileChildren(

@@ -44,7 +44,7 @@ src/
   routes/              Pages. The file path is the URL (TanStack Router).
     _main.tsx          Layout + guard for signed-in admin pages
     _main/Users/       /Users (list) and /Users/$userId (details)
-    _registration/     Login, Signup, AccessPending
+    _registration/     Login, AccessPending ("no access" screen)
   features/<name>/     Pieces used by one feature: form dialogs, dropdown options
   services/            All Supabase calls, one file per table/feature
   Redux/
@@ -62,6 +62,7 @@ src/
 scripts/
   sync-permissions.ts  Run by `pnpm permissions:sync`
 supabase/
+  functions/           Edge Functions (Deno), e.g. create-admin
   migrations/          SQL for every table, policy and trigger
   seed.sql             Sample data for local development
 ```
@@ -97,8 +98,13 @@ const canEdit = useHasPermission("users.write");
 
 Only the super admin can manage admins and roles. They change roles on
 the **Access control** page (hidden from everyone else) and approve,
-edit and remove admins on the **All admins** page. New admins sign up
-and wait on the "Access pending" screen until they are approved.
+add, edit and remove admins on the **All admins** page. There is no
+public sign-up: **Add admin** asks for the new admin's name, email,
+password and role, and they sign in with that email and password (or
+with Google, if the email is a Google account). The form calls the
+`create-admin` Edge Function in `supabase/functions/create-admin`,
+because creating a login needs the secret service-role key, which must
+never be in the browser.
 
 ```tsx
 const isSuperAdmin = useIsSuperAdmin();
