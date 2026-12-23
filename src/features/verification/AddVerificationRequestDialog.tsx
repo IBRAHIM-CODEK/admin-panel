@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
 // Pop-up form to add a verification request for a customer, for when
-// they can't send it from the app (it shows in the list like any other).
+// they can't send it from the app (it shows in the list like any other),
+// with up to 5 photos or scans of the document.
 // It always starts as pending: approve or reject it afterwards.
 // Pass `userId` to start with that customer already picked.
 // ---------------------------------------------------------------------
@@ -20,9 +21,19 @@ import { FieldGroup } from "@/components/ui/field";
 import { SelectField, TextField } from "@/components/form/FormFields";
 import { UserPickerField } from "@/features/users/UserPickerField";
 import { getErrorMessage } from "@/lib/errors";
-import { createVerificationRequest } from "@/services/verificationService";
+import { MAX_DOCUMENTS_PER_REQUEST } from "@/lib/verificationDocuments";
+import {
+  createVerificationRequest,
+  uploadVerificationDocuments,
+} from "@/services/verificationService";
 import type { VerificationRequestInput } from "@/services/verificationService";
+import { DocumentFilesField } from "./DocumentFilesField";
 import { DOCUMENT_TYPE_OPTIONS } from "./verificationOptions";
+
+// The form's values: the request plus the files to upload.
+interface AddRequestFormValues extends VerificationRequestInput {
+  files: File[];
+}
 
 // Same rules as the database constraints on public.verification_requests.
 const requestSchema = Yup.object({
@@ -35,9 +46,7 @@ const requestSchema = Yup.object({
     .min(3, "Use at least 3 characters")
     .max(40, "Use 40 characters or fewer")
     .required("Enter the number on the document"),
-  document_url: Yup.string()
-    .trim()
-    .matches(/^https:\/\//, "Use a link that starts with https://"),
+  files: Yup.array().min(1, "Add at least one photo or scan of the document"),
 });
 
 interface AddVerificationRequestDialogProps {
@@ -54,22 +63,35 @@ export function AddVerificationRequestDialog({
   userId = "",
   onSaved,
 }: AddVerificationRequestDialogProps) {
-  const initialValues: VerificationRequestInput = {
+  const initialValues: AddRequestFormValues = {
     user_id: userId,
     document_type: "driving_license",
     document_number: "",
-    document_url: "",
+    files: [],
   };
 
-  async function handleSubmit(values: VerificationRequestInput) {
+  async function handleSubmit(values: AddRequestFormValues) {
+    // 1. Add the request.
+    let request;
     try {
-      await createVerificationRequest(values);
-      toast.success("Request added. Review it to approve or reject it.");
-      onSaved();
-      onOpenChange(false);
+      request = await createVerificationRequest(values);
     } catch (error) {
       toast.error(getErrorMessage(error));
+      return;
     }
+
+    // 2. Upload its files. The request is saved now, so the form closes
+    //    either way; files that failed can be added again from the review.
+    const problems = await uploadVerificationDocuments(request, values.files);
+    if (problems.length === 0) {
+      toast.success("Request added. Review it to approve or reject it.");
+    } else {
+      toast.error(
+        `Request added, but some files didn't upload. Open the request to add them again. ${problems.join(" ")}`,
+      );
+    }
+    onSaved();
+    onOpenChange(false);
   }
 
   return (
@@ -98,12 +120,10 @@ export function AddVerificationRequestDialog({
                   options={DOCUMENT_TYPE_OPTIONS}
                 />
                 <TextField name="document_number" label="Document number" placeholder="NSW123456" />
-                <TextField
-                  name="document_url"
-                  label="Photo link (optional)"
-                  type="url"
-                  placeholder="https://..."
-                  description="A link to the photo of the document, if the customer sent one."
+                <DocumentFilesField
+                  name="files"
+                  label="Photos or scans of the document"
+                  maxFiles={MAX_DOCUMENTS_PER_REQUEST}
                 />
               </FieldGroup>
 

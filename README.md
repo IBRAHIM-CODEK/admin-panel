@@ -123,6 +123,11 @@ into local state, because no other page needs it.
   from the list page, or from the customer's own page with them already
   picked. Pick a customer with `<UserPickerField name="user_id" />`
   (search by name, email, phone or a pasted id).
+- **Uploaded files** go to a private Storage bucket, never a public one.
+  Show them with a short-lived signed link (`createSignedUrls`), as the
+  verification files do (`src/services/verificationService.ts`). The
+  allowed types, size and count are in `src/lib/verificationDocuments.ts`
+  and must match the bucket and table in the migration.
 
 ## Permissions
 
