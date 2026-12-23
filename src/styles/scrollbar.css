@@ -1,0 +1,67 @@
+/* =====================================================================
+   Scrollbars in the style of SimpleBar: a thin, rounded, faint pill
+   with no arrows and no track, that gets brighter when you point at
+   it. Applies to every scrolling area (the page, tables, dialogs,
+   dropdown lists).
+
+   The thumb is always faintly visible (SimpleBar with auto-hide off).
+   Hiding it until hover is not reliable in Chrome, and a hidden
+   scrollbar would hide the fact that a wide table scrolls sideways.
+
+   The colours come from the theme's text colour, so they work in both
+   light and dark mode.
+
+   Everything is inside @layer base, so Tailwind utilities still win.
+   For example, `no-scrollbar` (used by the sidebar menu) keeps its
+   scrollbar hidden.
+   ===================================================================== */
+
+@layer base {
+  :root {
+    --scrollbar-thumb: color-mix(in oklch, var(--foreground) 22%, transparent);
+    --scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 45%, transparent);
+  }
+
+  /* ---- Chrome, Edge, Safari and the desktop app ---- */
+
+  /* The space the scrollbar sits in. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  /* No visible track or corner square behind the thumb. */
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* No arrow buttons at the ends. */
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  /* The thumb (the part you drag). The see-through border leaves a
+     thin rounded pill floating in the middle of the 10px space. */
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+    background-color: var(--scrollbar-thumb);
+  }
+
+  /* Pointing at or dragging the thumb makes it a little wider and darker. */
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  /* ---- Firefox (it does not support the rules above) ---- */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
+import "./styles/scrollbar.css";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { store } from "./Redux/store";
 import { clearSession, setSession } from "./Redux/slices/authSlice";
