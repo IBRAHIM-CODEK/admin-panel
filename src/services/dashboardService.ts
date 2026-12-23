@@ -46,38 +46,50 @@ export interface DashboardAccess {
   queries: boolean;
 }
 
+// Same as countRows, but only asks the database when `allowed` is true.
+// Otherwise it returns 0 straight away.
+async function countRowsIfAllowed(
+  allowed: boolean,
+  tableName: string,
+  column: string,
+  values: string[],
+): Promise<number> {
+  if (!allowed) {
+    return 0;
+  }
+  return countRows(tableName, column, values);
+}
+
 export async function fetchDashboardCounts(access: DashboardAccess): Promise<DashboardCounts> {
-  const counts: DashboardCounts = {
-    totalUsers: 0,
-    pendingVerifications: 0,
-    activeDrivers: 0,
-    carsInUse: 0,
-    totalCars: 0,
-    openComplaints: 0,
-    openQueries: 0,
+  // All counts are asked for at the same time and we wait for them
+  // together. One after another would take about 7 times as long.
+  const [
+    totalUsers,
+    pendingVerifications,
+    activeDrivers,
+    carsInUse,
+    totalCars,
+    openComplaints,
+    openQueries,
+  ] = await Promise.all([
+    countRowsIfAllowed(access.users, "users", "status", []),
+    countRowsIfAllowed(access.verification, "verification_requests", "status", ["pending"]),
+    countRowsIfAllowed(access.drivers, "drivers", "status", ["active"]),
+    countRowsIfAllowed(access.cars, "cars", "status", ["in_use"]),
+    countRowsIfAllowed(access.cars, "cars", "status", []),
+    countRowsIfAllowed(access.complaints, "complaints", "status", ["open", "in_progress"]),
+    countRowsIfAllowed(access.queries, "car_queries", "status", ["open"]),
+  ]);
+
+  return {
+    totalUsers,
+    pendingVerifications,
+    activeDrivers,
+    carsInUse,
+    totalCars,
+    openComplaints,
+    openQueries,
   };
-
-  if (access.users) {
-    counts.totalUsers = await countRows("users", "status", []);
-  }
-  if (access.verification) {
-    counts.pendingVerifications = await countRows("verification_requests", "status", ["pending"]);
-  }
-  if (access.drivers) {
-    counts.activeDrivers = await countRows("drivers", "status", ["active"]);
-  }
-  if (access.cars) {
-    counts.carsInUse = await countRows("cars", "status", ["in_use"]);
-    counts.totalCars = await countRows("cars", "status", []);
-  }
-  if (access.complaints) {
-    counts.openComplaints = await countRows("complaints", "status", ["open", "in_progress"]);
-  }
-  if (access.queries) {
-    counts.openQueries = await countRows("car_queries", "status", ["open"]);
-  }
-
-  return counts;
 }
 
 // An open complaint with the car plate or driver name it is about.

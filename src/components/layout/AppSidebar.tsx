@@ -34,6 +34,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { useAppDispatch, useAppSelector } from "@/Redux/hooks";
 import { clearSession } from "@/Redux/slices/authSlice";
@@ -157,8 +158,17 @@ export function AppSidebar() {
   const dispatch = useAppDispatch();
   const admin = useAppSelector((state) => state.auth.admin);
   const roleName = useAppSelector((state) => state.auth.roleName);
+  const { isMobile, setOpenMobile } = useSidebar();
 
   const activeLink = findActiveLink(pathname);
+
+  // On a phone-sized screen the sidebar slides over the page. Close it
+  // after a link is clicked, so the new page is visible straight away.
+  function handleLinkClick() {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }
 
   async function handleLogout() {
     const { error } = await supabase.auth.signOut({ scope: "local" });
@@ -189,7 +199,7 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         tooltip={item.tooltip}
                         isActive={activeLink === String(item.to)}
-                        render={<Link to={item.to} />}
+                        render={<Link to={item.to} onClick={handleLinkClick} />}
                       >
                         <Icon data-icon="inline-start" />
                         {item.title}

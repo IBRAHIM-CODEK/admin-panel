@@ -60,39 +60,42 @@ const initialState: DashboardState = {
   error: "",
 };
 
+// Run a list request only when the role may read that data.
+// Otherwise return an empty list without asking the database.
+async function onlyIfAllowed<RowType>(
+  allowed: boolean,
+  loadRows: () => Promise<RowType[]>,
+): Promise<RowType[]> {
+  if (!allowed) {
+    return [];
+  }
+  return loadRows();
+}
+
 // Load everything the dashboard shows.
 export const loadDashboard = createAsyncThunk(
   "dashboard/loadDashboard",
   async (access: DashboardAccess) => {
-    const counts = await fetchDashboardCounts(access);
-
-    let complaints: DashboardComplaint[] = [];
-    if (access.complaints) {
-      complaints = await fetchRecentOpenComplaints();
-    }
-
-    let verifications: DashboardVerification[] = [];
-    if (access.verification) {
-      verifications = await fetchOldestPendingVerifications();
-    }
-
-    // Chart data, again only for what this role can read.
-    let dailySignups: DailyTotal[] = [];
-    if (access.users) {
-      dailySignups = await fetchDailySignups();
-    }
-
-    let carsByStatus: BreakdownTotal[] = [];
-    if (access.cars) {
-      carsByStatus = await fetchCarsByStatus();
-    }
-
-    let dailyComplaints: DailyComplaints[] = [];
-    let complaintsByPriority: BreakdownTotal[] = [];
-    if (access.complaints) {
-      dailyComplaints = await fetchDailyComplaints();
-      complaintsByPriority = await fetchOpenComplaintsByPriority();
-    }
+    // Everything on the dashboard is requested at the same time, and we
+    // wait for all of it together. Parts this role may not read are
+    // skipped and come back empty straight away.
+    const [
+      counts,
+      complaints,
+      verifications,
+      dailySignups,
+      carsByStatus,
+      dailyComplaints,
+      complaintsByPriority,
+    ] = await Promise.all([
+      fetchDashboardCounts(access),
+      onlyIfAllowed(access.complaints, fetchRecentOpenComplaints),
+      onlyIfAllowed(access.verification, fetchOldestPendingVerifications),
+      onlyIfAllowed(access.users, fetchDailySignups),
+      onlyIfAllowed(access.cars, fetchCarsByStatus),
+      onlyIfAllowed(access.complaints, fetchDailyComplaints),
+      onlyIfAllowed(access.complaints, fetchOpenComplaintsByPriority),
+    ]);
 
     return {
       counts,

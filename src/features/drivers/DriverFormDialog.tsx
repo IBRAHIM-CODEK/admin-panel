@@ -139,8 +139,11 @@ export function DriverFormDialog({ open, onOpenChange, driver, onSaved }: Driver
 
     async function loadCars() {
       try {
-        const loadedCars = await fetchAllCarsForPicker();
-        const loadedTakenIds = await fetchAssignedCarIds();
+        // Start the requests together instead of one after another.
+        const [loadedCars, loadedTakenIds] = await Promise.all([
+          fetchAllCarsForPicker(),
+          fetchAssignedCarIds(),
+        ]);
         if (cancelled) {
           return;
         }

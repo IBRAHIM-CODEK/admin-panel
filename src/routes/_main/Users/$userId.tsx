@@ -56,9 +56,13 @@ function UserDetailsPage() {
 
     async function loadPage() {
       try {
-        const loadedUser = await fetchUserById(userId);
-        const loadedVerifications = await fetchVerificationsForUser(userId);
-        const loadedComplaints = await fetchComplaintsByUser(userId);
+        // Start every request at the same time and wait for all of them,
+        // instead of waiting for each one before starting the next.
+        const [loadedUser, loadedVerifications, loadedComplaints] = await Promise.all([
+          fetchUserById(userId),
+          fetchVerificationsForUser(userId),
+          fetchComplaintsByUser(userId),
+        ]);
         if (cancelled) {
           return;
         }

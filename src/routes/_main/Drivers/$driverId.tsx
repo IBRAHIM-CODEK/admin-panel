@@ -61,9 +61,13 @@ function DriverDetailsPage() {
 
     async function loadPage() {
       try {
-        const loadedDriver = await fetchDriverById(driverId);
-        const loadedLocation = await fetchLatestLocationForDriver(driverId);
-        const loadedComplaints = await fetchComplaintsForDriver(driverId);
+        // Start every request at the same time and wait for all of them,
+        // instead of waiting for each one before starting the next.
+        const [loadedDriver, loadedLocation, loadedComplaints] = await Promise.all([
+          fetchDriverById(driverId),
+          fetchLatestLocationForDriver(driverId),
+          fetchComplaintsForDriver(driverId),
+        ]);
         if (cancelled) {
           return;
         }

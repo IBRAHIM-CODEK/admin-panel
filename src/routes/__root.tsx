@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
+import { GlobalLoadingBar } from "@/components/layout/GlobalLoadingBar";
 
 function GlobalNotFound() {
   const router = useRouter();
@@ -17,6 +18,7 @@ function GlobalNotFound() {
 export const Route = createRootRoute({
   component: () => (
     <div className="min-h-screen text-white">
+      <GlobalLoadingBar />
       <Outlet />
     </div>
   ),
