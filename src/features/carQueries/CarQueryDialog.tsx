@@ -18,6 +18,8 @@ import { SelectField, TextareaField } from "@/components/form/FormFields";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, showValue } from "@/lib/format";
 import { useHasPermission } from "@/store/hooks";
@@ -36,10 +38,17 @@ const answerSchema = Yup.object({
       then: (schema) => schema.required("Write an answer before marking it answered"),
     }),
   status: Yup.string().oneOf(["open", "answered", "closed"]).required(),
+  reason: changeReasonRule,
 });
 
+// The form's values: the answer and status, plus the reason for the
+// change (kept in the logs).
+interface AnswerFormValues extends CarQueryAnswerInput {
+  reason: string;
+}
+
 // Work out the starting values of the form.
-function getInitialValues(carQuery: CarQueryRow): CarQueryAnswerInput {
+function getInitialValues(carQuery: CarQueryRow): AnswerFormValues {
   let answer = "";
   if (carQuery.answer !== null) {
     answer = carQuery.answer;
@@ -51,7 +60,7 @@ function getInitialValues(carQuery: CarQueryRow): CarQueryAnswerInput {
     status = "answered";
   }
 
-  return { answer: answer, status: status };
+  return { answer: answer, status: status, reason: "" };
 }
 
 interface CarQueryDialogProps {
@@ -71,12 +80,12 @@ export function CarQueryDialog({ carQuery, onClose, onSaved }: CarQueryDialogPro
     }
   }
 
-  async function handleSubmit(values: CarQueryAnswerInput) {
+  async function handleSubmit(values: AnswerFormValues) {
     if (carQuery === null) {
       return;
     }
     try {
-      await answerCarQuery(carQuery.id, values);
+      await answerCarQuery(carQuery.id, values, values.reason);
       toast.success("Query saved");
       onSaved();
       onClose();
@@ -85,12 +94,12 @@ export function CarQueryDialog({ carQuery, onClose, onSaved }: CarQueryDialogPro
     }
   }
 
-  async function handleDelete() {
+  async function handleDelete(reason: string) {
     if (carQuery === null) {
       return;
     }
     try {
-      await deleteCarQuery(carQuery.id);
+      await deleteCarQuery(carQuery.id, reason);
       toast.success("Query deleted");
       onSaved();
       onClose();
@@ -142,6 +151,7 @@ export function CarQueryDialog({ carQuery, onClose, onSaved }: CarQueryDialogPro
               <Form noValidate className="flex flex-col gap-4">
                 <TextareaField name="answer" label="Answer" placeholder="Write a reply" />
                 <SelectField name="status" label="Status" options={CAR_QUERY_STATUS_OPTIONS} />
+                <ChangeReasonField />
                 <DialogFooter>
                   <Button type="submit" disabled={formik.isSubmitting}>
                     {formik.isSubmitting ? "Saving..." : "Save"}

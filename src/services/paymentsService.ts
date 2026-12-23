@@ -4,10 +4,12 @@
 //
 // Payments are never deleted. A paid payment can't be changed: if money
 // has to go back, record a refund. The database stamps paid_at and
-// recorded_by itself.
+// recorded_by itself. Changing a payment's status needs the admin's
+// reason, which the database keeps in the audit log.
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
 import type { Payment, PaymentKind, PaymentMethod, PaymentStatus } from "@/types/database";
@@ -115,8 +117,17 @@ export async function recordPayment(bookingId: string, input: PaymentInput): Pro
 }
 
 // A pending payment went through ("paid") or was declined ("failed").
-export async function setPaymentStatus(paymentId: string, status: PaymentStatus): Promise<void> {
-  const { error } = await supabase.from("payments").update({ status: status }).eq("id", paymentId);
+// `reason` is why the admin changed it (kept in the audit log).
+export async function setPaymentStatus(
+  paymentId: string,
+  status: PaymentStatus,
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("payments")
+    .update({ status: status })
+    .eq("id", paymentId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

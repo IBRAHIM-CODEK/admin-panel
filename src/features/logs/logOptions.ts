@@ -9,12 +9,17 @@ export const LOG_TABLE_FILTER_OPTIONS: SelectOption[] = [
   { value: "users", label: "Users" },
   { value: "verification_requests", label: "Verification requests" },
   { value: "cars", label: "Cars" },
+  { value: "maintenance_records", label: "Maintenance" },
+  { value: "branches", label: "Branches" },
+  { value: "bookings", label: "Bookings" },
+  { value: "payments", label: "Payments" },
   { value: "complaints", label: "Complaints" },
   { value: "car_queries", label: "Car queries" },
   { value: "notifications", label: "Notifications" },
   { value: "admins", label: "Admins" },
   { value: "roles", label: "Roles" },
   { value: "role_permissions", label: "Role permissions" },
+  { value: "temporary_access", label: "Temporary access" },
 ];
 
 export const LOG_ACTION_FILTER_OPTIONS: SelectOption[] = [

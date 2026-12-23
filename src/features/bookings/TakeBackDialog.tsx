@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------
 // Pop-up for taking the car back from the customer (active -> completed).
-// Asks for the odometer reading on return. The database then marks the
-// car "available" and saves the new reading on the car.
+// Asks for the odometer reading on return, and a reason for the logs.
+// The database then marks the car "available" and saves the new reading
+// on the car (and logs that with the same reason).
 // ---------------------------------------------------------------------
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -16,6 +17,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TextField } from "@/components/form/FormFields";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { returnBooking } from "@/services/bookingsService";
 
@@ -50,11 +53,13 @@ function buildTakeBackSchema(odometerOut: number | null) {
       .test("whole-number", "Enter a whole number of kilometres", isWholeNumber)
       .test("not-below-out", tooLowMessage, isNotBelowOdometerOut)
       .test("not-too-high", `Enter at most ${MAX_ODOMETER_KM}`, isNotTooHigh),
+    reason: changeReasonRule,
   });
 }
 
 interface TakeBackValues {
   odometer_in: string;
+  reason: string;
 }
 
 interface TakeBackDialogProps {
@@ -81,7 +86,7 @@ export function TakeBackDialog({
 
   async function handleSubmit(values: TakeBackValues) {
     try {
-      await returnBooking(bookingId, Number(values.odometer_in));
+      await returnBooking(bookingId, Number(values.odometer_in), values.reason);
       toast.success("Car taken back. The booking is completed.");
       onDone();
       onOpenChange(false);
@@ -102,7 +107,7 @@ export function TakeBackDialog({
         </DialogHeader>
 
         <Formik
-          initialValues={{ odometer_in: "" }}
+          initialValues={{ odometer_in: "", reason: "" }}
           validationSchema={buildTakeBackSchema(odometerOut)}
           onSubmit={handleSubmit}
         >
@@ -114,6 +119,7 @@ export function TakeBackDialog({
                 type="number"
                 description={odometerHint}
               />
+              <ChangeReasonField />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                   Cancel

@@ -4,6 +4,7 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { Admin, Complaint, ComplaintPriority, ComplaintStatus } from "@/types/database";
@@ -101,6 +102,7 @@ export async function fetchComplaintById(complaintId: string): Promise<Complaint
 export async function updateComplaint(
   complaintId: string,
   input: ComplaintUpdateInput,
+  reason: string,
 ): Promise<ComplaintRow> {
   // Empty values are saved as null.
   let assignedAdminId: string | null = input.assigned_admin_id;
@@ -123,15 +125,20 @@ export async function updateComplaint(
     })
     .eq("id", complaintId)
     .select(COMPLAINT_SELECT)
-    .single();
+    .single()
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
   return data as ComplaintRow;
 }
 
-export async function deleteComplaint(complaintId: string): Promise<void> {
-  const { error } = await supabase.from("complaints").delete().eq("id", complaintId);
+export async function deleteComplaint(complaintId: string, reason: string): Promise<void> {
+  const { error } = await supabase
+    .from("complaints")
+    .delete()
+    .eq("id", complaintId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
 // Pop-up to review one verification request: see the document, then
-// approve it, or reject it with a reason the user will see.
+// approve it (with a note for the logs), or reject it with a reason the
+// user will see (the same reason is kept in the logs).
 // ---------------------------------------------------------------------
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { TextareaField } from "@/components/form/FormFields";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
+import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, formatLabel, showValue } from "@/lib/format";
@@ -44,7 +46,8 @@ interface ReviewDialogProps {
 export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDialogProps) {
   // When true, show the "reason for rejecting" form.
   const [rejecting, setRejecting] = useState(false);
-  const [approving, setApproving] = useState(false);
+  // When true, show the pop-up that asks for a note before approving.
+  const [approveDialogOpen, setApproveDialogOpen] = useState(false);
 
   function handleOpenChange(open: boolean) {
     if (!open) {
@@ -53,20 +56,17 @@ export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDia
     }
   }
 
-  async function handleApprove() {
+  async function handleApprove(note: string) {
     if (request === null) {
       return;
     }
-    setApproving(true);
     try {
-      await approveVerification(request.id);
+      await approveVerification(request.id, note);
       toast.success("Request approved. The user is now verified.");
       onSaved();
       handleOpenChange(false);
     } catch (error) {
       toast.error(getErrorMessage(error));
-    } finally {
-      setApproving(false);
     }
   }
 
@@ -97,11 +97,6 @@ export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDia
   // Approve / reject buttons first; the reason form after clicking Reject.
   const showDecisionButtons = canReview && isPending && !rejecting;
   const showRejectForm = canReview && isPending && rejecting;
-
-  let approveLabel = "Approve";
-  if (approving) {
-    approveLabel = "Approving...";
-  }
 
   let fileLink = <span>No file uploaded</span>;
   if (request.document_url !== null) {
@@ -155,9 +150,7 @@ export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDia
             <Button variant="outline" onClick={() => setRejecting(true)}>
               Reject
             </Button>
-            <Button disabled={approving} onClick={handleApprove}>
-              {approveLabel}
-            </Button>
+            <Button onClick={() => setApproveDialogOpen(true)}>Approve</Button>
           </DialogFooter>
         )}
 
@@ -187,6 +180,16 @@ export function ReviewDialog({ request, canReview, onClose, onSaved }: ReviewDia
             )}
           </Formik>
         )}
+
+        {/* Inside the review pop-up, so it opens on top of it. */}
+        <ReasonDialog
+          open={approveDialogOpen}
+          onOpenChange={setApproveDialogOpen}
+          title={`Approve ${userName}'s request?`}
+          description="The user will be marked as verified."
+          confirmLabel="Approve"
+          onConfirm={(note) => handleApprove(note)}
+        />
       </DialogContent>
     </Dialog>
   );

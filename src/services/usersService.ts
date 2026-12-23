@@ -3,6 +3,7 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { AppUser, Complaint, UserStatus, VerificationRequest } from "@/types/database";
@@ -113,21 +114,33 @@ export async function createUser(input: UserInput): Promise<AppUser> {
   return data as AppUser;
 }
 
-export async function updateUser(userId: string, input: UserInput): Promise<AppUser> {
+// reason is why the admin made the change; it is kept in the audit log.
+export async function updateUser(
+  userId: string,
+  input: UserInput,
+  reason: string,
+): Promise<AppUser> {
   const { data, error } = await supabase
     .from("users")
     .update(toDatabaseRow(input))
     .eq("id", userId)
     .select()
-    .single();
+    .single()
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
   return data as AppUser;
 }
 
-export async function deleteUser(userId: string): Promise<void> {
-  const { error } = await supabase.from("users").delete().eq("id", userId);
+// reason is why the admin deleted the user; it is kept in the audit log.
+export async function deleteUser(userId: string, reason: string): Promise<void> {
+  const { error } = await supabase
+    .from("users")
+    .delete()
+    .eq("id", userId)
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

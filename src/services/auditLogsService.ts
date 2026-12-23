@@ -9,7 +9,7 @@ import type { PagedResult } from "@/types/lists";
 
 // The filters the Logs page can apply.
 export interface AuditLogFilters {
-  // Search by the email of the admin who made the change.
+  // Search the admin's email and the reason they gave.
   search: string;
   // "all" or a table name, e.g. "users"
   tableName: string;
@@ -24,7 +24,7 @@ export async function fetchAuditLogs(filters: AuditLogFilters): Promise<PagedRes
 
   const search = cleanSearchText(filters.search);
   if (search !== "") {
-    query = query.ilike("actor_email", `%${search}%`);
+    query = query.or(`actor_email.ilike.%${search}%,reason.ilike.%${search}%`);
   }
 
   if (filters.tableName !== "all") {

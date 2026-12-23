@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { Admin, AdminStatus } from "@/types/database";
@@ -67,7 +68,12 @@ export async function fetchAdmins(filters: AdminFilters): Promise<PagedResult<Ad
 
 // Change another admin's role and status.
 // The database refuses changes to your own row.
-export async function updateAdmin(adminId: string, input: AdminInput): Promise<void> {
+// reason is why the change was made; it is kept in the audit log.
+export async function updateAdmin(
+  adminId: string,
+  input: AdminInput,
+  reason: string,
+): Promise<void> {
   // An empty choice in the form means "no role".
   let roleId: string | null = input.role_id;
   if (roleId === "") {
@@ -78,7 +84,8 @@ export async function updateAdmin(adminId: string, input: AdminInput): Promise<v
     .from("admins")
     .update({ role_id: roleId, status: input.status })
     .eq("id", adminId)
-    .select("id");
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
 
   if (error) {
     throw new Error(error.message);
@@ -129,8 +136,14 @@ async function readEdgeFunctionError(error: Error): Promise<string> {
 }
 
 // Remove another admin's access. Their login account is kept.
-export async function deleteAdmin(adminId: string): Promise<void> {
-  const { data, error } = await supabase.from("admins").delete().eq("id", adminId).select("id");
+// reason is why they were removed; it is kept in the audit log.
+export async function deleteAdmin(adminId: string, reason: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("admins")
+    .delete()
+    .eq("id", adminId)
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

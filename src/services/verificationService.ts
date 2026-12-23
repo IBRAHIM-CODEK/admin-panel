@@ -4,6 +4,7 @@
 // verification_status — a database trigger does that for us.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { VerificationRequest } from "@/types/database";
@@ -72,21 +73,25 @@ export async function fetchVerificationRequests(
   return { rows: data as VerificationRow[], total: total };
 }
 
-export async function approveVerification(requestId: string): Promise<void> {
+// note is why the admin approved it; it is kept in the audit log.
+export async function approveVerification(requestId: string, note: string): Promise<void> {
   const { error } = await supabase
     .from("verification_requests")
     .update({ status: "approved", rejection_reason: null })
-    .eq("id", requestId);
+    .eq("id", requestId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(note));
   if (error) {
     throw new Error(error.message);
   }
 }
 
+// The reason is shown to the user and is also kept in the audit log.
 export async function rejectVerification(requestId: string, reason: string): Promise<void> {
   const { error } = await supabase
     .from("verification_requests")
     .update({ status: "rejected", rejection_reason: reason.trim() })
-    .eq("id", requestId);
+    .eq("id", requestId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

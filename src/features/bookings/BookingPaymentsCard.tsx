@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // "Payments" card on the booking page: every payment of this booking,
 // a "Record payment" button, and "Mark paid" / "Mark failed" for
-// payments that are still going through.
+// payments that are still going through (these ask for a reason first).
 // Buttons only show for admins with "payments.write".
 // ---------------------------------------------------------------------
 import { useState } from "react";
@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { InfoCard } from "@/components/shared/InfoCard";
+import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { getErrorMessage } from "@/lib/errors";
@@ -35,15 +36,22 @@ interface PendingPaymentButtonsProps {
   onChanged: () => void;
 }
 
-// "Mark paid" / "Mark failed" for one pending payment.
+// "Mark paid" / "Mark failed" for one pending payment. Each button opens
+// a pop-up that asks for a reason (kept in the logs) before saving.
 function PendingPaymentButtons({ paymentId, onChanged }: PendingPaymentButtonsProps) {
-  const [working, setWorking] = useState(false);
+  const [reasonOpen, setReasonOpen] = useState(false);
+  // The status the admin picked: "paid" or "failed".
+  const [chosenStatus, setChosenStatus] = useState<PaymentStatus>("paid");
 
-  async function changeStatus(status: PaymentStatus) {
-    setWorking(true);
+  function askForReason(status: PaymentStatus) {
+    setChosenStatus(status);
+    setReasonOpen(true);
+  }
+
+  async function changeStatus(reason: string) {
     try {
-      await setPaymentStatus(paymentId, status);
-      if (status === "paid") {
+      await setPaymentStatus(paymentId, chosenStatus, reason);
+      if (chosenStatus === "paid") {
         toast.success("Payment marked as paid");
       } else {
         toast.success("Payment marked as failed");
@@ -51,24 +59,38 @@ function PendingPaymentButtons({ paymentId, onChanged }: PendingPaymentButtonsPr
       onChanged();
     } catch (error) {
       toast.error(getErrorMessage(error));
-    } finally {
-      setWorking(false);
     }
+  }
+
+  let dialogTitle = "Mark as paid?";
+  let dialogDescription = "The money is in. A paid payment can't be changed after this.";
+  let dialogButtonLabel = "Mark paid";
+  let isDestructive = false;
+  if (chosenStatus === "failed") {
+    dialogTitle = "Mark as failed?";
+    dialogDescription = "The payment was declined or the money never arrived.";
+    dialogButtonLabel = "Mark failed";
+    isDestructive = true;
   }
 
   return (
     <div className="flex justify-end gap-2">
-      <Button size="xs" disabled={working} onClick={() => void changeStatus("paid")}>
+      <Button size="xs" onClick={() => askForReason("paid")}>
         Mark paid
       </Button>
-      <Button
-        size="xs"
-        variant="outline"
-        disabled={working}
-        onClick={() => void changeStatus("failed")}
-      >
+      <Button size="xs" variant="outline" onClick={() => askForReason("failed")}>
         Mark failed
       </Button>
+
+      <ReasonDialog
+        open={reasonOpen}
+        onOpenChange={setReasonOpen}
+        title={dialogTitle}
+        description={dialogDescription}
+        confirmLabel={dialogButtonLabel}
+        destructive={isDestructive}
+        onConfirm={(reason) => changeStatus(reason)}
+      />
     </div>
   );
 }

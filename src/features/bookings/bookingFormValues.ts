@@ -1,10 +1,19 @@
 // ---------------------------------------------------------------------
 // The booking form's checks (Yup) and starting values.
 // The checks follow the database rules, so mistakes show before saving.
+// Editing a booking also asks for a reason (kept in the logs); making a
+// new one does not.
 // ---------------------------------------------------------------------
 import * as Yup from "yup";
+import { changeReasonRule } from "@/lib/changeReason";
 import type { BookingInput, BookingRow } from "@/services/bookingsService";
 import { countRentalDays, MAX_RENTAL_DAYS, toDateTimeInputValue } from "./bookingDates";
+
+// Everything the form holds: the booking's values plus the reason for
+// the change. The reason is sent separately, never saved as a column.
+export interface BookingFormValues extends BookingInput {
+  reason: string;
+}
 
 // Same limits as the database constraints on bookings.
 const MAX_DEPOSIT = 100000;
@@ -68,6 +77,11 @@ export const bookingSchema = Yup.object({
   notes: Yup.string().trim().max(MAX_NOTES_LENGTH, `Use ${MAX_NOTES_LENGTH} characters or fewer`),
 });
 
+// Same checks, plus "why are you changing it?" when editing.
+export const editBookingSchema = bookingSchema.shape({
+  reason: changeReasonRule,
+});
+
 // 0 is shown as an empty box, so "optional" fields look optional.
 function moneyToText(amount: number): string {
   if (amount === 0) {
@@ -76,7 +90,7 @@ function moneyToText(amount: number): string {
   return String(amount);
 }
 
-export function getInitialValues(booking: BookingRow | null): BookingInput {
+export function getInitialValues(booking: BookingRow | null): BookingFormValues {
   if (booking === null) {
     return {
       user_id: "",
@@ -89,6 +103,7 @@ export function getInitialValues(booking: BookingRow | null): BookingInput {
       discount_amount: "",
       deposit_amount: "",
       notes: "",
+      reason: "",
     };
   }
 
@@ -108,5 +123,6 @@ export function getInitialValues(booking: BookingRow | null): BookingInput {
     discount_amount: moneyToText(booking.discount_amount),
     deposit_amount: moneyToText(booking.deposit_amount),
     notes: notes,
+    reason: "",
   };
 }

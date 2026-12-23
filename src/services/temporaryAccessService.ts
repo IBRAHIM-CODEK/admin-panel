@@ -7,6 +7,7 @@
 // Every function throws an Error with a plain message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
 import type { TemporaryAccess } from "@/types/database";
@@ -104,12 +105,14 @@ export async function giveTemporaryAccess(input: GiveTemporaryAccessInput): Prom
 }
 
 // End it now. The database records who did it and when.
-export async function takeBackTemporaryAccess(accessId: string): Promise<void> {
+// reason is why it was taken back; it is kept in the audit log.
+export async function takeBackTemporaryAccess(accessId: string, reason: string): Promise<void> {
   const { data, error } = await supabase
     .from("temporary_access")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", accessId)
-    .select("id");
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(explainTemporaryAccessError(error.message));
   }

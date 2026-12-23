@@ -15,7 +15,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { SelectField } from "@/components/form/FormFields";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { updateAdmin } from "@/services/adminsService";
 import type { AdminInput, AdminWithRole } from "@/services/adminsService";
@@ -25,13 +27,20 @@ import { getAdminDisplayName } from "./adminText";
 import { buildRoleOptions } from "./roleOptions";
 
 // Same rules as the database: an active admin must have a role.
+// This form only edits, so it always asks for a reason (kept in the logs).
 const adminSchema = Yup.object({
   status: Yup.string().oneOf(["pending", "active", "suspended"]).required(),
   role_id: Yup.string().when("status", {
     is: "active",
     then: (schema) => schema.required("Pick a role before making this admin active"),
   }),
+  reason: changeReasonRule,
 });
+
+// The form's values: the admin fields plus the reason for the change.
+interface AdminFormValues extends AdminInput {
+  reason: string;
+}
 
 interface AdminFormDialogProps {
   open: boolean;
@@ -54,11 +63,15 @@ export function AdminFormDialog({
   if (admin.role_id !== null) {
     initialRoleId = admin.role_id;
   }
-  const initialValues: AdminInput = { role_id: initialRoleId, status: admin.status };
+  const initialValues: AdminFormValues = {
+    role_id: initialRoleId,
+    status: admin.status,
+    reason: "",
+  };
 
-  async function handleSubmit(values: AdminInput) {
+  async function handleSubmit(values: AdminFormValues) {
     try {
-      await updateAdmin(admin.id, values);
+      await updateAdmin(admin.id, values, values.reason);
       toast.success("Admin updated");
       onSaved();
       onOpenChange(false);
@@ -92,6 +105,7 @@ export function AdminFormDialog({
                   options={buildRoleOptions(roles, "No role")}
                 />
                 <SelectField name="status" label="Status" options={ADMIN_STATUS_OPTIONS} />
+                <ChangeReasonField />
               </FieldGroup>
 
               <DialogFooter>

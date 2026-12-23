@@ -4,6 +4,7 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import type { Branch } from "@/types/database";
 
 // A branch plus how many cars live there.
@@ -105,8 +106,16 @@ export async function createBranch(input: BranchInput): Promise<void> {
   }
 }
 
-export async function updateBranch(branchId: string, input: BranchInput): Promise<void> {
-  const { error } = await supabase.from("branches").update(toDatabaseRow(input)).eq("id", branchId);
+export async function updateBranch(
+  branchId: string,
+  input: BranchInput,
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("branches")
+    .update(toDatabaseRow(input))
+    .eq("id", branchId)
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(explainBranchError(error.message));
   }

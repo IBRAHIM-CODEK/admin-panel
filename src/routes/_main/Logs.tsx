@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_main/Logs")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 5;
+const COLUMN_COUNT = 6;
 
 function LogsPage() {
   const dispatch = useAppDispatch();
@@ -75,6 +75,10 @@ function LogsPage() {
       if (log.record_id !== null) {
         recordId = log.record_id;
       }
+      let reason = "—";
+      if (log.reason !== null) {
+        reason = log.reason;
+      }
 
       return (
         <SelectableRow key={log.id} onClick={() => setSelectedLog(log)}>
@@ -84,6 +88,9 @@ function LogsPage() {
             <StatusBadge value={log.action} />
           </TableCell>
           <TableCell>{formatLabel(log.table_name)}</TableCell>
+          <TableCell className="max-w-72 truncate" title={reason}>
+            {reason}
+          </TableCell>
           <TableCell className="max-w-40 truncate font-mono text-xs text-muted-foreground">
             {recordId}
           </TableCell>
@@ -96,7 +103,7 @@ function LogsPage() {
     <>
       <PageHeader
         title="Logs"
-        description="Every change made to the main tables, newest first. Click a row to see what changed."
+        description="Every change made to the main tables, newest first, with the reason the admin gave. Click a row to see what changed."
       />
 
       <TableCard
@@ -104,7 +111,7 @@ function LogsPage() {
           <>
             <SearchInput
               value={filters.search}
-              placeholder="Search admin email"
+              placeholder="Search admin email or reason"
               onSearch={(text) => dispatch(setAuditLogsSearch(text))}
             />
             <FilterSelect
@@ -129,6 +136,7 @@ function LogsPage() {
               <TableHead>Admin</TableHead>
               <TableHead>Action</TableHead>
               <TableHead>Table</TableHead>
+              <TableHead>Reason / note</TableHead>
               <TableHead>Record</TableHead>
             </TableRow>
           </TableHeader>

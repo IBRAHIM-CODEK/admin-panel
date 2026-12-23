@@ -6,6 +6,7 @@
 // own role has, and can't change their own role; the database checks it.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import type { Permission, Role, RolePermission } from "@/types/database";
 
 // A role plus how many admins currently have it.
@@ -101,16 +102,19 @@ export async function addPermissionToRole(roleId: string, permissionId: string):
 }
 
 // Take a permission away from a role.
+// reason is why it was taken away; it is kept in the audit log.
 export async function removePermissionFromRole(
   roleId: string,
   permissionId: string,
+  reason: string,
 ): Promise<void> {
   const { data, error } = await supabase
     .from("role_permissions")
     .delete()
     .eq("role_id", roleId)
     .eq("permission_id", permissionId)
-    .select("role_id");
+    .select("role_id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }
@@ -147,8 +151,14 @@ export async function createRoleWithPermissions(input: NewRoleInput): Promise<st
 }
 
 // Delete a custom role. Admins who had it are left without a role.
-export async function deleteRole(roleId: string): Promise<void> {
-  const { data, error } = await supabase.from("roles").delete().eq("id", roleId).select("id");
+// reason is why it was deleted; it is kept in the audit log.
+export async function deleteRole(roleId: string, reason: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("roles")
+    .delete()
+    .eq("id", roleId)
+    .select("id")
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
   if (error) {
     throw new Error(error.message);
   }

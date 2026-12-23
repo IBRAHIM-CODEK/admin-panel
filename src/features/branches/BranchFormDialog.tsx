@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { SelectField, TextField } from "@/components/form/FormFields";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
+import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { createBranch, updateBranch } from "@/services/branchesService";
 import type { BranchInput } from "@/services/branchesService";
@@ -57,9 +59,25 @@ interface BranchFormDialogProps {
   onSaved: () => void;
 }
 
-function getInitialValues(branch: Branch | null): BranchInput {
+// The form's values: the branch fields plus the reason for an edit.
+interface BranchFormValues extends BranchInput {
+  reason: string;
+}
+
+// Editing also needs a reason (it is kept in the logs).
+const editBranchSchema = branchSchema.shape({ reason: changeReasonRule });
+
+function getInitialValues(branch: Branch | null): BranchFormValues {
   if (branch === null) {
-    return { name: "", address: "", city: "", phone: "", opening_hours: "", status: "open" };
+    return {
+      name: "",
+      address: "",
+      city: "",
+      phone: "",
+      opening_hours: "",
+      status: "open",
+      reason: "",
+    };
   }
 
   let phone = "";
@@ -82,17 +100,18 @@ function getInitialValues(branch: Branch | null): BranchInput {
     phone: phone,
     opening_hours: openingHours,
     status: status,
+    reason: "",
   };
 }
 
 export function BranchFormDialog({ open, onOpenChange, branch, onSaved }: BranchFormDialogProps) {
-  async function handleSubmit(values: BranchInput) {
+  async function handleSubmit(values: BranchFormValues) {
     try {
       if (branch === null) {
         await createBranch(values);
         toast.success("Branch added");
       } else {
-        await updateBranch(branch.id, values);
+        await updateBranch(branch.id, values, values.reason);
         toast.success("Branch updated");
       }
       onSaved();
@@ -104,9 +123,11 @@ export function BranchFormDialog({ open, onOpenChange, branch, onSaved }: Branch
 
   let title = "Add branch";
   let description = "A place where customers pick up and return cars.";
+  let schema = branchSchema;
   if (branch !== null) {
     title = "Edit branch";
     description = "Closed branches can't be picked for new bookings.";
+    schema = editBranchSchema;
   }
 
   return (
@@ -119,7 +140,7 @@ export function BranchFormDialog({ open, onOpenChange, branch, onSaved }: Branch
 
         <Formik
           initialValues={getInitialValues(branch)}
-          validationSchema={branchSchema}
+          validationSchema={schema}
           onSubmit={handleSubmit}
         >
           {(formik) => (
@@ -137,6 +158,7 @@ export function BranchFormDialog({ open, onOpenChange, branch, onSaved }: Branch
                   placeholder="Mon-Fri 7am-7pm, Sat-Sun 8am-5pm"
                 />
                 <SelectField name="status" label="Status" options={BRANCH_STATUS_OPTIONS} />
+                {branch !== null && <ChangeReasonField />}
               </FieldGroup>
 
               <DialogFooter>

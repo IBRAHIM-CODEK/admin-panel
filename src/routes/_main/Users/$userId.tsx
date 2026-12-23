@@ -127,9 +127,9 @@ function UserDetailsPage() {
     };
   }, [userId, canReadBookings]);
 
-  async function handleDelete() {
+  async function handleDelete(reason: string) {
     try {
-      await deleteUser(userId);
+      await deleteUser(userId, reason);
       toast.success("User deleted");
       await navigate({ to: "/Users" });
     } catch (error) {
@@ -169,7 +169,7 @@ function UserDetailsPage() {
                 description={`This removes the user, their verification requests and notifications. Complaints they made are kept. This cannot be undone. ${USER_HAS_BOOKINGS_MESSAGE}`}
                 confirmLabel="Delete user"
                 destructive
-                onConfirm={handleDelete}
+                onConfirm={(reason) => handleDelete(reason)}
               />
             </>
           )

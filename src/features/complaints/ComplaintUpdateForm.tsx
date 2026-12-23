@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { SelectField, TextareaField } from "@/components/form/FormFields";
 import { getAdminDisplayName } from "@/features/admins/adminText";
 import { getErrorMessage } from "@/lib/errors";
+import { ChangeReasonField } from "@/components/form/ChangeReasonField";
+import { changeReasonRule } from "@/lib/changeReason";
 import { fetchActiveAdmins, updateComplaint } from "@/services/complaintsService";
 import type { ComplaintRow, ComplaintUpdateInput } from "@/services/complaintsService";
 import type { Admin } from "@/types/database";
@@ -25,10 +27,17 @@ const updateSchema = Yup.object({
   priority: Yup.string().oneOf(["low", "medium", "high", "urgent"]).required(),
   assigned_admin_id: Yup.string(),
   resolution_note: Yup.string().trim().max(5000, "Use 5000 characters or fewer"),
+  reason: changeReasonRule,
 });
 
+// The form's values: the complaint fields plus the reason for the change
+// (kept in the logs).
+interface ComplaintFormValues extends ComplaintUpdateInput {
+  reason: string;
+}
+
 // Work out the starting values of the form from the complaint.
-function getInitialValues(complaint: ComplaintRow): ComplaintUpdateInput {
+function getInitialValues(complaint: ComplaintRow): ComplaintFormValues {
   let assignedAdminId = "";
   if (complaint.assigned_admin_id !== null) {
     assignedAdminId = complaint.assigned_admin_id;
@@ -44,6 +53,7 @@ function getInitialValues(complaint: ComplaintRow): ComplaintUpdateInput {
     priority: complaint.priority,
     assigned_admin_id: assignedAdminId,
     resolution_note: resolutionNote,
+    reason: "",
   };
 }
 
@@ -113,9 +123,9 @@ export function ComplaintUpdateForm({ complaint, onSaved }: ComplaintUpdateFormP
 
   const assigneeOptions = buildAssigneeOptions(activeAdmins, complaint);
 
-  async function handleSubmit(values: ComplaintUpdateInput) {
+  async function handleSubmit(values: ComplaintFormValues) {
     try {
-      const savedComplaint = await updateComplaint(complaint.id, values);
+      const savedComplaint = await updateComplaint(complaint.id, values, values.reason);
       toast.success("Complaint updated");
       onSaved(savedComplaint);
     } catch (error) {
@@ -142,6 +152,7 @@ export function ComplaintUpdateForm({ complaint, onSaved }: ComplaintUpdateFormP
             label="Resolution note"
             placeholder="What was done to fix this?"
           />
+          <ChangeReasonField />
           <div className="flex justify-end">
             <Button type="submit" disabled={formik.isSubmitting}>
               {formik.isSubmitting ? "Saving..." : "Save changes"}
