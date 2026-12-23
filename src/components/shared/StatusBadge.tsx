@@ -1,15 +1,15 @@
 // ---------------------------------------------------------------------
 // Coloured pill for a status value, e.g. "active", "pending", "banned".
-// Colours are flat and light: green = good, amber = needs attention,
+// Colours are flat, with a darker set for dark mode: green = good, amber = needs attention,
 // red = bad, blue = in progress, grey = neutral.
 // ---------------------------------------------------------------------
 import { Badge } from "@/components/ui/badge";
 import { formatLabel } from "@/lib/format";
 
-const GREEN = "bg-emerald-50 text-emerald-700";
-const AMBER = "bg-amber-50 text-amber-700";
-const RED = "bg-red-50 text-red-700";
-const BLUE = "bg-sky-50 text-sky-700";
+const GREEN = "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300";
+const AMBER = "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300";
+const RED = "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300";
+const BLUE = "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300";
 const GREY = "bg-muted text-muted-foreground";
 
 // Which colour each status value gets. Anything not listed is grey.

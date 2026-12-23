@@ -171,7 +171,7 @@ export function AppSidebar() {
   }
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar variant="floating" collapsible="icon" className="group-data-[side=left]:border-r-0">
       <SidebarHeader className="px-4 py-4 text-base font-semibold tracking-tight">
         Flux
       </SidebarHeader>
