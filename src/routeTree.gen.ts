@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MainRouteImport } from './routes/_main'
+import { Route as RegistrationRouteImport } from './routes/_registration'
 import { Route as MainHomeRouteImport } from './routes/_main/Home'
+import { Route as RegistrationLoginRouteImport } from './routes/_registration/Login'
+import { Route as RegistrationSignupRouteImport } from './routes/_registration/Signup'
 import { Route as MainUsersIndexRouteImport } from './routes/_main/Users/index'
 import { Route as MainUsersUserIdRouteImport } from './routes/_main/Users/$userId'
 
@@ -24,10 +27,24 @@ const MainRoute = MainRouteImport.update({
   id: '/_main',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegistrationRoute = RegistrationRouteImport.update({
+  id: '/_registration',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MainHomeRoute = MainHomeRouteImport.update({
   id: '/Home',
   path: '/Home',
   getParentRoute: () => MainRoute,
+} as any)
+const RegistrationLoginRoute = RegistrationLoginRouteImport.update({
+  id: '/Login',
+  path: '/Login',
+  getParentRoute: () => RegistrationRoute,
+} as any)
+const RegistrationSignupRoute = RegistrationSignupRouteImport.update({
+  id: '/Signup',
+  path: '/Signup',
+  getParentRoute: () => RegistrationRoute,
 } as any)
 const MainUsersIndexRoute = MainUsersIndexRouteImport.update({
   id: '/Users/',
@@ -43,12 +60,16 @@ const MainUsersUserIdRoute = MainUsersUserIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/Home': typeof MainHomeRoute
+  '/Login': typeof RegistrationLoginRoute
+  '/Signup': typeof RegistrationSignupRoute
   '/Users/$userId': typeof MainUsersUserIdRoute
   '/Users/': typeof MainUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/Home': typeof MainHomeRoute
+  '/Login': typeof RegistrationLoginRoute
+  '/Signup': typeof RegistrationSignupRoute
   '/Users/$userId': typeof MainUsersUserIdRoute
   '/Users': typeof MainUsersIndexRoute
 }
@@ -56,20 +77,26 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_main': typeof MainRouteWithChildren
+  '/_registration': typeof RegistrationRouteWithChildren
   '/_main/Home': typeof MainHomeRoute
+  '/_registration/Login': typeof RegistrationLoginRoute
+  '/_registration/Signup': typeof RegistrationSignupRoute
   '/_main/Users/$userId': typeof MainUsersUserIdRoute
   '/_main/Users/': typeof MainUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/Home' | '/Users/$userId' | '/Users/'
+  fullPaths: '/' | '/Home' | '/Login' | '/Signup' | '/Users/$userId' | '/Users/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/Home' | '/Users/$userId' | '/Users'
+  to: '/' | '/Home' | '/Login' | '/Signup' | '/Users/$userId' | '/Users'
   id:
     | '__root__'
     | '/'
     | '/_main'
+    | '/_registration'
     | '/_main/Home'
+    | '/_registration/Login'
+    | '/_registration/Signup'
     | '/_main/Users/$userId'
     | '/_main/Users/'
   fileRoutesById: FileRoutesById
@@ -77,6 +104,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MainRoute: typeof MainRouteWithChildren
+  RegistrationRoute: typeof RegistrationRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -95,12 +123,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_registration': {
+      id: '/_registration'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof RegistrationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_main/Home': {
       id: '/_main/Home'
       path: '/Home'
       fullPath: '/Home'
       preLoaderRoute: typeof MainHomeRouteImport
       parentRoute: typeof MainRoute
+    }
+    '/_registration/Login': {
+      id: '/_registration/Login'
+      path: '/Login'
+      fullPath: '/Login'
+      preLoaderRoute: typeof RegistrationLoginRouteImport
+      parentRoute: typeof RegistrationRoute
+    }
+    '/_registration/Signup': {
+      id: '/_registration/Signup'
+      path: '/Signup'
+      fullPath: '/Signup'
+      preLoaderRoute: typeof RegistrationSignupRouteImport
+      parentRoute: typeof RegistrationRoute
     }
     '/_main/Users/': {
       id: '/_main/Users/'
@@ -133,9 +182,24 @@ const MainRouteChildren: MainRouteChildren = {
 
 const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)
 
+interface RegistrationRouteChildren {
+  RegistrationLoginRoute: typeof RegistrationLoginRoute
+  RegistrationSignupRoute: typeof RegistrationSignupRoute
+}
+
+const RegistrationRouteChildren: RegistrationRouteChildren = {
+  RegistrationLoginRoute: RegistrationLoginRoute,
+  RegistrationSignupRoute: RegistrationSignupRoute,
+}
+
+const RegistrationRouteWithChildren = RegistrationRoute._addFileChildren(
+  RegistrationRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MainRoute: MainRouteWithChildren,
+  RegistrationRoute: RegistrationRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
