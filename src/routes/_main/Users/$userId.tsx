@@ -3,7 +3,7 @@
 // Admins with "users.write" can edit or delete the user here.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -193,7 +193,15 @@ function UserDetailsPage() {
             )}
             {complaints.map((complaint) => (
               <TableRow key={complaint.id}>
-                <TableCell className="font-medium">{complaint.title}</TableCell>
+                <TableCell className="font-medium">
+                  <Link
+                    to="/Complaints/$complaintId"
+                    params={{ complaintId: complaint.id }}
+                    className="hover:underline"
+                  >
+                    {complaint.title}
+                  </Link>
+                </TableCell>
                 <TableCell>{formatLabel(complaint.subject_type)}</TableCell>
                 <TableCell>
                   <StatusBadge value={complaint.priority} />

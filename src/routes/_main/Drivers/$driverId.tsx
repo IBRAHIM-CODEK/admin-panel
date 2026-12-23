@@ -207,7 +207,15 @@ function DriverDetailsPage() {
             )}
             {complaints.map((complaint) => (
               <TableRow key={complaint.id}>
-                <TableCell className="font-medium">{complaint.title}</TableCell>
+                <TableCell className="font-medium">
+                  <Link
+                    to="/Complaints/$complaintId"
+                    params={{ complaintId: complaint.id }}
+                    className="hover:underline"
+                  >
+                    {complaint.title}
+                  </Link>
+                </TableCell>
                 <TableCell>
                   <StatusBadge value={complaint.priority} />
                 </TableCell>

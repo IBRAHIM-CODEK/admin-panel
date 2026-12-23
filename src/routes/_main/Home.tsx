@@ -174,7 +174,13 @@ function HomePage() {
                 {complaints.map((complaint) => (
                   <TableRow key={complaint.id}>
                     <TableCell className="max-w-56 truncate font-medium">
-                      {complaint.title}
+                      <Link
+                        to="/Complaints/$complaintId"
+                        params={{ complaintId: complaint.id }}
+                        className="hover:underline"
+                      >
+                        {complaint.title}
+                      </Link>
                     </TableCell>
                     <TableCell>{describeComplaintSubject(complaint)}</TableCell>
                     <TableCell>
