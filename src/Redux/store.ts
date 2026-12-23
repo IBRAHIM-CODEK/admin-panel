@@ -4,11 +4,15 @@
 import { configureStore } from "@reduxjs/toolkit";
 import authReducer from "./slices/authSlice";
 import usersReducer from "./slices/usersSlice";
+import carsReducer from "./slices/carsSlice";
+import driversReducer from "./slices/driversSlice";
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     users: usersReducer,
+    cars: carsReducer,
+    drivers: driversReducer,
   },
 });
 
