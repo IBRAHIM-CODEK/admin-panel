@@ -4,11 +4,17 @@
 import { configureStore } from "@reduxjs/toolkit";
 import authReducer from "./slices/authSlice";
 import usersReducer from "./slices/usersSlice";
+import adminsReducer from "./slices/adminsSlice";
+import auditLogsReducer from "./slices/auditLogsSlice";
+import notificationsReducer from "./slices/notificationsSlice";
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     users: usersReducer,
+    admins: adminsReducer,
+    auditLogs: auditLogsReducer,
+    notifications: notificationsReducer,
   },
 });
 
