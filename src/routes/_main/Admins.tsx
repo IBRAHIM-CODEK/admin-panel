@@ -28,7 +28,7 @@ import { AdminFormDialog } from "@/features/admins/AdminFormDialog";
 import { ADMIN_STATUS_FILTER_OPTIONS } from "@/features/admins/adminOptions";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate, formatLabel } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useIsSuperAdmin } from "@/Redux/hooks";
 import {
   loadAdmins,
   setAdminsPage,
@@ -51,7 +51,8 @@ function AdminsPage() {
   const dispatch = useAppDispatch();
   const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.admins);
   const myAdmin = useAppSelector((state) => state.auth.admin);
-  const canEdit = useHasPermission("admins.write");
+  // Only the super admin can approve, edit and remove other admins.
+  const canEdit = useIsSuperAdmin();
 
   const [roles, setRoles] = useState<Role[]>([]);
   const [editingAdmin, setEditingAdmin] = useState<AdminWithRole | null>(null);
@@ -188,7 +189,7 @@ function AdminsPage() {
     <>
       <PageHeader
         title="All admins"
-        description="People who can sign in to this panel. New sign-ups appear as Pending until an admin gives them a role and sets them to Active."
+        description="People who can sign in to this panel. New sign-ups appear as Pending until the super admin gives them a role and sets them to Active."
       />
 
       <TableCard

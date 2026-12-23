@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------------
 // Access control page: roles on the left, the selected role's
-// permissions on the right. Admins with "roles.manage" can create and
-// delete roles and tick/untick permissions. System roles are read-only.
+// permissions on the right. Only the super admin can open this page:
+// they create and delete roles and tick/untick permissions. System
+// roles are read-only. Everyone else gets a short "not allowed" message
+// (the sidebar link is hidden for them too).
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -26,7 +28,7 @@ import { PermissionList } from "@/features/accessControl/PermissionList";
 import { RoleFormDialog } from "@/features/accessControl/RoleFormDialog";
 import { getErrorMessage } from "@/lib/errors";
 import { formatLabel } from "@/lib/format";
-import { useHasPermission } from "@/Redux/hooks";
+import { useIsSuperAdmin } from "@/Redux/hooks";
 import {
   addPermissionToRole,
   deleteRole,
@@ -43,7 +45,24 @@ export const Route = createFileRoute("/_main/AccessControl")({
 });
 
 function AccessControlPage() {
-  const canManage = useHasPermission("roles.manage");
+  const isSuperAdmin = useIsSuperAdmin();
+
+  if (!isSuperAdmin) {
+    return (
+      <PageHeader
+        title="Access control"
+        description="Only the super admin can manage roles and permissions."
+      />
+    );
+  }
+
+  return <AccessControlContent />;
+}
+
+function AccessControlContent() {
+  // Only the super admin gets here, but keep the flag so the code reads
+  // the same as the other pages.
+  const canManage = useIsSuperAdmin();
 
   const [roles, setRoles] = useState<RoleWithCount[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
@@ -171,8 +190,7 @@ function AccessControlPage() {
   if (selectedRole !== undefined && selectedRole.is_system) {
     permissionsNote = "This is a system role. Its permissions are fixed and cannot be changed.";
   } else if (!canManage) {
-    permissionsNote =
-      "You can view permissions but need the roles.manage permission to change them.";
+    permissionsNote = "Only the super admin can change permissions.";
   }
 
   return (

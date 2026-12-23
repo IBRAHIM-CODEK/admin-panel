@@ -29,7 +29,7 @@ interface PermissionListProps {
   permissions: Permission[];
   // Ids of the permissions this role has.
   grantedIds: string[];
-  // False for system roles or admins without roles.manage.
+  // False for system roles, or when the admin is not the super admin.
   editable: boolean;
   // Id of the permission currently being saved (its checkbox is disabled).
   savingId: string;

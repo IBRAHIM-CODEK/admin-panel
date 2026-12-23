@@ -91,8 +91,14 @@ UI also hides buttons you can't use:
 const canEdit = useHasPermission("users.write");
 ```
 
-Manage roles on the **Access control** page. New admins sign up, wait on
-the "Access pending" screen, and are approved on the **All admins** page.
+Only the super admin can manage admins and roles. They change roles on
+the **Access control** page (hidden from everyone else) and approve,
+edit and remove admins on the **All admins** page. New admins sign up
+and wait on the "Access pending" screen until they are approved.
+
+```tsx
+const isSuperAdmin = useIsSuperAdmin();
+```
 
 ## Git flow
 
