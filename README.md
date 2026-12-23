@@ -1,32 +1,200 @@
-# React + TypeScript + Vite
+# Flux Admin Panel
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Admin panel for the Flux car rental business: manage users, cars, complaints,
+queries, notifications and admin access. Data lives in Supabase.
 
-Currently, two official plugins are available:
+Stack: React 19, TypeScript, Vite+ (`vp`), TanStack Router, Redux Toolkit,
+Formik + Yup, shadcn/ui, Tailwind CSS, Supabase.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Getting started
 
-## React Compiler
+1. Install packages:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+   ```powershell
+   pnpm install
+   ```
 
-## Expanding the Oxlint configuration
+2. Copy `.env.example` to `.env.local` and fill in your Supabase URL and
+   **publishable** key (Supabase dashboard → Project Settings → API).
+   Never put the service-role key in this project.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+3. Set up the database: see [`supabase/README.md`](supabase/README.md). It
+   explains how to apply the migrations and make yourself the first admin.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+4. Start the app:
+
+   ```powershell
+   pnpm dev
+   ```
+
+## Scripts
+
+| Command                 | What it does                                       |
+| ----------------------- | -------------------------------------------------- |
+| `pnpm dev`              | Start the dev server                               |
+| `pnpm build`            | Type-check (`tsc -b`) and build for production     |
+| `pnpm lint`             | Lint with Oxlint (type-aware)                      |
+| `pnpm exec vp check`    | Format check + lint + type check                   |
+| `pnpm permissions:sync` | Write a migration from `src/config/permissions.ts` |
+
+## Folder structure
+
+```
+src/
+  routes/              Pages. The file path is the URL (TanStack Router).
+    _main.tsx          Layout + guard for signed-in admin pages
+    _main/Users/       /Users (list) and /Users/$userId (details)
+    _registration/     Login, AccessPending ("no access" screen)
+  features/<name>/     Pieces used by one feature: form dialogs, dropdown options
+  services/            All Supabase calls, one file per table/feature
+  store/
+    store.ts           Registers every slice
+    hooks.ts           useAppDispatch, useAppSelector, useHasPermission
+    slices/            One slice per list page (rows, filters, loading)
+  components/
+    ui/                shadcn/ui components (generated, don't edit by hand)
+    shared/            PageHeader, SearchInput, TablePagination, StatusBadge...
+    form/              Formik fields: TextField, SelectField, TextareaField
+    layout/            AppSidebar (add new pages to NAV_SECTIONS here)
+  config/permissions.ts  THE list of permissions (see "Adding a permission")
+  types/database.ts    One TypeScript interface per database table
+  types/lists.ts       PAGE_SIZE, PagedResult, LoadStatus (shared by list pages)
+  lib/                 Small helpers (formatDate, getErrorMessage...)
+    supabaseClient.ts  The one Supabase client the whole app uses
+    routeGuards.ts     requireSession / requirePermission / requireSuperAdmin
+scripts/
+  sync-permissions.ts  Run by `pnpm permissions:sync`
+supabase/
+  functions/           Edge Functions (Deno), e.g. create-admin
+  migrations/          SQL for every table, policy and trigger
+  seed.sql             Sample data for local development
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## How a list page works
+
+Every list page (Users, Cars, Complaints, ...) follows the same steps.
+`src/routes/_main/Users/index.tsx` is the best one to read first.
+
+1. **Service** (`services/usersService.ts`): `fetchUsers(filters)` builds a
+   Supabase query from the filters and returns `{ rows, total }`.
+2. **Slice** (`store/slices/usersSlice.ts`): keeps `rows`, `total`,
+   `loadStatus`, `errorMessage` and `filters`. The `loadUsers` thunk calls the
+   service. Reducers like `setUsersSearch` change a filter.
+3. **Page**: reads the slice with `useAppSelector`, and a `useEffect`
+   dispatches `loadUsers(filters)` whenever the filters change.
+4. **Form dialog** (`features/users/UserFormDialog.tsx`): a Formik form with
+   a Yup schema that matches the database rules. On save it calls the
+   service and then tells the page to reload.
+
+Detail pages (`/Users/$userId`) load their data straight from the service
+into local state, because no other page needs it.
+
+### Conventions
+
+- **Who can open a page** is checked in the route, before the page loads:
+  `beforeLoad: () => requirePermission("users.read")`. Someone without
+  that permission is sent to Home. Pages don't check it again.
+- **Table rows:** `<LinkRow href="/Users/123">` for a row that opens another
+  page (it shows an arrow), and `<SelectableRow onClick={...}>` for a row
+  that opens a dialog or picks something on the same page. Buttons and
+  links inside a row keep working on their own.
+- **Errors:** slices keep the message in `errorMessage`; pages catch with
+  `catch (error)` and show `getErrorMessage(error)`.
+- **`void dispatch(...)`** means "start this and don't wait for it". The
+  linter asks for it so a forgotten `await` is never an accident.
+- **No magic numbers:** a number with a meaning gets a name at the top of
+  the file, e.g. `const SEARCH_DELAY_MS = 300`.
+- **Plain code over clever code:** `if`/`else` and `for` loops instead of
+  nested ternaries or long `.reduce` chains.
+- **Every update and delete needs a reason.** Ask for it with
+  `<ChangeReasonField />` in edit forms, `<ConfirmDialog>` for buttons, or
+  `<ReasonDialog>` for anything else, and pass it to the service, which sends
+  it with `.setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason))`
+  (see `src/lib/changeReason.ts`). The database saves it in the log next
+  to the change, shows it on the Logs page, and refuses an admin's update or
+  delete without one. Adding something new needs no reason.
+- **Dates: always use dayjs.** Show them with the helpers in
+  `src/lib/format.ts` (`formatDate`, `formatDateTime`, `formatTime`), and
+  do date maths with dayjs too (`dayjs().add(1, "day")`,
+  `dayjs(a).diff(b, "hour")`, `dayjs(a).isAfter(b)`), never `new Date()`.
+- **Admins can do everything a customer can.** If a customer can do
+  something in the app (send a verification document, raise a complaint,
+  ask a question, book a car), an admin can do it for them from the panel:
+  from the list page, or from the customer's own page with them already
+  picked. Pick a customer with `<UserPickerField name="user_id" />`
+  (search by name, email, phone or a pasted id).
+- **Uploaded files** go to a private Storage bucket, never a public one.
+  Show them with a short-lived signed link (`createSignedUrls`), as the
+  verification files do (`src/services/verificationService.ts`). The
+  allowed types, size and count are in `src/lib/verificationDocuments.ts`
+  and must match the bucket and table in the migration.
+
+## Permissions
+
+Each admin has a role, and each role has permissions such as `users.read`
+or `cars.write`. The database enforces them with Row Level Security. The
+UI also hides buttons you can't use:
+
+```tsx
+const canEdit = useHasPermission("users.write");
+```
+
+Only the super admin can add, edit and remove admins (on the **All
+admins** page) and give **Temporary access**: extra permissions for one
+admin, for up to 30 days, with a reason. It ends by itself and can be
+taken back early; the database counts it in `private.has_permission()`,
+so every policy respects it.
+
+Roles are managed on the **Roles** page, by the super admin and by
+admins whose role has `roles.manage`. Role managers can only hand out
+permissions their own role has, can't change their own role, and can
+only delete roles nobody has, so they can't give themselves more power.
+A new role is created with its permissions in one step (the
+`create_role` database function). There is no
+public sign-up: **Add admin** asks for the new admin's name, email,
+password and role, and they sign in with that email and password (or
+with Google, if the email is a Google account). The form calls the
+`create-admin` Edge Function in `supabase/functions/create-admin`,
+because creating a login needs the secret service-role key, which must
+never be in the browser.
+
+```tsx
+const isSuperAdmin = useIsSuperAdmin();
+```
+
+### Adding a permission
+
+Every permission is listed once, in `src/config/permissions.ts`.
+
+1. Add an entry there:
+
+   ```ts
+   {
+     key: "reports.read",           // "area.action", lowercase
+     group: "Reports",              // heading on the Roles page
+     description: "View reports",   // text next to its checkbox
+     defaultRoles: ["admin"],       // built-in roles that get it straight away
+   },
+   ```
+
+2. Run `pnpm permissions:sync`. It writes a new migration in
+   `supabase/migrations` that adds the permission to the database and
+   gives it to the super admin and the default roles. Commit that file.
+3. Use it:
+   - a page or button: `useHasPermission("reports.read")`
+   - a sidebar link: `permission: "reports.read"` in `NAV_SECTIONS`
+   - the database: `private.has_permission('reports.read')` in an RLS policy
+4. Apply the migration (see `supabase/README.md`).
+
+The key is type-checked: `useHasPermission("report.raed")` fails the
+build. To rename a group or description, or remove a permission, edit
+the list and run step 2 again. After a permission exists, the super
+admin decides which roles have it on the Roles page; running
+the sync again never undoes that.
+
+## Git flow
+
+- `main`: released code
+- `develop`: integration branch
+- `feature/<name>`: one branch per piece of work, branched from `develop`
+  and merged back into it

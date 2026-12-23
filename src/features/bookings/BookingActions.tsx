@@ -1,0 +1,150 @@
+// ---------------------------------------------------------------------
+// The buttons at the top of the booking page. Which ones show depends on
+// the booking's status:
+//   pending   -> Confirm, Edit, Cancel
+//   confirmed -> Hand over car, Edit, No-show, Cancel
+//   active    -> Take back car
+//   completed / cancelled / no_show -> nothing (these are final)
+// Only shown to admins with "bookings.write" (the page checks that).
+// Every button asks the admin why (a reason that is kept in the logs).
+// ---------------------------------------------------------------------
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { getErrorMessage } from "@/lib/errors";
+import { confirmBooking, markBookingNoShow } from "@/services/bookingsService";
+import type { BookingRow } from "@/services/bookingsService";
+import { BookingFormDialog } from "./BookingFormDialog";
+import { CancelBookingDialog } from "./CancelBookingDialog";
+import { HandOverDialog } from "./HandOverDialog";
+import { TakeBackDialog } from "./TakeBackDialog";
+
+interface BookingActionsProps {
+  booking: BookingRow;
+  // The car's last known odometer, to fill in the hand-over form.
+  carOdometer: number | null;
+  // The car can only be handed over to a verified customer.
+  customerIsVerified: boolean;
+  // Called after any change, to reload the page.
+  onChanged: () => void;
+}
+
+export function BookingActions({
+  booking,
+  carOdometer,
+  customerIsVerified,
+  onChanged,
+}: BookingActionsProps) {
+  const [editOpen, setEditOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [handOverOpen, setHandOverOpen] = useState(false);
+  const [takeBackOpen, setTakeBackOpen] = useState(false);
+
+  async function handleConfirm(reason: string) {
+    try {
+      await confirmBooking(booking.id, reason);
+      toast.success("Booking confirmed");
+      onChanged();
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  }
+
+  async function handleNoShow(reason: string) {
+    try {
+      await markBookingNoShow(booking.id, reason);
+      toast.success("Marked as no-show");
+      onChanged();
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  }
+
+  const status = booking.status;
+  const showConfirm = status === "pending";
+  const showHandOver = status === "confirmed";
+  const showNoShow = status === "confirmed";
+  const showTakeBack = status === "active";
+  const showEditAndCancel = status === "pending" || status === "confirmed";
+
+  // A disabled button can't be hovered, so the tooltip goes on a wrapper.
+  let handOverTooltip = "";
+  if (!customerIsVerified) {
+    handOverTooltip = "Verify the customer's driving licence first.";
+  }
+
+  return (
+    <>
+      {showConfirm && (
+        <ConfirmDialog
+          triggerLabel="Confirm"
+          title="Confirm this booking?"
+          description="The customer can collect the car at the pickup time."
+          confirmLabel="Confirm booking"
+          onConfirm={(reason) => handleConfirm(reason)}
+        />
+      )}
+
+      {showHandOver && (
+        <span title={handOverTooltip}>
+          <Button disabled={!customerIsVerified} onClick={() => setHandOverOpen(true)}>
+            Hand over car
+          </Button>
+        </span>
+      )}
+
+      {showTakeBack && <Button onClick={() => setTakeBackOpen(true)}>Take back car</Button>}
+
+      {showEditAndCancel && (
+        <Button variant="outline" onClick={() => setEditOpen(true)}>
+          Edit
+        </Button>
+      )}
+
+      {showNoShow && (
+        <ConfirmDialog
+          triggerLabel="No-show"
+          title="Mark as no-show?"
+          description="Use this when the customer never came to collect the car. It can't be undone."
+          confirmLabel="Mark no-show"
+          destructive
+          onConfirm={(reason) => handleNoShow(reason)}
+        />
+      )}
+
+      {showEditAndCancel && (
+        <Button variant="destructive" onClick={() => setCancelOpen(true)}>
+          Cancel booking
+        </Button>
+      )}
+
+      <BookingFormDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        booking={booking}
+        onSaved={onChanged}
+      />
+      <CancelBookingDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        bookingId={booking.id}
+        onDone={onChanged}
+      />
+      <HandOverDialog
+        open={handOverOpen}
+        onOpenChange={setHandOverOpen}
+        bookingId={booking.id}
+        carOdometer={carOdometer}
+        onDone={onChanged}
+      />
+      <TakeBackDialog
+        open={takeBackOpen}
+        onOpenChange={setTakeBackOpen}
+        bookingId={booking.id}
+        odometerOut={booking.odometer_out}
+        onDone={onChanged}
+      />
+    </>
+  );
+}

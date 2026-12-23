@@ -1,0 +1,175 @@
+# Database (Supabase)
+
+All database changes live in `supabase/migrations` as plain SQL files.
+They run in filename order. Never edit a migration that has already been
+applied to a shared project — add a new one instead.
+
+| File                                               | What it creates                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261223000100_admin_access.sql`                  | `roles`, `permissions`, `role_permissions`, `admins`, the `private.has_permission()` helper, built-in roles                                                                                                                                                                                                                  |
+| `20261223000200_users_cars_drivers.sql`            | `users`, `verification_requests`, `cars`, `drivers`                                                                                                                                                                                                                                                                          |
+| `20261223000300_operations.sql`                    | `car_locations`, `driver_locations`, latest-location views, `complaints`, `car_queries`, `notifications`                                                                                                                                                                                                                     |
+| `20261223000400_audit_logs.sql`                    | `audit_logs` and the trigger that fills it                                                                                                                                                                                                                                                                                   |
+| `20261223000500_dashboard_views.sql`               | Read-only summary views for the Home charts (sign-ups, complaints per day, cars by status, by priority)                                                                                                                                                                                                                      |
+| `20261223000600_super_admin_only.sql`              | Only the super admin can manage admins and roles (`private.is_super_admin()`)                                                                                                                                                                                                                                                |
+| `20261223170628_invite_only_admins.sql`            | Invite-only admins: only the super admin adds admin rows; email lookup for the create-admin function                                                                                                                                                                                                                         |
+| `20261223180000_remove_drivers.sql`                | Removes drivers (self-drive rental): driver tables, driver complaints and driver notifications                                                                                                                                                                                                                               |
+| `20261223190000_branches_and_car_details.sql`      | `branches` (pickup / return places) and rental details on `cars`: category, gearbox, fuel, price per day, odometer, home branch, paperwork dates, photo                                                                                                                                                                      |
+| `20261223190100_bookings_and_payments.sql`         | `bookings` (pricing, no double booking, status flow, car status kept in step), `payments` (never deleted; paid is final) and the revenue view for Home                                                                                                                                                                       |
+| `20261223190200_maintenance.sql`                   | `maintenance_records` (services, repairs, inspections, tyres, cleaning); starting work takes the car off the road, finishing it puts it back                                                                                                                                                                                 |
+| `20261223200000_roles_and_temporary_access.sql`    | `roles.manage` for admins who may manage roles (only permissions they have, never their own role); `create_role()`; `temporary_access` (extra permissions for up to 30 days, counted by `has_permission()`)                                                                                                                  |
+| `20261223210000_change_reasons.sql`                | `audit_logs.reason`: the reason sent in the `x-change-reason` header is saved with every change; an admin's direct update or delete without a reason is refused (side effects and cascades are not)                                                                                                                          |
+| `20261223220000_notification_targeting.sql`        | `user_devices` (one row per app install: platform and version, reported with `register_my_device()`); the `app_versions_in_use` view; the `app_versions` notification audience (`app_versions`, optional `app_platform`)                                                                                                     |
+| `20261223230000_act_for_users_and_branch_cars.sql` | New verification requests always start as pending (an insert can't approve itself); `set_branch_cars()` moves the picked cars to a branch and takes the others off it (needs `cars.write` and a reason)                                                                                                                      |
+| `20261224000000_verification_documents.sql`        | Private Storage bucket `verification-documents` (photos, PDF, .docx; 10 MB each) at `<user id>/<request id>/<file>`; `verification_documents` lists each request's files (5 at most; added or removed only while pending); storage policies: `verification.read` opens files, `verification.review` uploads and removes them |
+| `*_sync_permissions.sql`                           | Generated by `pnpm permissions:sync` from `src/config/permissions.ts`. Don't edit by hand                                                                                                                                                                                                                                    |
+| `seed.sql`                                         | Sample data for local development only                                                                                                                                                                                                                                                                                       |
+
+## How security works
+
+1. **Row Level Security is on for every table.** With no matching policy, a
+   query returns nothing.
+2. **Only active admins get data.** A policy like
+   `private.has_permission('users.read')` checks that the signed-in person
+   has an `active` row in `admins` and that their role has that permission.
+3. **Roles hold permissions.** Change what a role can do on the
+   _Access Control_ page. The `super_admin` role is a system role and
+   cannot be changed or deleted from the app.
+4. **Only the super admin manages admins and roles.** Approving,
+   editing and removing other admins, and creating, editing and deleting
+   roles, check `private.is_super_admin()` (an active admin with the
+   `super_admin` role), not a permission, so it can never be handed to
+   another role. Other admins with `admins.read` can see the admin list.
+5. **Admins are invite-only.** There is no public sign-up. The super
+   admin adds a new admin (name, email, password, role) on the
+   _All Admins_ page. That calls the `create-admin` Edge Function, which
+   makes the login with the service-role key on the server and then adds
+   the admin row as the super admin. Sign-ups are turned off in Supabase
+   Auth, so Google login only works for emails that were added. Nobody
+   can add or edit their own admin row, so nobody can promote themselves.
+6. **The browser only ever uses the publishable (anon) key.** The
+   service-role key must never be put in the frontend or in a `VITE_`
+   variable.
+7. **Everything is logged.** Inserts, updates and deletes on the main
+   tables are written to `audit_logs` by a trigger. The log is read-only.
+
+## Applying the migrations
+
+This repo only allows pnpm, so run the Supabase CLI with `pnpm dlx`.
+`supabase/config.jsonc` is already in the repo.
+
+```powershell
+# one time: sign in and link this folder to your project
+pnpm dlx supabase login
+pnpm dlx supabase link --project-ref <your-project-ref>
+
+# preview what will run, then apply (--remote = the linked project)
+pnpm dlx supabase db push --remote --dry-run
+pnpm dlx supabase db push --remote
+
+# the Edge Function the "Add admin" form calls
+pnpm dlx supabase functions deploy create-admin
+```
+
+Then, in the Supabase dashboard, open **Authentication → Sign In /
+Providers** and turn off **Allow new users to sign up**. Admins are
+invite-only; this is what stops strangers creating logins, including with
+Google. (`supabase/config.jsonc` already has `enable_signup: false` for a
+local Supabase.) Also set the minimum password length to 8 there, to
+match the Add admin form.
+
+The function gets `SUPABASE_URL`, `SUPABASE_ANON_KEY` and
+`SUPABASE_SERVICE_ROLE_KEY` from Supabase automatically. Don't copy the
+service-role key anywhere else.
+
+`db push` does not run `seed.sql` unless you add `--include-seed`. Don't
+add it for a real project: the seed is sample data.
+
+For a local database with sample data: `pnpm dlx supabase start` then
+`pnpm dlx supabase db reset` (runs the migrations and `seed.sql`).
+
+## Making the first admin
+
+Sign-ups are off, so create the first login by hand: in the Supabase
+dashboard open **Authentication → Users → Add user → Create new user**,
+enter your email and a password, and tick **Auto confirm user**. Then
+run this in the SQL editor with that email:
+
+```sql
+insert into public.admins (id, email, full_name, role_id, status)
+select u.id, u.email, 'Owner', r.id, 'active'
+from auth.users as u
+join public.roles as r on r.name = 'super_admin'
+where u.email = 'you@example.com'
+on conflict (id) do update
+  set role_id = excluded.role_id, status = 'active';
+```
+
+After that, add every other admin from the **All admins** page.
+
+## Writing data from other apps
+
+GPS points (`car_locations`) and customer-created
+rows (complaints, queries, verification requests) are expected to come
+from the customer app and website through a trusted backend that uses the
+service-role key on the server. When those apps talk to Supabase
+directly, add owner policies for them in a new migration (see the
+next section).
+
+## Getting ready for the customer app and website
+
+The rental rules live in the database, not in this admin panel, so the
+customer app and website get them for free:
+
+- **Price:** `bookings.daily_rate` is copied from the car and
+  `total_amount` is worked out by a trigger. A customer can't send their
+  own price.
+- **No double booking:** the `bookings_no_double_booking` constraint
+  refuses a second pending / confirmed / active booking for the same car
+  and time. Show "not available" when an insert fails with it.
+- **Availability search:** a car is free from `a` to `b` when it is not
+  `inactive` and has no pending / confirmed / active booking where
+  `pickup_at < b and return_at > a`.
+- **What customers see:** `cars.category`, `transmission`, `fuel_type`,
+  `seats`, `daily_rate`, `image_url`, `branch_id` and open `branches`.
+- **`created_by` is null** for bookings a customer made themselves, and
+  set to the admin for bookings made in this panel.
+
+Before the customer app goes live:
+
+1. **Sign-ups.** `enable_signup` is off because only admins use this
+   project today. Customers need to sign up, so turn it on. Admin access
+   stays safe: it comes from the `admins` table, which only the super
+   admin can write, not from having an account.
+2. **Customer policies.** Add a migration with policies for the
+   `authenticated` customer, for example: read their own `users` row and
+   bookings (a customer is the `users` row whose `auth_user_id` is
+   `(select auth.uid())`), read active cars and open
+   branches, and insert a booking for themselves with status `pending`.
+   Keep payments server-side (a payment provider webhook with the
+   service-role key), never written by the customer app directly.
+3. **Customer rows.** Create the `public.users` row (with
+   `auth_user_id`) for each customer sign-up, from a trigger on
+   `auth.users` or from the backend.
+4. **Report the app version.** Each time the app opens (signed in),
+   call `register_my_device` with a random id the app saves once per
+   install, the platform (`ios` or `android`) and the version
+   (`1.2.3`), plus the push token if there is one:
+
+   ```ts
+   await supabase.rpc("register_my_device", {
+     device_key: installId,
+     platform: "ios",
+     app_version: "1.2.3",
+     push_token: token,
+   });
+   ```
+
+   This fills `user_devices`, which the Notifications page uses for
+   "App versions" messages and the user page shows under "Customer app".
+
+5. **Delivering notifications.** The delivery service reads sent
+   notifications and sends them by audience: `all_users` to every
+   device, `single_user` to that user's devices, and `app_versions` to
+   devices whose `app_version` is in the list (and whose `platform`
+   matches `app_platform`, when it is set).

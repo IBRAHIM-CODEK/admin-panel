@@ -1,0 +1,341 @@
+// ---------------------------------------------------------------------
+// Shapes of the rows we read from Supabase.
+// One interface per table. Keep these in step with supabase/migrations.
+// ---------------------------------------------------------------------
+
+// ----- Admin access -----
+
+export interface Role {
+  id: string;
+  name: string;
+  description: string;
+  is_system: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Permission {
+  id: string;
+  key: string;
+  group_name: string;
+  description: string;
+}
+
+export interface RolePermission {
+  role_id: string;
+  permission_id: string;
+}
+
+// An extra permission given to one admin for a while, on the Temporary
+// access page. It stops working at ends_at, or earlier if revoked_at is set.
+export interface TemporaryAccess {
+  id: string;
+  admin_id: string;
+  permission_id: string;
+  reason: string;
+  starts_at: string;
+  ends_at: string;
+  granted_by: string | null;
+  revoked_at: string | null;
+  revoked_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type AdminStatus = "pending" | "active" | "suspended";
+
+export interface Admin {
+  id: string;
+  email: string;
+  full_name: string;
+  role_id: string | null;
+  status: AdminStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+// ----- Users -----
+
+export type UserStatus = "active" | "suspended" | "banned";
+export type VerificationStatus = "unverified" | "pending" | "verified" | "rejected";
+
+export interface AppUser {
+  id: string;
+  auth_user_id: string | null;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  city: string | null;
+  status: UserStatus;
+  verification_status: VerificationStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export type DocumentType = "national_id" | "passport" | "driving_license";
+export type VerificationRequestStatus = "pending" | "approved" | "rejected";
+
+export interface VerificationRequest {
+  id: string;
+  user_id: string;
+  document_type: DocumentType;
+  document_number: string;
+  document_url: string | null;
+  status: VerificationRequestStatus;
+  rejection_reason: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// A file attached to a verification request (a photo or scan of the
+// document). The file itself is in the "verification-documents"
+// storage bucket at storage_path.
+export interface VerificationDocument {
+  id: string;
+  request_id: string;
+  storage_path: string;
+  // The name the file had on the uploader's computer.
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
+// ----- Branches -----
+
+// A place where customers pick up and return cars.
+export interface Branch {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  phone: string | null;
+  opening_hours: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+// ----- Cars -----
+
+export type CarStatus = "available" | "in_use" | "maintenance" | "inactive";
+export type CarCategory = "economy" | "compact" | "midsize" | "suv" | "van" | "luxury";
+export type CarTransmission = "automatic" | "manual";
+export type CarFuelType = "petrol" | "diesel" | "hybrid" | "electric";
+
+export interface Car {
+  id: string;
+  plate_number: string;
+  make: string;
+  model: string;
+  year: number;
+  color: string | null;
+  seats: number;
+  vin: string | null;
+  status: CarStatus;
+  category: CarCategory;
+  transmission: CarTransmission;
+  fuel_type: CarFuelType;
+  // Price per day in dollars, e.g. 89.
+  daily_rate: number;
+  odometer_km: number;
+  // The branch the car normally lives at.
+  branch_id: string | null;
+  // Dates like "2027-03-01", or null if not entered.
+  registration_expiry: string | null;
+  insurance_expiry: string | null;
+  // Photo for the customer website (https only).
+  image_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CarLatestLocation {
+  car_id: string;
+  plate_number: string;
+  make: string;
+  model: string;
+  car_status: CarStatus;
+  latitude: number;
+  longitude: number;
+  speed_kmh: number | null;
+  recorded_at: string;
+}
+
+export type MaintenanceKind = "service" | "repair" | "inspection" | "tyres" | "cleaning";
+export type MaintenanceStatus = "scheduled" | "in_progress" | "completed" | "cancelled";
+
+// Work done on a car, and what it cost.
+export interface MaintenanceRecord {
+  id: string;
+  car_id: string;
+  kind: MaintenanceKind;
+  description: string;
+  status: MaintenanceStatus;
+  scheduled_for: string;
+  completed_at: string | null;
+  cost: number | null;
+  odometer_km: number | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ----- Bookings and payments -----
+
+export type BookingStatus =
+  | "pending"
+  | "confirmed"
+  | "active"
+  | "completed"
+  | "cancelled"
+  | "no_show";
+
+// One rental: a customer, a car, and when and where they pick it up
+// and bring it back. The database works out daily_rate, rental_days and
+// total_amount, gives it its booking_number, and fills in the times.
+export interface Booking {
+  id: string;
+  booking_number: string;
+  user_id: string;
+  car_id: string;
+  pickup_branch_id: string;
+  return_branch_id: string;
+  pickup_at: string;
+  return_at: string;
+  status: BookingStatus;
+  daily_rate: number;
+  rental_days: number;
+  discount_amount: number;
+  total_amount: number;
+  deposit_amount: number;
+  odometer_out: number | null;
+  odometer_in: number | null;
+  notes: string | null;
+  cancel_reason: string | null;
+  picked_up_at: string | null;
+  returned_at: string | null;
+  cancelled_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PaymentKind = "rental" | "deposit" | "extra_charge" | "refund";
+export type PaymentMethod = "card" | "cash" | "bank_transfer";
+export type PaymentStatus = "pending" | "paid" | "failed";
+
+// Money in (rental, deposit, extra charge) or out (refund) for a booking.
+export interface Payment {
+  id: string;
+  booking_id: string;
+  kind: PaymentKind;
+  method: PaymentMethod;
+  amount: number;
+  status: PaymentStatus;
+  reference: string | null;
+  note: string | null;
+  paid_at: string | null;
+  recorded_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ----- Operations -----
+
+export type ComplaintPriority = "low" | "medium" | "high" | "urgent";
+export type ComplaintStatus = "open" | "in_progress" | "resolved" | "closed";
+
+export interface Complaint {
+  id: string;
+  car_id: string;
+  user_id: string | null;
+  title: string;
+  description: string;
+  priority: ComplaintPriority;
+  status: ComplaintStatus;
+  assigned_admin_id: string | null;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CarQueryStatus = "open" | "answered" | "closed";
+
+export interface CarQuery {
+  id: string;
+  car_id: string | null;
+  user_id: string | null;
+  subject: string;
+  message: string;
+  status: CarQueryStatus;
+  answer: string | null;
+  answered_by: string | null;
+  answered_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type NotificationAudience = "all_users" | "admins" | "single_user" | "app_versions";
+
+// The phones the customer app runs on.
+export type AppPlatform = "ios" | "android";
+export type NotificationStatus = "draft" | "sent";
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  audience: NotificationAudience;
+  user_id: string | null;
+  // Only for the "app_versions" audience, e.g. ["1.2.3"].
+  app_versions: string[] | null;
+  // Only for "app_versions": one platform, or null for both.
+  app_platform: AppPlatform | null;
+  status: NotificationStatus;
+  created_by: string | null;
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// One installed copy of the customer app (reported by the app itself).
+export interface UserDevice {
+  id: string;
+  user_id: string;
+  device_key: string;
+  platform: AppPlatform;
+  app_version: string;
+  push_token: string | null;
+  last_seen_at: string;
+  created_at: string;
+}
+
+// One row of the app_versions_in_use view.
+export interface AppVersionInUse {
+  app_version: string;
+  platform: AppPlatform;
+  device_count: number;
+  user_count: number;
+  last_seen_at: string;
+}
+
+export type AuditAction = "insert" | "update" | "delete";
+
+export interface AuditLog {
+  id: number;
+  actor_id: string | null;
+  actor_email: string | null;
+  action: AuditAction;
+  table_name: string;
+  record_id: string | null;
+  old_data: Record<string, unknown> | null;
+  new_data: Record<string, unknown> | null;
+  // Why the admin made the change (asked for on every update and delete).
+  reason: string | null;
+  created_at: string;
+}
