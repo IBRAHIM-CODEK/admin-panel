@@ -16,7 +16,7 @@ function GlobalNotFound() {
 
 export const Route = createRootRoute({
   component: () => (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen">
       <Outlet />
     </div>
   ),

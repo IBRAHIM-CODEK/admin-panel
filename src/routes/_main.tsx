@@ -1,245 +1,72 @@
+// ---------------------------------------------------------------------
+// Layout for every signed-in page: sidebar on the left, page on the right.
+//
+// beforeLoad runs before any page inside it opens and checks:
+//   1. Is someone signed in?            If not -> Login page.
+//   2. Are they an ACTIVE admin?        If not -> Access pending page.
+// ---------------------------------------------------------------------
+import { createFileRoute, Outlet, redirect, useLocation, useRouter } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/layout/AppSidebar";
+import { store } from "@/Redux/store";
+import { setAdminProfile, setSession } from "@/Redux/slices/authSlice";
+import { fetchMyAdminProfile } from "@/services/adminProfileService";
 import { supabase } from "@/utils/supabase";
-import {
-  createFileRoute,
-  Link,
-  Outlet,
-  redirect,
-  useLocation,
-  useNavigate,
-  useRouter,
-} from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Bell,
-  Car,
-  CircleQuestionMark,
-  IdCard,
-  KeyRound,
-  LayoutDashboard,
-  LogOut,
-  MapPinned,
-  MessageCircleWarning,
-  MessageSquareWarning,
-  Navigation,
-  ScrollText,
-  ShieldCheck,
-  UserCog,
-  Users,
-} from "lucide-react";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/_main")({
-  component: RouteComponent,
+  component: MainLayout,
   beforeLoad: async () => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) throw redirect({ to: "/Login" });
+    // 1. Check for a session.
+    const { data } = await supabase.auth.getSession();
+    const session = data.session;
+    if (session === null) {
+      throw redirect({ to: "/Login" });
+    }
+    store.dispatch(setSession(session));
+
+    // 2. Load the admin profile once per user (not on every page change).
+    const authState = store.getState().auth;
+    let admin = authState.admin;
+    const alreadyLoaded = authState.profileLoaded && admin !== null && admin.id === session.user.id;
+    if (!alreadyLoaded) {
+      const profile = await fetchMyAdminProfile(session.user.id);
+      store.dispatch(setAdminProfile(profile));
+      admin = profile.admin;
+    }
+
+    if (admin === null || admin.status !== "active") {
+      throw redirect({ to: "/AccessPending" });
+    }
   },
 });
 
-console.log("Landed on: ", window.location.href);
-
-function RouteComponent() {
+function MainLayout() {
   const pathname = useLocation({ select: (location) => location.pathname });
-  const navigate = useNavigate();
   const router = useRouter();
+  const isHomePage = pathname === "/Home";
 
   return (
     <SidebarProvider>
-      <Sidebar variant="floating" collapsible="icon" className="group-data-[side=left]:border-r-0">
-        <SidebarHeader>Flux</SidebarHeader>
-        <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip="Home: overview dashboard"
-                    isActive={pathname === "/Home"}
-                    render={<Link to="/Home" />}
-                  >
-                    <LayoutDashboard data-icon="inline-start" />
-                    Home
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-          <SidebarGroup>
-            <SidebarGroupLabel>Users</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip="All users: view and manage accounts"
-                    isActive={pathname === "/users"}
-                    render={<Link to="/Users" />}
-                  >
-                    <Users data-icon="inline-start" />
-                    All users
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Verification: review identity checks">
-                    <ShieldCheck data-icon="inline-start" />
-                    Verification
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-          <SidebarGroup>
-            <SidebarGroupLabel>Cars</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip="All cars: view and manage vehicles"
-                    isActive={pathname === "/users"}
-                    render={<Link to="/Users" />}
-                  >
-                    <Car data-icon="inline-start" />
-                    All Cars
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Car locations: see where vehicles are">
-                    <MapPinned data-icon="inline-start" />
-                    Locations
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Car complaints: review and resolve">
-                    <MessageSquareWarning data-icon="inline-start" />
-                    Complaints
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Car queries: answer open questions">
-                    <CircleQuestionMark data-icon="inline-start" />
-                    Queries
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-          <SidebarGroup>
-            <SidebarGroupLabel>Drivers</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip="All drivers: view and manage drivers"
-                    isActive={pathname === "/users"}
-                    render={<Link to="/Users" />}
-                  >
-                    <IdCard data-icon="inline-start" />
-                    All Drivers
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Driver locations: see where drivers are">
-                    <Navigation data-icon="inline-start" />
-                    Locations
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Driver complaints: review and resolve">
-                    <MessageCircleWarning data-icon="inline-start" />
-                    Complaints
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-          <SidebarGroup>
-            <SidebarGroupLabel>Admins</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip="All admins: view and manage admin accounts"
-                    isActive={pathname === "/users"}
-                    render={<Link to="/Users" />}
-                  >
-                    <UserCog data-icon="inline-start" />
-                    All Admins
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Access control: manage roles and permissions">
-                    <KeyRound data-icon="inline-start" />
-                    Access Control
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Logs: review system activity">
-                    <ScrollText data-icon="inline-start" />
-                    Logs
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Notifications: view alerts and updates">
-                    <Bell data-icon="inline-start" />
-                    Notifications
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-        <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip="Log out of your account"
-                onClick={async () => {
-                  const { error } = await supabase.auth.signOut({ scope: "local" });
-                  if (error) {
-                    toast.error("Couldn't Signout!");
-                    return;
-                  }
-                  await navigate({ to: "/", replace: true });
-                }}
-              >
-                <LogOut />
-                <span>Logout</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
-      </Sidebar>
+      <AppSidebar />
 
       <SidebarInset>
-        <SidebarTrigger />
-        {pathname !== "/Home" && (
-          <Button className="mt-2 w-fit" variant="ghost" onClick={() => router.history.back()}>
-            <ArrowLeft data-icon="inline-start" />
-            Back
-          </Button>
-        )}
-        <Outlet />
+        {/* Top bar: open/close the sidebar, and go back */}
+        <header className="flex h-14 items-center gap-2 px-4">
+          <SidebarTrigger />
+          {!isHomePage && (
+            <Button variant="ghost" size="sm" onClick={() => router.history.back()}>
+              <ArrowLeft data-icon="inline-start" />
+              Back
+            </Button>
+          )}
+        </header>
+
+        {/* The current page */}
+        <main className="flex flex-1 flex-col gap-6 px-4 pb-10 md:px-8">
+          <Outlet />
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );
