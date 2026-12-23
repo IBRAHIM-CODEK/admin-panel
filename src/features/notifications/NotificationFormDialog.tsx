@@ -1,10 +1,9 @@
 // ---------------------------------------------------------------------
 // Pop-up form to create a notification draft or edit an existing draft.
 // Pass `notification={null}` to create.
-// When the audience is "One user", a second dropdown
-// appears to pick that person.
+// "One user" shows a search box to find that person.
+// "App versions" shows the versions customers run, to tick.
 // ---------------------------------------------------------------------
-import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
 import { toast } from "sonner";
@@ -20,27 +19,30 @@ import {
 import { FieldGroup } from "@/components/ui/field";
 import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { SelectField, TextareaField, TextField } from "@/components/form/FormFields";
-import type { SelectOption } from "@/types/options";
 import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
-import {
-  createNotification,
-  fetchUserOptions,
-  updateNotification,
-} from "@/services/notificationsService";
-import type { NotificationInput, RecipientOption } from "@/services/notificationsService";
+import { createNotification, updateNotification } from "@/services/notificationsService";
+import type { NotificationInput } from "@/services/notificationsService";
 import type { AppNotification } from "@/types/database";
-import { AUDIENCE_OPTIONS } from "./notificationOptions";
+import { AppVersionsField } from "./AppVersionsField";
+import { APP_PLATFORM_OPTIONS, AUDIENCE_OPTIONS } from "./notificationOptions";
+import { UserPickerField } from "./UserPickerField";
 
 // Same rules as the database constraints on public.notifications.
 const notificationSchema = Yup.object({
   title: Yup.string().trim().max(120, "Use 120 characters or fewer").required("Enter a title"),
   body: Yup.string().trim().max(2000, "Use 2000 characters or fewer").required("Enter a message"),
-  audience: Yup.string().oneOf(["all_users", "admins", "single_user"]).required(),
+  audience: Yup.string().oneOf(["all_users", "admins", "single_user", "app_versions"]).required(),
   user_id: Yup.string().when("audience", {
     is: "single_user",
-    then: (schema) => schema.required("Pick a user"),
+    then: (schema) => schema.required("Find and pick a user"),
   }),
+  app_versions: Yup.array(Yup.string().required()).when("audience", {
+    is: "app_versions",
+    then: (schema) =>
+      schema.min(1, "Tick at least one version").max(20, "Pick 20 versions or fewer"),
+  }),
+  app_platform: Yup.string().oneOf(["", "ios", "android"]),
 });
 
 // Editing a draft also needs a reason (it is kept in the logs).
@@ -62,12 +64,28 @@ interface NotificationFormDialogProps {
 // Work out the starting values of the form.
 function getInitialValues(notification: AppNotification | null): NotificationFormValues {
   if (notification === null) {
-    return { title: "", body: "", audience: "all_users", user_id: "", reason: "" };
+    return {
+      title: "",
+      body: "",
+      audience: "all_users",
+      user_id: "",
+      app_versions: [],
+      app_platform: "",
+      reason: "",
+    };
   }
 
   let userId = "";
   if (notification.user_id !== null) {
     userId = notification.user_id;
+  }
+  let appVersions: string[] = [];
+  if (notification.app_versions !== null) {
+    appVersions = notification.app_versions;
+  }
+  let appPlatform = "";
+  if (notification.app_platform !== null) {
+    appPlatform = notification.app_platform;
   }
 
   return {
@@ -75,17 +93,10 @@ function getInitialValues(notification: AppNotification | null): NotificationFor
     body: notification.body,
     audience: notification.audience,
     user_id: userId,
+    app_versions: appVersions,
+    app_platform: appPlatform,
     reason: "",
   };
-}
-
-// Build a dropdown list of people, with an empty "Choose..." first.
-function buildRecipientOptions(people: RecipientOption[], placeholder: string): SelectOption[] {
-  const options: SelectOption[] = [{ value: "", label: placeholder }];
-  for (const person of people) {
-    options.push({ value: person.id, label: `${person.full_name} (${person.email})` });
-  }
-  return options;
 }
 
 export function NotificationFormDialog({
@@ -94,33 +105,6 @@ export function NotificationFormDialog({
   notification,
   onSaved,
 }: NotificationFormDialogProps) {
-  const [users, setUsers] = useState<RecipientOption[]>([]);
-
-  // Load the list of users when the dialog opens.
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    let cancelled = false;
-
-    async function loadRecipients() {
-      try {
-        const loadedUsers = await fetchUserOptions();
-        if (cancelled) {
-          return;
-        }
-        setUsers(loadedUsers);
-      } catch (error) {
-        toast.error(getErrorMessage(error));
-      }
-    }
-
-    void loadRecipients();
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
-
   async function handleSubmit(values: NotificationFormValues) {
     try {
       if (notification === null) {
@@ -147,7 +131,7 @@ export function NotificationFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
@@ -167,12 +151,17 @@ export function NotificationFormDialog({
                 <TextareaField name="body" label="Message" rows={4} />
                 <SelectField name="audience" label="Send to" options={AUDIENCE_OPTIONS} />
 
-                {formik.values.audience === "single_user" && (
-                  <SelectField
-                    name="user_id"
-                    label="User"
-                    options={buildRecipientOptions(users, "Choose a user")}
-                  />
+                {formik.values.audience === "single_user" && <UserPickerField name="user_id" />}
+
+                {formik.values.audience === "app_versions" && (
+                  <>
+                    <SelectField
+                      name="app_platform"
+                      label="Phones"
+                      options={APP_PLATFORM_OPTIONS}
+                    />
+                    <AppVersionsField name="app_versions" platform={formik.values.app_platform} />
+                  </>
                 )}
 
                 {notification !== null && <ChangeReasonField />}

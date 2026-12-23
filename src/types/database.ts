@@ -265,7 +265,10 @@ export interface CarQuery {
   updated_at: string;
 }
 
-export type NotificationAudience = "all_users" | "admins" | "single_user";
+export type NotificationAudience = "all_users" | "admins" | "single_user" | "app_versions";
+
+// The phones the customer app runs on.
+export type AppPlatform = "ios" | "android";
 export type NotificationStatus = "draft" | "sent";
 
 export interface AppNotification {
@@ -274,11 +277,36 @@ export interface AppNotification {
   body: string;
   audience: NotificationAudience;
   user_id: string | null;
+  // Only for the "app_versions" audience, e.g. ["1.2.3"].
+  app_versions: string[] | null;
+  // Only for "app_versions": one platform, or null for both.
+  app_platform: AppPlatform | null;
   status: NotificationStatus;
   created_by: string | null;
   sent_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// One installed copy of the customer app (reported by the app itself).
+export interface UserDevice {
+  id: string;
+  user_id: string;
+  device_key: string;
+  platform: AppPlatform;
+  app_version: string;
+  push_token: string | null;
+  last_seen_at: string;
+  created_at: string;
+}
+
+// One row of the app_versions_in_use view.
+export interface AppVersionInUse {
+  app_version: string;
+  platform: AppPlatform;
+  device_count: number;
+  user_count: number;
+  last_seen_at: string;
 }
 
 export type AuditAction = "insert" | "update" | "delete";

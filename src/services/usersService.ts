@@ -6,7 +6,13 @@ import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
-import type { AppUser, Complaint, UserStatus, VerificationRequest } from "@/types/database";
+import type {
+  AppUser,
+  Complaint,
+  UserDevice,
+  UserStatus,
+  VerificationRequest,
+} from "@/types/database";
 import type { PagedResult } from "@/types/lists";
 
 // How many complaints the user details page shows.
@@ -157,6 +163,19 @@ export async function fetchVerificationsForUser(userId: string): Promise<Verific
     throw new Error(error.message);
   }
   return data as VerificationRequest[];
+}
+
+// The phones this user runs the customer app on, last opened first.
+export async function fetchDevicesForUser(userId: string): Promise<UserDevice[]> {
+  const { data, error } = await supabase
+    .from("user_devices")
+    .select("*")
+    .eq("user_id", userId)
+    .order("last_seen_at", { ascending: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as UserDevice[];
 }
 
 // A complaint with the plate of the car it is about.
