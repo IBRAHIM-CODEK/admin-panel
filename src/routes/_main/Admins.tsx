@@ -1,9 +1,11 @@
 // ---------------------------------------------------------------------
 // All admins page: everyone who can sign in to this panel.
-// New sign-ups appear here as "pending" until someone approves them.
+// Admins are invite-only: the super admin adds them here with a name,
+// email, password and role ("Add admin"). There is no public sign-up.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableCard } from "@/components/shared/TableCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
+import { AddAdminDialog } from "@/features/admins/AddAdminDialog";
 import { AdminFormDialog } from "@/features/admins/AdminFormDialog";
 import { ADMIN_STATUS_FILTER_OPTIONS } from "@/features/admins/adminOptions";
 import { getErrorMessage } from "@/lib/errors";
@@ -57,6 +60,7 @@ function AdminsPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [editingAdmin, setEditingAdmin] = useState<AdminWithRole | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [addFormOpen, setAddFormOpen] = useState(false);
 
   // Load the table again whenever a filter or the page changes.
   useEffect(() => {
@@ -130,7 +134,7 @@ function AdminsPage() {
         <ConfirmDialog
           triggerLabel="Remove"
           title="Remove this admin?"
-          description="They will lose access to the admin panel. Their login account is kept, so they can ask for access again."
+          description="They will no longer be able to sign in to the admin panel. You can add them again later with Add admin."
           confirmLabel="Remove admin"
           destructive
           onConfirm={() => handleRemove(admin)}
@@ -189,7 +193,15 @@ function AdminsPage() {
     <>
       <PageHeader
         title="All admins"
-        description="People who can sign in to this panel. New sign-ups appear as Pending until the super admin gives them a role and sets them to Active."
+        description="People who can sign in to this panel. Only the super admin can add new admins."
+        actions={
+          canEdit && (
+            <Button onClick={() => setAddFormOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
+              Add admin
+            </Button>
+          )
+        }
       />
 
       <TableCard
@@ -236,6 +248,13 @@ function AdminsPage() {
         open={formOpen}
         onOpenChange={setFormOpen}
         admin={editingAdmin}
+        roles={roles}
+        onSaved={reloadTable}
+      />
+
+      <AddAdminDialog
+        open={addFormOpen}
+        onOpenChange={setAddFormOpen}
         roles={roles}
         onSaved={reloadTable}
       />

@@ -2,6 +2,7 @@
 // All database calls for the "admins" table (people who can use this panel).
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/utils/supabase";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/database";
@@ -81,6 +82,38 @@ export async function updateAdmin(adminId: string, input: AdminInput): Promise<v
   if (data.length === 0) {
     throw new Error("You are not allowed to change this admin.");
   }
+}
+
+// The values the "Add admin" form sends.
+export interface NewAdminInput {
+  full_name: string;
+  email: string;
+  password: string;
+  role_id: string;
+}
+
+// Add a new admin (super admin only). The create-admin Edge Function
+// makes their login with this email and password and adds them as an
+// active admin with the chosen role. See supabase/functions/create-admin.
+export async function createAdmin(input: NewAdminInput): Promise<void> {
+  const { error } = await supabase.functions.invoke("create-admin", { body: input });
+  if (error === null) {
+    return;
+  }
+
+  // The function answers with { error: "message" } when it refuses.
+  let message = error.message;
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const body = await error.context.json();
+      if (typeof body.error === "string") {
+        message = body.error;
+      }
+    } catch {
+      // Not JSON: keep the general message.
+    }
+  }
+  throw new Error(message);
 }
 
 // Remove another admin's access. Their login account is kept.

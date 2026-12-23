@@ -1,10 +1,25 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Spinner } from "@/components/ui/spinner";
-import { supabase } from "@/utils/supabase";
+import { getLoginErrorFromAddress } from "@/lib/loginErrors";
+import { startAddress, supabase } from "@/utils/supabase";
+
+// The starting address is only checked once. Later visits to "/" (for
+// example after logging out) must not show an old error again.
+let startAddressChecked = false;
 
 export const Route = createFileRoute("/")({
   pendingComponent: PendingScreen,
   beforeLoad: async () => {
+    // Coming back from "Login with Google" with a refusal (for example an
+    // email the super admin never added)? Show why on the Login page.
+    if (!startAddressChecked) {
+      startAddressChecked = true;
+      const loginError = getLoginErrorFromAddress(startAddress);
+      if (loginError !== "") {
+        throw redirect({ to: "/Login", search: { error: loginError }, replace: true });
+      }
+    }
+
     const {
       data: { session },
     } = await supabase.auth.getSession();
