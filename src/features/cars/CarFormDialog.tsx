@@ -2,6 +2,7 @@
 // Pop-up form to create a new car or edit an existing one.
 // Pass `car={null}` to create, or a car to edit.
 // ---------------------------------------------------------------------
+import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
 import { toast } from "sonner";
@@ -19,8 +20,15 @@ import { SelectField, TextField } from "@/components/form/FormFields";
 import { getErrorMessage } from "@/lib/errors";
 import { createCar, updateCar } from "@/services/carsService";
 import type { CarInput } from "@/services/carsService";
-import type { Car } from "@/types/database";
-import { CAR_STATUS_OPTIONS } from "./carOptions";
+import { fetchBranches } from "@/services/branchesService";
+import type { Branch, Car } from "@/types/database";
+import type { SelectOption } from "@/types/options";
+import {
+  CAR_CATEGORY_OPTIONS,
+  CAR_FUEL_TYPE_OPTIONS,
+  CAR_STATUS_OPTIONS,
+  CAR_TRANSMISSION_OPTIONS,
+} from "./carOptions";
 
 // Allowed values. Keep in step with the database constraints on cars.
 const MIN_CAR_YEAR = 1980;
@@ -29,6 +37,8 @@ const MIN_SEATS = 1;
 const MAX_SEATS = 20;
 // Seats filled in for a new car.
 const DEFAULT_SEATS = 5;
+const MAX_DAILY_RATE = 10000;
+const MAX_ODOMETER_KM = 2000000;
 
 const YEAR_RANGE_MESSAGE = `Year must be between ${MIN_CAR_YEAR} and ${MAX_CAR_YEAR}`;
 const SEATS_RANGE_MESSAGE = `Seats must be a whole number from ${MIN_SEATS} to ${MAX_SEATS}`;
@@ -43,6 +53,16 @@ function isYearInRange(value: string | undefined): boolean {
 function isSeatCountInRange(value: string | undefined): boolean {
   const seats = Number(value);
   return Number.isInteger(seats) && seats >= MIN_SEATS && seats <= MAX_SEATS;
+}
+
+function isDailyRateInRange(value: string | undefined): boolean {
+  const rate = Number(value);
+  return rate >= 0 && rate <= MAX_DAILY_RATE;
+}
+
+function isOdometerInRange(value: string | undefined): boolean {
+  const kilometres = Number(value);
+  return Number.isInteger(kilometres) && kilometres >= 0 && kilometres <= MAX_ODOMETER_KM;
 }
 
 // Same rules as the database constraints, so errors show before saving.
@@ -63,7 +83,44 @@ const carSchema = Yup.object({
     .trim()
     .matches(/^[A-HJ-NPR-Z0-9]{17}$/i, "A VIN is 17 letters and numbers (no I, O or Q)"),
   status: Yup.string().oneOf(["available", "in_use", "maintenance", "inactive"]).required(),
+  category: Yup.string().required(),
+  transmission: Yup.string().required(),
+  fuel_type: Yup.string().required(),
+  daily_rate: Yup.string()
+    .required("Enter the price per day")
+    .test("rate-range", `Price must be between 0 and ${MAX_DAILY_RATE}`, isDailyRateInRange),
+  odometer_km: Yup.string()
+    .required("Enter the odometer reading")
+    .test("odometer-range", "Odometer must be a whole number of kilometres", isOdometerInRange),
+  image_url: Yup.string()
+    .trim()
+    .matches(/^https:\/\//, "The photo link must start with https://"),
 });
+
+// A car can have no home branch.
+const NO_BRANCH_OPTION: SelectOption = { value: "", label: "No home branch" };
+
+// Dropdown options for the home branch. Closed branches are listed
+// too (marked "closed"), so a car whose branch closed still shows it.
+function buildBranchOptions(branches: Branch[]): SelectOption[] {
+  const options: SelectOption[] = [NO_BRANCH_OPTION];
+  for (const branch of branches) {
+    let label = branch.name;
+    if (!branch.is_active) {
+      label = branch.name + " (closed)";
+    }
+    options.push({ value: branch.id, label: label });
+  }
+  return options;
+}
+
+// The form's text boxes need "" instead of null.
+function nullToEmpty(value: string | null): string {
+  if (value === null) {
+    return "";
+  }
+  return value;
+}
 
 interface CarFormDialogProps {
   open: boolean;
@@ -86,6 +143,15 @@ function getInitialValues(car: Car | null): CarInput {
       seats: String(DEFAULT_SEATS),
       vin: "",
       status: "available",
+      category: "economy",
+      transmission: "automatic",
+      fuel_type: "petrol",
+      daily_rate: "",
+      odometer_km: "0",
+      branch_id: "",
+      registration_expiry: "",
+      insurance_expiry: "",
+      image_url: "",
     };
   }
 
@@ -107,10 +173,28 @@ function getInitialValues(car: Car | null): CarInput {
     seats: String(car.seats),
     vin: vin,
     status: car.status,
+    category: car.category,
+    transmission: car.transmission,
+    fuel_type: car.fuel_type,
+    daily_rate: String(car.daily_rate),
+    odometer_km: String(car.odometer_km),
+    branch_id: nullToEmpty(car.branch_id),
+    registration_expiry: nullToEmpty(car.registration_expiry),
+    insurance_expiry: nullToEmpty(car.insurance_expiry),
+    image_url: nullToEmpty(car.image_url),
   };
 }
 
 export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialogProps) {
+  const [branchOptions, setBranchOptions] = useState<SelectOption[]>([NO_BRANCH_OPTION]);
+
+  // Load the branches once, for the "Home branch" dropdown.
+  useEffect(() => {
+    fetchBranches()
+      .then((branches) => setBranchOptions(buildBranchOptions(branches)))
+      .catch((error: unknown) => toast.error(getErrorMessage(error)));
+  }, []);
+
   async function handleSubmit(values: CarInput) {
     try {
       let savedCar: Car;
@@ -138,7 +222,7 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -163,7 +247,43 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   <TextField name="color" label="Colour (optional)" />
                 </div>
                 <TextField name="vin" label="VIN (optional)" />
-                <SelectField name="status" label="Status" options={CAR_STATUS_OPTIONS} />
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <SelectField name="category" label="Category" options={CAR_CATEGORY_OPTIONS} />
+                  <SelectField
+                    name="transmission"
+                    label="Gearbox"
+                    options={CAR_TRANSMISSION_OPTIONS}
+                  />
+                  <SelectField name="fuel_type" label="Fuel" options={CAR_FUEL_TYPE_OPTIONS} />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField name="daily_rate" label="Price per day ($)" type="number" />
+                  <TextField name="odometer_km" label="Odometer (km)" type="number" />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <SelectField name="branch_id" label="Home branch" options={branchOptions} />
+                  <SelectField name="status" label="Status" options={CAR_STATUS_OPTIONS} />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    name="registration_expiry"
+                    label="Registration expires (optional)"
+                    type="date"
+                  />
+                  <TextField
+                    name="insurance_expiry"
+                    label="Insurance expires (optional)"
+                    type="date"
+                  />
+                </div>
+                <TextField
+                  name="image_url"
+                  label="Photo link (optional)"
+                  type="url"
+                  placeholder="https://..."
+                  description="Shown on the customer website."
+                />
               </FieldGroup>
 
               <DialogFooter>

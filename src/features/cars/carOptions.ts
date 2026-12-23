@@ -16,3 +16,40 @@ export const CAR_STATUS_FILTER_OPTIONS: SelectOption[] = [
   { value: "all", label: "All statuses" },
   ...CAR_STATUS_OPTIONS,
 ];
+
+// Size / class of car. Customers search by this on the website.
+export const CAR_CATEGORY_OPTIONS: SelectOption[] = [
+  { value: "economy", label: "Economy" },
+  { value: "compact", label: "Compact" },
+  { value: "midsize", label: "Midsize" },
+  { value: "suv", label: "SUV" },
+  { value: "van", label: "Van" },
+  { value: "luxury", label: "Luxury" },
+];
+
+export const CAR_CATEGORY_FILTER_OPTIONS: SelectOption[] = [
+  { value: "all", label: "All categories" },
+  ...CAR_CATEGORY_OPTIONS,
+];
+
+export const CAR_TRANSMISSION_OPTIONS: SelectOption[] = [
+  { value: "automatic", label: "Automatic" },
+  { value: "manual", label: "Manual" },
+];
+
+export const CAR_FUEL_TYPE_OPTIONS: SelectOption[] = [
+  { value: "petrol", label: "Petrol" },
+  { value: "diesel", label: "Diesel" },
+  { value: "hybrid", label: "Hybrid" },
+  { value: "electric", label: "Electric" },
+];
+
+// "suv" -> "SUV": the label shown for a category value.
+export function getCategoryLabel(category: string): string {
+  for (const option of CAR_CATEGORY_OPTIONS) {
+    if (option.value === category) {
+      return option.label;
+    }
+  }
+  return category;
+}

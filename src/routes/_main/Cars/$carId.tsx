@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// Car details page: vehicle info, latest location,
+// Car details page: vehicle info, rental details, latest location,
 // recent complaints and recent questions about this car.
 // Admins with "cars.write" can edit or delete the car here.
 // ---------------------------------------------------------------------
@@ -24,8 +24,18 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
+import { ExpiryDate } from "@/features/cars/ExpiryDate";
+import { getCategoryLabel } from "@/features/cars/carOptions";
 import { getErrorMessage } from "@/lib/errors";
-import { formatDate, formatDateTime, formatSpeed, mapLink, showValue } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatLabel,
+  formatMoney,
+  formatSpeed,
+  mapLink,
+  showValue,
+} from "@/lib/format";
 import { useHasPermission } from "@/store/hooks";
 import {
   deleteCar,
@@ -34,7 +44,8 @@ import {
   fetchLatestLocationForCar,
   fetchQueriesForCar,
 } from "@/services/carsService";
-import type { Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
+import { fetchBranchById } from "@/services/branchesService";
+import type { Branch, Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Cars/$carId")({
@@ -48,6 +59,8 @@ function CarDetailsPage() {
   const canEdit = useHasPermission("cars.write");
 
   const [car, setCar] = useState<Car | null>(null);
+  // The car's home branch, or null if it has none.
+  const [branch, setBranch] = useState<Branch | null>(null);
   const [location, setLocation] = useState<CarLatestLocation | null>(null);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [queries, setQueries] = useState<CarQuery[]>([]);
@@ -70,10 +83,16 @@ function CarDetailsPage() {
           fetchComplaintsForCar(carId),
           fetchQueriesForCar(carId),
         ]);
+        // The branch needs the car's branch_id, so it loads after the car.
+        let loadedBranch: Branch | null = null;
+        if (loadedCar.branch_id !== null) {
+          loadedBranch = await fetchBranchById(loadedCar.branch_id);
+        }
         if (cancelled) {
           return;
         }
         setCar(loadedCar);
+        setBranch(loadedBranch);
         setLocation(loadedLocation);
         setComplaints(loadedComplaints);
         setQueries(loadedQueries);
@@ -93,6 +112,20 @@ function CarDetailsPage() {
       cancelled = true;
     };
   }, [carId]);
+
+  // After an edit, show the saved car and load its (maybe new) branch.
+  async function showSavedCar(savedCar: Car) {
+    setCar(savedCar);
+    if (savedCar.branch_id === null) {
+      setBranch(null);
+      return;
+    }
+    try {
+      setBranch(await fetchBranchById(savedCar.branch_id));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  }
 
   async function handleDelete() {
     try {
@@ -116,6 +149,20 @@ function CarDetailsPage() {
 
   if (errorMessage !== "" || car === null) {
     return <PageHeader title="Car not found" description={errorMessage} />;
+  }
+
+  let branchName = "No home branch";
+  if (branch !== null) {
+    branchName = branch.name;
+  }
+
+  let photo = <span className="text-muted-foreground">No photo</span>;
+  if (car.image_url !== null) {
+    photo = (
+      <a href={car.image_url} target="_blank" rel="noreferrer" className="underline">
+        Open photo
+      </a>
+    );
   }
 
   // --- The page ---
@@ -157,6 +204,24 @@ function CarDetailsPage() {
           <DetailItem label="VIN">{showValue(car.vin)}</DetailItem>
           <DetailItem label="Added">{formatDateTime(car.created_at)}</DetailItem>
           <DetailItem label="Last updated">{formatDateTime(car.updated_at)}</DetailItem>
+        </DetailGrid>
+      </InfoCard>
+
+      <InfoCard title="Rental">
+        <DetailGrid>
+          <DetailItem label="Category">{getCategoryLabel(car.category)}</DetailItem>
+          <DetailItem label="Price per day">{formatMoney(car.daily_rate)}</DetailItem>
+          <DetailItem label="Home branch">{branchName}</DetailItem>
+          <DetailItem label="Gearbox">{formatLabel(car.transmission)}</DetailItem>
+          <DetailItem label="Fuel">{formatLabel(car.fuel_type)}</DetailItem>
+          <DetailItem label="Odometer">{car.odometer_km.toLocaleString("en-AU")} km</DetailItem>
+          <DetailItem label="Registration expires">
+            <ExpiryDate day={car.registration_expiry} />
+          </DetailItem>
+          <DetailItem label="Insurance expires">
+            <ExpiryDate day={car.insurance_expiry} />
+          </DetailItem>
+          <DetailItem label="Photo">{photo}</DetailItem>
         </DetailGrid>
       </InfoCard>
 
@@ -253,7 +318,7 @@ function CarDetailsPage() {
         open={formOpen}
         onOpenChange={setFormOpen}
         car={car}
-        onSaved={(savedCar) => setCar(savedCar)}
+        onSaved={(savedCar) => void showSavedCar(savedCar)}
       />
     </>
   );

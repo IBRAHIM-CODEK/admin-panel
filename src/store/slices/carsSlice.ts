@@ -27,6 +27,7 @@ const initialState: CarsState = {
   filters: {
     search: "",
     status: "all",
+    category: "all",
     page: 1,
   },
   latestRequestId: "",
@@ -45,6 +46,10 @@ const carsSlice = createSlice({
     // Changing a filter always goes back to page 1.
     setCarsSearch(state, action: PayloadAction<string>) {
       state.filters.search = action.payload;
+      state.filters.page = 1;
+    },
+    setCarsCategoryFilter(state, action: PayloadAction<string>) {
+      state.filters.category = action.payload;
       state.filters.page = 1;
     },
     setCarsStatusFilter(state, action: PayloadAction<string>) {
@@ -79,5 +84,6 @@ const carsSlice = createSlice({
   },
 });
 
-export const { setCarsSearch, setCarsStatusFilter, setCarsPage } = carsSlice.actions;
+export const { setCarsSearch, setCarsCategoryFilter, setCarsStatusFilter, setCarsPage } =
+  carsSlice.actions;
 export default carsSlice.reducer;

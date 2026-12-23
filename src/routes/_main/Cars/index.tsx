@@ -22,12 +22,17 @@ import { TableCard } from "@/components/shared/TableCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
-import { CAR_STATUS_FILTER_OPTIONS } from "@/features/cars/carOptions";
-import { formatDate, showValue } from "@/lib/format";
+import {
+  CAR_CATEGORY_FILTER_OPTIONS,
+  CAR_STATUS_FILTER_OPTIONS,
+  getCategoryLabel,
+} from "@/features/cars/carOptions";
+import { formatMoney } from "@/lib/format";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadCars,
   setCarsPage,
+  setCarsCategoryFilter,
   setCarsSearch,
   setCarsStatusFilter,
 } from "@/store/slices/carsSlice";
@@ -80,11 +85,11 @@ function CarsPage() {
           {car.make} {car.model}
         </TableCell>
         <TableCell>{car.year}</TableCell>
-        <TableCell className="text-muted-foreground">{showValue(car.color)}</TableCell>
+        <TableCell>{getCategoryLabel(car.category)}</TableCell>
+        <TableCell>{formatMoney(car.daily_rate)}</TableCell>
         <TableCell>
           <StatusBadge value={car.status} />
         </TableCell>
-        <TableCell className="text-muted-foreground">{formatDate(car.created_at)}</TableCell>
       </LinkRow>
     ));
   }
@@ -113,6 +118,12 @@ function CarsPage() {
               onSearch={(text) => dispatch(setCarsSearch(text))}
             />
             <FilterSelect
+              label="Filter by category"
+              value={filters.category}
+              options={CAR_CATEGORY_FILTER_OPTIONS}
+              onChange={(value) => dispatch(setCarsCategoryFilter(value))}
+            />
+            <FilterSelect
               label="Filter by status"
               value={filters.status}
               options={CAR_STATUS_FILTER_OPTIONS}
@@ -127,9 +138,9 @@ function CarsPage() {
               <TableHead>Plate</TableHead>
               <TableHead>Car</TableHead>
               <TableHead>Year</TableHead>
-              <TableHead>Colour</TableHead>
+              <TableHead>Category</TableHead>
+              <TableHead>Price / day</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Added</TableHead>
               <ArrowColumnHead />
             </TableRow>
           </TableHeader>
