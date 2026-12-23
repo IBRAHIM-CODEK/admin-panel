@@ -25,6 +25,7 @@ import { Route as MainCarsIndexRouteImport } from './routes/_main/Cars/index'
 import { Route as MainCarsComplaintsRouteImport } from './routes/_main/Cars/Complaints'
 import { Route as MainCarsLocationsRouteImport } from './routes/_main/Cars/Locations'
 import { Route as MainCarsQueriesRouteImport } from './routes/_main/Cars/Queries'
+import { Route as MainComplaintsComplaintIdRouteImport } from './routes/_main/Complaints/$complaintId'
 import { Route as MainDriversIndexRouteImport } from './routes/_main/Drivers/index'
 import { Route as MainDriversComplaintsRouteImport } from './routes/_main/Drivers/Complaints'
 import { Route as MainDriversLocationsRouteImport } from './routes/_main/Drivers/Locations'
@@ -110,6 +111,12 @@ const MainCarsQueriesRoute = MainCarsQueriesRouteImport.update({
   path: '/Cars/Queries',
   getParentRoute: () => MainRoute,
 } as any)
+const MainComplaintsComplaintIdRoute =
+  MainComplaintsComplaintIdRouteImport.update({
+    id: '/Complaints/$complaintId',
+    path: '/Complaints/$complaintId',
+    getParentRoute: () => MainRoute,
+  } as any)
 const MainDriversIndexRoute = MainDriversIndexRouteImport.update({
   id: '/Drivers/',
   path: '/Drivers/',
@@ -150,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/Cars/Locations': typeof MainCarsLocationsRoute
   '/Cars/Queries': typeof MainCarsQueriesRoute
+  '/Complaints/$complaintId': typeof MainComplaintsComplaintIdRoute
   '/Drivers/Complaints': typeof MainDriversComplaintsRoute
   '/Drivers/Locations': typeof MainDriversLocationsRoute
   '/Users/$userId': typeof MainUsersUserIdRoute
@@ -171,6 +179,7 @@ export interface FileRoutesByTo {
   '/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/Cars/Locations': typeof MainCarsLocationsRoute
   '/Cars/Queries': typeof MainCarsQueriesRoute
+  '/Complaints/$complaintId': typeof MainComplaintsComplaintIdRoute
   '/Drivers/Complaints': typeof MainDriversComplaintsRoute
   '/Drivers/Locations': typeof MainDriversLocationsRoute
   '/Users/$userId': typeof MainUsersUserIdRoute
@@ -195,6 +204,7 @@ export interface FileRoutesById {
   '/_main/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/_main/Cars/Locations': typeof MainCarsLocationsRoute
   '/_main/Cars/Queries': typeof MainCarsQueriesRoute
+  '/_main/Complaints/$complaintId': typeof MainComplaintsComplaintIdRoute
   '/_main/Drivers/Complaints': typeof MainDriversComplaintsRoute
   '/_main/Drivers/Locations': typeof MainDriversLocationsRoute
   '/_main/Users/$userId': typeof MainUsersUserIdRoute
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/Cars/Complaints'
     | '/Cars/Locations'
     | '/Cars/Queries'
+    | '/Complaints/$complaintId'
     | '/Drivers/Complaints'
     | '/Drivers/Locations'
     | '/Users/$userId'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/Cars/Complaints'
     | '/Cars/Locations'
     | '/Cars/Queries'
+    | '/Complaints/$complaintId'
     | '/Drivers/Complaints'
     | '/Drivers/Locations'
     | '/Users/$userId'
@@ -262,6 +274,7 @@ export interface FileRouteTypes {
     | '/_main/Cars/Complaints'
     | '/_main/Cars/Locations'
     | '/_main/Cars/Queries'
+    | '/_main/Complaints/$complaintId'
     | '/_main/Drivers/Complaints'
     | '/_main/Drivers/Locations'
     | '/_main/Users/$userId'
@@ -390,6 +403,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainCarsQueriesRouteImport
       parentRoute: typeof MainRoute
     }
+    '/_main/Complaints/$complaintId': {
+      id: '/_main/Complaints/$complaintId'
+      path: '/Complaints/$complaintId'
+      fullPath: '/Complaints/$complaintId'
+      preLoaderRoute: typeof MainComplaintsComplaintIdRouteImport
+      parentRoute: typeof MainRoute
+    }
     '/_main/Drivers/': {
       id: '/_main/Drivers/'
       path: '/Drivers'
@@ -438,6 +458,7 @@ interface MainRouteChildren {
   MainCarsComplaintsRoute: typeof MainCarsComplaintsRoute
   MainCarsLocationsRoute: typeof MainCarsLocationsRoute
   MainCarsQueriesRoute: typeof MainCarsQueriesRoute
+  MainComplaintsComplaintIdRoute: typeof MainComplaintsComplaintIdRoute
   MainDriversComplaintsRoute: typeof MainDriversComplaintsRoute
   MainDriversLocationsRoute: typeof MainDriversLocationsRoute
   MainUsersUserIdRoute: typeof MainUsersUserIdRoute
@@ -456,6 +477,7 @@ const MainRouteChildren: MainRouteChildren = {
   MainCarsComplaintsRoute: MainCarsComplaintsRoute,
   MainCarsLocationsRoute: MainCarsLocationsRoute,
   MainCarsQueriesRoute: MainCarsQueriesRoute,
+  MainComplaintsComplaintIdRoute: MainComplaintsComplaintIdRoute,
   MainDriversComplaintsRoute: MainDriversComplaintsRoute,
   MainDriversLocationsRoute: MainDriversLocationsRoute,
   MainUsersUserIdRoute: MainUsersUserIdRoute,

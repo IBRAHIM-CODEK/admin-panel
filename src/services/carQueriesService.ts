@@ -1,0 +1,96 @@
+// ---------------------------------------------------------------------
+// All database calls for the "car_queries" table (questions users ask
+// about cars). Every function throws an Error if Supabase fails.
+// ---------------------------------------------------------------------
+import { supabase } from "@/utils/supabase";
+import { cleanSearchText } from "@/lib/format";
+import { PAGE_SIZE } from "@/types/database";
+import type { CarQuery, CarQueryStatus, PagedResult } from "@/types/database";
+
+// The filters the Car queries page can apply.
+export interface CarQueryFilters {
+  search: string;
+  // "all" or one of the query statuses
+  status: string;
+  page: number;
+}
+
+// A query plus the car plate, user name and answering admin's name.
+export interface CarQueryRow extends CarQuery {
+  car: { plate_number: string } | null;
+  user: { full_name: string } | null;
+  answered_admin: { full_name: string; email: string } | null;
+}
+
+// The related rows we ask Supabase to include with every query.
+const CAR_QUERY_SELECT =
+  "*, car:cars(plate_number), user:users(full_name), answered_admin:admins(full_name, email)";
+
+// The values the answer form sends.
+export interface CarQueryAnswerInput {
+  answer: string;
+  status: CarQueryStatus;
+}
+
+// Load one page of car queries that match the filters, newest first.
+export async function fetchCarQueries(filters: CarQueryFilters): Promise<PagedResult<CarQueryRow>> {
+  let query = supabase.from("car_queries").select(CAR_QUERY_SELECT, { count: "exact" });
+
+  // Search by subject.
+  const search = cleanSearchText(filters.search);
+  if (search !== "") {
+    query = query.ilike("subject", `%${search}%`);
+  }
+
+  if (filters.status !== "all") {
+    query = query.eq("status", filters.status);
+  }
+
+  // Only ask for the rows on this page.
+  const firstRow = (filters.page - 1) * PAGE_SIZE;
+  const lastRow = firstRow + PAGE_SIZE - 1;
+  query = query.order("created_at", { ascending: false }).range(firstRow, lastRow);
+
+  const { data, error, count } = await query;
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  let total = 0;
+  if (count !== null) {
+    total = count;
+  }
+
+  return { rows: data as CarQueryRow[], total: total };
+}
+
+// Save an answer and/or a new status.
+// answered_by and answered_at are filled in by the database.
+export async function answerCarQuery(
+  queryId: string,
+  input: CarQueryAnswerInput,
+): Promise<CarQueryRow> {
+  // An empty answer box is saved as null.
+  let answer: string | null = input.answer.trim();
+  if (answer === "") {
+    answer = null;
+  }
+
+  const { data, error } = await supabase
+    .from("car_queries")
+    .update({ answer: answer, status: input.status })
+    .eq("id", queryId)
+    .select(CAR_QUERY_SELECT)
+    .single();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as CarQueryRow;
+}
+
+export async function deleteCarQuery(queryId: string): Promise<void> {
+  const { error } = await supabase.from("car_queries").delete().eq("id", queryId);
+  if (error) {
+    throw new Error(error.message);
+  }
+}
