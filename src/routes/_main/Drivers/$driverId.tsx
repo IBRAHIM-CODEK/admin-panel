@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -203,14 +204,15 @@ function DriverDetailsPage() {
               <TableHead>Priority</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {complaints.length === 0 && (
-              <TableMessageRow columns={4} message="No complaints about this driver." />
+              <TableMessageRow columns={5} message="No complaints about this driver." />
             )}
             {complaints.map((complaint) => (
-              <TableRow key={complaint.id}>
+              <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
                 <TableCell className="font-medium">
                   <Link
                     to="/Complaints/$complaintId"
@@ -227,7 +229,7 @@ function DriverDetailsPage() {
                   <StatusBadge value={complaint.status} />
                 </TableCell>
                 <TableCell>{formatDate(complaint.created_at)}</TableCell>
-              </TableRow>
+              </ClickableRow>
             ))}
           </TableBody>
         </Table>

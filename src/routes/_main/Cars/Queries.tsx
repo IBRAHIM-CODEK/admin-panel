@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/_main/Cars/Queries")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 5;
+const COLUMN_COUNT = 6;
 
 function CarQueriesPage() {
   const dispatch = useAppDispatch();
@@ -65,7 +66,7 @@ function CarQueriesPage() {
     );
   } else {
     tableBody = rows.map((carQuery) => (
-      <TableRow key={carQuery.id}>
+      <ClickableRow key={carQuery.id} onOpen={() => setSelectedQuery(carQuery)} showArrow>
         <TableCell>
           <button
             type="button"
@@ -81,7 +82,7 @@ function CarQueriesPage() {
           <StatusBadge value={carQuery.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(carQuery.created_at)}</TableCell>
-      </TableRow>
+      </ClickableRow>
     ));
   }
 
@@ -114,6 +115,7 @@ function CarQueriesPage() {
               <TableHead>Asked by</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>

@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/_main/Users/")({
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 7;
 
 function UsersPage() {
   const dispatch = useAppDispatch();
@@ -67,7 +68,7 @@ function UsersPage() {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No users match these filters." />;
   } else {
     tableBody = rows.map((user) => (
-      <TableRow key={user.id}>
+      <ClickableRow key={user.id} href={`/Users/${user.id}`}>
         <TableCell>
           <Link
             to="/Users/$userId"
@@ -86,7 +87,7 @@ function UsersPage() {
           <StatusBadge value={user.verification_status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(user.created_at)}</TableCell>
-      </TableRow>
+      </ClickableRow>
     ));
   }
 
@@ -137,6 +138,7 @@ function UsersPage() {
               <TableHead>Status</TableHead>
               <TableHead>Verification</TableHead>
               <TableHead>Joined</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>

@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -37,7 +38,7 @@ import {
 } from "./complaintOptions";
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 7;
 
 // The name shown in the "Car" or "Driver" column for one complaint.
 function getSubjectName(complaint: ComplaintRow): string {
@@ -95,7 +96,7 @@ export function ComplaintsListPage({ subjectType }: ComplaintsListPageProps) {
     );
   } else {
     tableBody = rows.map((complaint) => (
-      <TableRow key={complaint.id}>
+      <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
         <TableCell>
           <Link
             to="/Complaints/$complaintId"
@@ -114,7 +115,7 @@ export function ComplaintsListPage({ subjectType }: ComplaintsListPageProps) {
           <StatusBadge value={complaint.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(complaint.created_at)}</TableCell>
-      </TableRow>
+      </ClickableRow>
     ));
   }
 
@@ -160,6 +161,7 @@ export function ComplaintsListPage({ subjectType }: ComplaintsListPageProps) {
               <TableHead>Priority</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>

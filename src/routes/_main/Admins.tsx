@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ClickableRow } from "@/components/shared/ClickableRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -156,8 +157,15 @@ function AdminsPage() {
         name = "—";
       }
 
+      // Admins who may edit can click the row to open the edit form.
+      // Nobody can edit their own row, so that row is not clickable.
+      let openRow: (() => void) | undefined = undefined;
+      if (canEdit && !isMyRow(admin)) {
+        openRow = () => openEditForm(admin);
+      }
+
       return (
-        <TableRow key={admin.id}>
+        <ClickableRow key={admin.id} onOpen={openRow}>
           <TableCell className="font-medium">
             <span className="flex items-center gap-2">
               {name}
@@ -171,7 +179,7 @@ function AdminsPage() {
           </TableCell>
           <TableCell className="text-muted-foreground">{formatDate(admin.created_at)}</TableCell>
           <TableCell className="text-right">{renderActions(admin)}</TableCell>
-        </TableRow>
+        </ClickableRow>
       );
     });
   }
