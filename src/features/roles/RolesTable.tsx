@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// The list of roles on the access control page. Click a role to show
+// The list of roles on the Roles page. Click a role to show
 // its permissions next to the list.
 // ---------------------------------------------------------------------
 import { Badge } from "@/components/ui/badge";

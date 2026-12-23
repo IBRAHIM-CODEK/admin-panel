@@ -28,12 +28,12 @@
 //
 // The super admin always gets every permission; you never list it.
 // After a permission exists, the super admin can give it to or take it
-// from any role on the Access control page.
+// from any role on the Roles page.
 // =====================================================================
 
 // Built-in roles that a NEW permission can be given to straight away.
 // This is only used the first time the permission is added; after that
-// the Access control page decides.
+// the Roles page decides.
 export type DefaultRole = "admin" | "support" | "viewer";
 
 // Every permission key, written out by hand. useHasPermission(), the
@@ -63,13 +63,14 @@ export type PermissionKey =
   | "notifications.read"
   | "notifications.write"
   | "admins.read"
+  | "roles.manage"
   | "logs.read";
 
 export interface PermissionDefinition {
   key: PermissionKey;
-  // Heading it appears under on the Access control page.
+  // Heading it appears under on the Roles page.
   group: string;
-  // Shown next to its checkbox on the Access control page.
+  // Shown next to its checkbox on the Roles page.
   description: string;
   // Built-in roles that get it when it is first added.
   defaultRoles: DefaultRole[];
@@ -219,13 +220,22 @@ export const PERMISSIONS: PermissionDefinition[] = [
   },
 
   // ---- Admins ----
-  // Managing admins and roles is not a permission: only the super admin
-  // can do it (see private.is_super_admin() in the migrations).
+  // Adding, editing and removing admins is not a permission: only the
+  // super admin can do it (see private.is_super_admin() in the migrations).
   {
     key: "admins.read",
     group: "Admins",
     description: "View admin accounts",
     defaultRoles: ["admin"],
+  },
+  // Role managers can create roles and change their permissions, but
+  // only with permissions their own role has, and never their own role.
+  // No built-in role gets it; the super admin gives it out.
+  {
+    key: "roles.manage",
+    group: "Admins",
+    description: "Create roles and choose their permissions",
+    defaultRoles: [],
   },
   {
     key: "logs.read",

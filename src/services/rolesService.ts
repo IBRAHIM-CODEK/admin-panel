@@ -1,6 +1,9 @@
 // ---------------------------------------------------------------------
 // Database calls for roles, permissions and the role_permissions links.
-// Used by the Access control page and the admin edit form.
+// Used by the Roles page and the admin edit form.
+//
+// Role managers (not the super admin) can only hand out permissions their
+// own role has, and can't change their own role; the database checks it.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
 import type { Permission, Role, RolePermission } from "@/types/database";
@@ -73,13 +76,27 @@ export async function fetchRolePermissions(): Promise<RolePermission[]> {
   return data as RolePermission[];
 }
 
+// Turn database errors about roles into plain words.
+function explainRoleError(message: string): string {
+  if (message.includes("roles_name_key")) {
+    return "A role with this name already exists.";
+  }
+  if (message.includes("roles_name_format")) {
+    return "Use 2–40 letters and spaces for the role name.";
+  }
+  if (message.includes("row-level security")) {
+    return "You can only give a role permissions your own role has.";
+  }
+  return message;
+}
+
 // Give a role a permission.
 export async function addPermissionToRole(roleId: string, permissionId: string): Promise<void> {
   const { error } = await supabase
     .from("role_permissions")
     .insert({ role_id: roleId, permission_id: permissionId });
   if (error) {
-    throw new Error(error.message);
+    throw new Error(explainRoleError(error.message));
   }
 }
 
@@ -102,22 +119,31 @@ export async function removePermissionFromRole(
   }
 }
 
-export interface RoleInput {
+export interface NewRoleInput {
+  // As typed, e.g. "Front desk". Saved as "front_desk".
   name: string;
   description: string;
+  permissionKeys: string[];
 }
 
-// Create a new (non-system) role with no permissions.
-export async function createRole(input: RoleInput): Promise<Role> {
-  const { data, error } = await supabase
-    .from("roles")
-    .insert({ name: input.name.trim(), description: input.description.trim() })
-    .select()
-    .single();
+// "Front desk" -> "front_desk": the form the database stores role names in.
+// formatLabel() turns it back into "Front desk" for display.
+export function toRoleName(typedName: string): string {
+  return typedName.trim().toLowerCase().split(/\s+/).join("_");
+}
+
+// Create a role and give it its permissions in one step (the database
+// function create_role does both, or neither). Returns the new role id.
+export async function createRoleWithPermissions(input: NewRoleInput): Promise<string> {
+  const { data, error } = await supabase.rpc("create_role", {
+    role_name: toRoleName(input.name),
+    role_description: input.description.trim(),
+    permission_keys: input.permissionKeys,
+  });
   if (error) {
-    throw new Error(error.message);
+    throw new Error(explainRoleError(error.message));
   }
-  return data as Role;
+  return data as string;
 }
 
 // Delete a custom role. Admins who had it are left without a role.

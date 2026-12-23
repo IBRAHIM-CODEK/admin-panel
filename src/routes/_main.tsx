@@ -14,6 +14,7 @@ import { store } from "@/store/store";
 import { setAdminProfile } from "@/store/slices/authSlice";
 import { fetchMyAdminProfile } from "@/services/adminProfileService";
 import { requireSession } from "@/lib/routeGuards";
+import { useRefreshMyAccess } from "@/features/admins/useRefreshMyAccess";
 
 export const Route = createFileRoute("/_main")({
   component: MainLayout,
@@ -41,6 +42,9 @@ function MainLayout() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const router = useRouter();
   const isHomePage = pathname === "/Home";
+
+  // Pick up role and temporary access changes while the panel is open.
+  useRefreshMyAccess();
 
   return (
     <SidebarProvider>

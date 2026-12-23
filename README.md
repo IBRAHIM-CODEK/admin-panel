@@ -117,9 +117,18 @@ UI also hides buttons you can't use:
 const canEdit = useHasPermission("users.write");
 ```
 
-Only the super admin can manage admins and roles. They change roles on
-the **Access control** page (hidden from everyone else) and approve,
-add, edit and remove admins on the **All admins** page. There is no
+Only the super admin can add, edit and remove admins (on the **All
+admins** page) and give **Temporary access**: extra permissions for one
+admin, for up to 30 days, with a reason. It ends by itself and can be
+taken back early; the database counts it in `private.has_permission()`,
+so every policy respects it.
+
+Roles are managed on the **Roles** page, by the super admin and by
+admins whose role has `roles.manage`. Role managers can only hand out
+permissions their own role has, can't change their own role, and can
+only delete roles nobody has, so they can't give themselves more power.
+A new role is created with its permissions in one step (the
+`create_role` database function). There is no
 public sign-up: **Add admin** asks for the new admin's name, email,
 password and role, and they sign in with that email and password (or
 with Google, if the email is a Google account). The form calls the
@@ -140,7 +149,7 @@ Every permission is listed once, in `src/config/permissions.ts`.
    ```ts
    {
      key: "reports.read",           // "area.action", lowercase
-     group: "Reports",              // heading on the Access control page
+     group: "Reports",              // heading on the Roles page
      description: "View reports",   // text next to its checkbox
      defaultRoles: ["admin"],       // built-in roles that get it straight away
    },
@@ -158,7 +167,7 @@ Every permission is listed once, in `src/config/permissions.ts`.
 The key is type-checked: `useHasPermission("report.raed")` fails the
 build. To rename a group or description, or remove a permission, edit
 the list and run step 2 again. After a permission exists, the super
-admin decides which roles have it on the Access control page; running
+admin decides which roles have it on the Roles page; running
 the sync again never undoes that.
 
 ## Git flow

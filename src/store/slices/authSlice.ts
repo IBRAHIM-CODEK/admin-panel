@@ -1,12 +1,12 @@
 // ---------------------------------------------------------------------
 // Auth state: the Supabase session plus the signed-in admin's profile
-// (their admin row, role name and permission keys).
+// (their admin row, role name, permission keys and temporary access).
 // ---------------------------------------------------------------------
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { Session, User } from "@supabase/supabase-js";
 import type { Admin } from "@/types/database";
-import type { MyAdminProfile } from "@/services/adminProfileService";
+import type { MyAdminProfile, MyTemporaryAccess } from "@/services/adminProfileService";
 
 interface AuthState {
   session: Session | null;
@@ -14,7 +14,11 @@ interface AuthState {
   loading: boolean;
   admin: Admin | null;
   roleName: string;
+  // Everything they may do now: their role + temporary access.
   permissions: string[];
+  // Only their role's permissions.
+  rolePermissions: string[];
+  temporaryAccess: MyTemporaryAccess[];
   // True once we have loaded the admin profile for the current user.
   profileLoaded: boolean;
 }
@@ -26,6 +30,8 @@ const initialState: AuthState = {
   admin: null,
   roleName: "",
   permissions: [],
+  rolePermissions: [],
+  temporaryAccess: [],
   profileLoaded: false,
 };
 
@@ -46,6 +52,8 @@ const authSlice = createSlice({
       state.admin = action.payload.admin;
       state.roleName = action.payload.roleName;
       state.permissions = action.payload.permissions;
+      state.rolePermissions = action.payload.rolePermissions;
+      state.temporaryAccess = action.payload.temporaryAccess;
       state.profileLoaded = true;
     },
     clearSession(state) {
@@ -55,6 +63,8 @@ const authSlice = createSlice({
       state.admin = null;
       state.roleName = "";
       state.permissions = [];
+      state.rolePermissions = [];
+      state.temporaryAccess = [];
       state.profileLoaded = false;
     },
   },

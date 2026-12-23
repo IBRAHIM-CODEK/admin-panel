@@ -26,6 +26,22 @@ export interface RolePermission {
   permission_id: string;
 }
 
+// An extra permission given to one admin for a while, on the Temporary
+// access page. It stops working at ends_at, or earlier if revoked_at is set.
+export interface TemporaryAccess {
+  id: string;
+  admin_id: string;
+  permission_id: string;
+  reason: string;
+  starts_at: string;
+  ends_at: string;
+  granted_by: string | null;
+  revoked_at: string | null;
+  revoked_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export type AdminStatus = "pending" | "active" | "suspended";
 
 export interface Admin {
