@@ -1,11 +1,14 @@
+// ---------------------------------------------------------------------
+// Car complaints page. The table itself lives in ComplaintsListPage,
+// which is shared with the Driver complaints page.
+// ---------------------------------------------------------------------
 import { createFileRoute } from "@tanstack/react-router";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { ComplaintsListPage } from "@/features/complaints/ComplaintsListPage";
 
-// Placeholder: this page is replaced by its feature branch.
 export const Route = createFileRoute("/_main/Cars/Complaints")({
-  component: PlaceholderPage,
+  component: CarComplaintsPage,
 });
 
-function PlaceholderPage() {
-  return <PageHeader title="Car complaints" description="This page is being built." />;
+function CarComplaintsPage() {
+  return <ComplaintsListPage subjectType="car" />;
 }
