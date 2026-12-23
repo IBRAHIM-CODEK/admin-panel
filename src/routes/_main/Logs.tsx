@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { SelectableRow } from "@/components/shared/SelectableRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -23,59 +23,44 @@ import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStat
 import { LogDetailsDialog } from "@/features/logs/LogDetailsDialog";
 import { LOG_ACTION_FILTER_OPTIONS, LOG_TABLE_FILTER_OPTIONS } from "@/features/logs/logOptions";
 import { formatDateTime, formatLabel } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   loadAuditLogs,
   setAuditLogsActionFilter,
   setAuditLogsPage,
   setAuditLogsSearch,
   setAuditLogsTableFilter,
-} from "@/Redux/slices/auditLogsSlice";
+} from "@/store/slices/auditLogsSlice";
 import type { AuditLog } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Logs")({
+  beforeLoad: () => requirePermission("logs.read"),
   component: LogsPage,
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 5;
 
 function LogsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.auditLogs);
-  const canRead = useHasPermission("logs.read");
-
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
+    (state) => state.auditLogs,
+  );
+  // The log shown in the details pop-up (null = pop-up closed).
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
 
   // Load the table again whenever a filter or the page changes.
   useEffect(() => {
-    if (!canRead) {
-      return;
-    }
     void dispatch(loadAuditLogs(filters));
-  }, [dispatch, filters, canRead]);
-
-  function openDetails(log: AuditLog) {
-    setSelectedLog(log);
-    setDetailsOpen(true);
-  }
-
-  if (!canRead) {
-    return (
-      <PageHeader
-        title="Logs"
-        description="You need the logs.read permission to view the audit log."
-      />
-    );
-  }
+  }, [dispatch, filters]);
 
   // Decide what goes in the table body.
   let tableBody;
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = (
       <TableMessageRow columns={COLUMN_COUNT} message="No log entries match these filters." />
@@ -92,7 +77,7 @@ function LogsPage() {
       }
 
       return (
-        <ClickableRow key={log.id} onOpen={() => openDetails(log)} showArrow focusable>
+        <SelectableRow key={log.id} onClick={() => setSelectedLog(log)}>
           <TableCell className="text-muted-foreground">{formatDateTime(log.created_at)}</TableCell>
           <TableCell>{actor}</TableCell>
           <TableCell>
@@ -102,7 +87,7 @@ function LogsPage() {
           <TableCell className="max-w-40 truncate font-mono text-xs text-muted-foreground">
             {recordId}
           </TableCell>
-        </ClickableRow>
+        </SelectableRow>
       );
     });
   }
@@ -145,7 +130,6 @@ function LogsPage() {
               <TableHead>Action</TableHead>
               <TableHead>Table</TableHead>
               <TableHead>Record</TableHead>
-              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>
@@ -158,7 +142,7 @@ function LogsPage() {
         />
       </TableCard>
 
-      <LogDetailsDialog open={detailsOpen} onOpenChange={setDetailsOpen} log={selectedLog} />
+      <LogDetailsDialog log={selectedLog} onClose={() => setSelectedLog(null)} />
     </>
   );
 }

@@ -20,10 +20,11 @@ import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, showValue } from "@/lib/format";
-import { useHasPermission } from "@/Redux/hooks";
+import { useHasPermission } from "@/store/hooks";
 import { answerCarQuery, deleteCarQuery } from "@/services/carQueriesService";
 import type { CarQueryAnswerInput, CarQueryRow } from "@/services/carQueriesService";
 import { CAR_QUERY_STATUS_OPTIONS } from "./carQueryOptions";
+import { getAskedByName, getCarPlate } from "./carQueryText";
 
 // Same rules as the database: an "answered" query must have an answer.
 const answerSchema = Yup.object({
@@ -54,16 +55,15 @@ function getInitialValues(carQuery: CarQueryRow): CarQueryAnswerInput {
 }
 
 interface CarQueryDialogProps {
-  // null = dialog closed
+  // The query to show. null = dialog closed.
   carQuery: CarQueryRow | null;
   onClose: () => void;
   // Called after the query was answered or deleted, to reload the table.
-  onChanged: () => void;
+  onSaved: () => void;
 }
 
-export function CarQueryDialog({ carQuery, onClose, onChanged }: CarQueryDialogProps) {
+export function CarQueryDialog({ carQuery, onClose, onSaved }: CarQueryDialogProps) {
   const canEdit = useHasPermission("queries.write");
-  const isOpen = carQuery !== null;
 
   function handleOpenChange(open: boolean) {
     if (!open) {
@@ -78,7 +78,7 @@ export function CarQueryDialog({ carQuery, onClose, onChanged }: CarQueryDialogP
     try {
       await answerCarQuery(carQuery.id, values);
       toast.success("Query saved");
-      onChanged();
+      onSaved();
       onClose();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -92,96 +92,80 @@ export function CarQueryDialog({ carQuery, onClose, onChanged }: CarQueryDialogP
     try {
       await deleteCarQuery(carQuery.id);
       toast.success("Query deleted");
-      onChanged();
+      onSaved();
       onClose();
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
   }
 
+  if (carQuery === null) {
+    return null;
+  }
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+    <Dialog open={true} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg">
-        {carQuery !== null && (
-          <>
-            <DialogHeader>
-              <DialogTitle>{carQuery.subject}</DialogTitle>
-              <DialogDescription>Asked {formatDateTime(carQuery.created_at)}</DialogDescription>
-            </DialogHeader>
+        <DialogHeader>
+          <DialogTitle>{carQuery.subject}</DialogTitle>
+          <DialogDescription>Asked {formatDateTime(carQuery.created_at)}</DialogDescription>
+        </DialogHeader>
 
-            <DetailGrid>
-              <DetailItem label="Status">
-                <StatusBadge value={carQuery.status} />
-              </DetailItem>
-              <DetailItem label="Car">{getCarPlate(carQuery)}</DetailItem>
-              <DetailItem label="Asked by">{getUserName(carQuery)}</DetailItem>
-            </DetailGrid>
+        <DetailGrid>
+          <DetailItem label="Status">
+            <StatusBadge value={carQuery.status} />
+          </DetailItem>
+          <DetailItem label="Car">{getCarPlate(carQuery)}</DetailItem>
+          <DetailItem label="Asked by">{getAskedByName(carQuery)}</DetailItem>
+        </DetailGrid>
 
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">Message</span>
-              <p className="text-sm whitespace-pre-wrap">{carQuery.message}</p>
-            </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">Message</span>
+          <p className="text-sm whitespace-pre-wrap">{carQuery.message}</p>
+        </div>
 
-            {/* Read-only answer for admins who can't edit */}
-            {!canEdit && (
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground">Answer</span>
-                <p className="text-sm whitespace-pre-wrap">{showValue(carQuery.answer)}</p>
-              </div>
+        {/* Read-only answer for admins who can't edit */}
+        {!canEdit && (
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground">Answer</span>
+            <p className="text-sm whitespace-pre-wrap">{showValue(carQuery.answer)}</p>
+          </div>
+        )}
+
+        {canEdit && (
+          <Formik
+            initialValues={getInitialValues(carQuery)}
+            validationSchema={answerSchema}
+            onSubmit={handleSubmit}
+          >
+            {(formik) => (
+              <Form noValidate className="flex flex-col gap-4">
+                <TextareaField name="answer" label="Answer" placeholder="Write a reply" />
+                <SelectField name="status" label="Status" options={CAR_QUERY_STATUS_OPTIONS} />
+                <DialogFooter>
+                  <Button type="submit" disabled={formik.isSubmitting}>
+                    {formik.isSubmitting ? "Saving..." : "Save"}
+                  </Button>
+                </DialogFooter>
+              </Form>
             )}
+          </Formik>
+        )}
 
-            {canEdit && (
-              <Formik
-                initialValues={getInitialValues(carQuery)}
-                validationSchema={answerSchema}
-                onSubmit={handleSubmit}
-              >
-                {(formik) => (
-                  <Form noValidate className="flex flex-col gap-4">
-                    <TextareaField name="answer" label="Answer" placeholder="Write a reply" />
-                    <SelectField name="status" label="Status" options={CAR_QUERY_STATUS_OPTIONS} />
-                    <DialogFooter>
-                      <Button type="submit" disabled={formik.isSubmitting}>
-                        {formik.isSubmitting ? "Saving..." : "Save"}
-                      </Button>
-                    </DialogFooter>
-                  </Form>
-                )}
-              </Formik>
-            )}
-
-            {/* Delete sits outside the form so it can never submit it */}
-            {canEdit && (
-              <div className="flex border-t pt-4">
-                <ConfirmDialog
-                  triggerLabel="Delete query"
-                  title="Delete this query?"
-                  description="The question and its answer will be removed. This cannot be undone."
-                  confirmLabel="Delete query"
-                  destructive
-                  onConfirm={handleDelete}
-                />
-              </div>
-            )}
-          </>
+        {/* Delete sits outside the form so it can never submit it */}
+        {canEdit && (
+          <div className="flex border-t pt-4">
+            <ConfirmDialog
+              triggerLabel="Delete query"
+              title="Delete this query?"
+              description="The question and its answer will be removed. This cannot be undone."
+              confirmLabel="Delete query"
+              destructive
+              onConfirm={handleDelete}
+            />
+          </div>
         )}
       </DialogContent>
     </Dialog>
   );
-}
-
-// The car plate, or "—" for general questions not about one car.
-export function getCarPlate(carQuery: CarQueryRow): string {
-  if (carQuery.car !== null) {
-    return carQuery.car.plate_number;
-  }
-  return "—";
-}
-
-// The name of the user who asked.
-export function getUserName(carQuery: CarQueryRow): string {
-  if (carQuery.user !== null) {
-    return carQuery.user.full_name;
-  }
-  return "—";
 }

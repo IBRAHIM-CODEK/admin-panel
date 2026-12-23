@@ -6,13 +6,14 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchNotifications } from "@/services/notificationsService";
 import type { NotificationFilters } from "@/services/notificationsService";
-import type { AppNotification, LoadStatus } from "@/types/database";
+import type { AppNotification } from "@/types/database";
+import type { LoadStatus } from "@/types/lists";
 
 interface NotificationsState {
   rows: AppNotification[];
   total: number;
   loadStatus: LoadStatus;
-  error: string;
+  errorMessage: string;
   filters: NotificationFilters;
   // Id of the newest request, so an older, slower answer can't overwrite it.
   latestRequestId: string;
@@ -22,7 +23,7 @@ const initialState: NotificationsState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
   filters: {
     search: "",
     status: "all",
@@ -65,7 +66,7 @@ const notificationsSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(loadNotifications.pending, (state, action) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
       state.latestRequestId = action.meta.requestId;
     });
     builder.addCase(loadNotifications.fulfilled, (state, action) => {
@@ -81,7 +82,7 @@ const notificationsSlice = createSlice({
         return;
       }
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load notifications.";
+      state.errorMessage = action.error.message || "Could not load notifications.";
     });
   },
 });

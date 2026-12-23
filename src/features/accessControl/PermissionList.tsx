@@ -11,12 +11,22 @@ interface PermissionGroup {
   permissions: Permission[];
 }
 
+// The group with this name, or null if it is not in the list yet.
+function findGroup(groups: PermissionGroup[], groupName: string): PermissionGroup | null {
+  for (const group of groups) {
+    if (group.groupName === groupName) {
+      return group;
+    }
+  }
+  return null;
+}
+
 // Put permissions with the same group_name together, keeping their order.
 function groupPermissions(permissions: Permission[]): PermissionGroup[] {
   const groups: PermissionGroup[] = [];
   for (const permission of permissions) {
-    let group = groups.find((item) => item.groupName === permission.group_name);
-    if (group === undefined) {
+    let group = findGroup(groups, permission.group_name);
+    if (group === null) {
       group = { groupName: permission.group_name, permissions: [] };
       groups.push(group);
     }
@@ -29,7 +39,7 @@ interface PermissionListProps {
   permissions: Permission[];
   // Ids of the permissions this role has.
   grantedIds: string[];
-  // False for system roles, or when the admin is not the super admin.
+  // False for system roles: their permissions can't be changed.
   editable: boolean;
   // Id of the permission currently being saved (its checkbox is disabled).
   savingId: string;

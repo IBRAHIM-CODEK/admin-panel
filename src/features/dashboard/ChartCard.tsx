@@ -3,6 +3,10 @@
 // a short note, then the chart itself.
 // ---------------------------------------------------------------------
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+// One cell in a chart's hidden data table: a label or a number.
+export type ChartTableCell = string | number;
 
 interface ChartCardProps {
   title: string;
@@ -16,13 +20,8 @@ interface ChartCardProps {
 }
 
 export function ChartCard({ title, headline, note, className, children }: ChartCardProps) {
-  let classes = "flex flex-col gap-4 rounded-3xl border bg-card p-5";
-  if (className) {
-    classes = classes + " " + className;
-  }
-
   return (
-    <section className={classes}>
+    <section className={cn("flex flex-col gap-4 rounded-3xl border bg-card p-5", className)}>
       <div className="flex flex-col gap-1">
         <h2 className="text-sm text-muted-foreground">{title}</h2>
         <div className="flex items-baseline gap-2">
@@ -38,7 +37,7 @@ export function ChartCard({ title, headline, note, className, children }: ChartC
 interface ChartDataTableProps {
   caption: string;
   headers: string[];
-  rows: (string | number)[][];
+  rows: ChartTableCell[][];
 }
 
 // The same numbers as the chart, as a table that screen readers can

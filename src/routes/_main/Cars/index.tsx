@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -24,15 +24,17 @@ import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStat
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
 import { CAR_STATUS_FILTER_OPTIONS } from "@/features/cars/carOptions";
 import { formatDate, showValue } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadCars,
   setCarsPage,
   setCarsSearch,
   setCarsStatusFilter,
-} from "@/Redux/slices/carsSlice";
+} from "@/store/slices/carsSlice";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Cars/")({
+  beforeLoad: () => requirePermission("cars.read"),
   component: CarsPage,
 });
 
@@ -41,7 +43,7 @@ const COLUMN_COUNT = 7;
 
 function CarsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.cars);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector((state) => state.cars);
   const canEdit = useHasPermission("cars.write");
   const [formOpen, setFormOpen] = useState(false);
 
@@ -59,17 +61,17 @@ function CarsPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No cars match these filters." />;
   } else {
     tableBody = rows.map((car) => (
-      <ClickableRow key={car.id} href={`/Cars/${car.id}`}>
+      <LinkRow key={car.id} href={`/Cars/${car.id}`}>
         <TableCell>
           <Link
             to="/Cars/$carId"
             params={{ carId: car.id }}
-            className="font-medium hover:underline"
+            className="font-medium group-hover/row:underline"
           >
             {car.plate_number}
           </Link>
@@ -83,7 +85,7 @@ function CarsPage() {
           <StatusBadge value={car.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(car.created_at)}</TableCell>
-      </ClickableRow>
+      </LinkRow>
     ));
   }
 

@@ -3,10 +3,11 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { Admin, AdminStatus, PagedResult } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { Admin, AdminStatus } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // An admin row plus the name of its role (or null when no role is set).
 export interface AdminWithRole extends Admin {
@@ -97,23 +98,29 @@ export interface NewAdminInput {
 // active admin with the chosen role. See supabase/functions/create-admin.
 export async function createAdmin(input: NewAdminInput): Promise<void> {
   const { error } = await supabase.functions.invoke("create-admin", { body: input });
-  if (error === null) {
-    return;
+  if (error !== null) {
+    const message = await readEdgeFunctionError(error);
+    throw new Error(message);
+  }
+}
+
+// The Edge Function answers with { error: "message" } when it refuses.
+// Supabase only gives a general message like "Edge Function returned a
+// non-2xx status code", so read the real one from the answer.
+async function readEdgeFunctionError(error: Error): Promise<string> {
+  if (!(error instanceof FunctionsHttpError)) {
+    return error.message;
   }
 
-  // The function answers with { error: "message" } when it refuses.
-  let message = error.message;
-  if (error instanceof FunctionsHttpError) {
-    try {
-      const body = await error.context.json();
-      if (typeof body.error === "string") {
-        message = body.error;
-      }
-    } catch {
-      // Not JSON: keep the general message.
+  try {
+    const body = await error.context.json();
+    if (typeof body.error === "string") {
+      return body.error;
     }
+  } catch {
+    // Not JSON: use the general message below.
   }
-  throw new Error(message);
+  return error.message;
 }
 
 // Remove another admin's access. Their login account is kept.

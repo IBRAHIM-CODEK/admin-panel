@@ -3,10 +3,14 @@
 // created_by and sent_at are filled in by the database, so they are
 // never sent from here (the table's column grants also forbid it).
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { AppNotification, NotificationAudience, PagedResult } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { AppNotification, NotificationAudience } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
+
+// The most users the "send to one user" dropdown lists.
+const RECIPIENT_LIST_LIMIT = 200;
 
 // The filters the Notifications page can apply.
 export interface NotificationFilters {
@@ -143,13 +147,13 @@ export async function deleteNotification(notificationId: string): Promise<void> 
   }
 }
 
-// Up to 200 users for the "send to one user" dropdown, A to Z.
+// Users for the "send to one user" dropdown, A to Z (only the first ones).
 export async function fetchUserOptions(): Promise<RecipientOption[]> {
   const { data, error } = await supabase
     .from("users")
     .select("id, full_name, email")
     .order("full_name")
-    .limit(200);
+    .limit(RECIPIENT_LIST_LIMIT);
   if (error) {
     throw new Error(error.message);
   }

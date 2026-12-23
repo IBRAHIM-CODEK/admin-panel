@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -21,21 +21,23 @@ import { TableCard } from "@/components/shared/TableCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { formatDate } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   loadComplaints,
   setComplaintsPage,
   setComplaintsPriorityFilter,
   setComplaintsSearch,
   setComplaintsStatusFilter,
-} from "@/Redux/slices/complaintsSlice";
+} from "@/store/slices/complaintsSlice";
 import type { ComplaintRow } from "@/services/complaintsService";
 import {
   COMPLAINT_PRIORITY_FILTER_OPTIONS,
   COMPLAINT_STATUS_FILTER_OPTIONS,
 } from "@/features/complaints/complaintOptions";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Cars/Complaints")({
+  beforeLoad: () => requirePermission("complaints.read"),
   component: CarComplaintsPage,
 });
 
@@ -60,7 +62,9 @@ function getReporterName(complaint: ComplaintRow): string {
 
 function CarComplaintsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.complaints);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
+    (state) => state.complaints,
+  );
 
   // Load the table again whenever a filter or the page changes.
   useEffect(() => {
@@ -72,19 +76,19 @@ function CarComplaintsPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = (
       <TableMessageRow columns={COLUMN_COUNT} message="No complaints match these filters." />
     );
   } else {
     tableBody = rows.map((complaint) => (
-      <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
+      <LinkRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
         <TableCell>
           <Link
             to="/Complaints/$complaintId"
             params={{ complaintId: complaint.id }}
-            className="font-medium hover:underline"
+            className="font-medium group-hover/row:underline"
           >
             {complaint.title}
           </Link>
@@ -98,7 +102,7 @@ function CarComplaintsPage() {
           <StatusBadge value={complaint.status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(complaint.created_at)}</TableCell>
-      </ClickableRow>
+      </LinkRow>
     ));
   }
 

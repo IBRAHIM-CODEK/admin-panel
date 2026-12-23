@@ -8,11 +8,16 @@ import * as Yup from "yup";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextareaField } from "@/components/form/FormFields";
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import { getAdminDisplayName } from "@/features/admins/adminText";
 import { getErrorMessage } from "@/lib/errors";
 import { fetchActiveAdmins, updateComplaint } from "@/services/complaintsService";
 import type { ComplaintRow, ComplaintUpdateInput } from "@/services/complaintsService";
+import type { Admin } from "@/types/database";
+import type { SelectOption } from "@/types/options";
 import { COMPLAINT_PRIORITY_OPTIONS, COMPLAINT_STATUS_OPTIONS } from "./complaintOptions";
+
+// The empty choice in the "Assigned to" dropdown.
+const NOBODY_OPTION: SelectOption = { value: "", label: "Nobody" };
 
 // Same rules as the database constraints.
 const updateSchema = Yup.object({
@@ -42,6 +47,35 @@ function getInitialValues(complaint: ComplaintRow): ComplaintUpdateInput {
   };
 }
 
+// Choices for the "Assigned to" dropdown: "Nobody", then every active admin.
+function buildAssigneeOptions(activeAdmins: Admin[], complaint: ComplaintRow): SelectOption[] {
+  const options: SelectOption[] = [NOBODY_OPTION];
+  let assignedAdminIsInList = false;
+
+  for (const admin of activeAdmins) {
+    options.push({ value: admin.id, label: getAdminDisplayName(admin) });
+    if (admin.id === complaint.assigned_admin_id) {
+      assignedAdminIsInList = true;
+    }
+  }
+
+  // The complaint may be assigned to someone who is not active any more
+  // (for example a suspended admin). Add them so the dropdown still shows
+  // the right name.
+  if (
+    !assignedAdminIsInList &&
+    complaint.assigned_admin_id !== null &&
+    complaint.assigned_admin !== null
+  ) {
+    options.push({
+      value: complaint.assigned_admin_id,
+      label: getAdminDisplayName(complaint.assigned_admin),
+    });
+  }
+
+  return options;
+}
+
 interface ComplaintUpdateFormProps {
   complaint: ComplaintRow;
   // Called with the saved complaint after a successful save.
@@ -49,10 +83,7 @@ interface ComplaintUpdateFormProps {
 }
 
 export function ComplaintUpdateForm({ complaint, onSaved }: ComplaintUpdateFormProps) {
-  // Choices for the "Assigned to" dropdown.
-  const [adminOptions, setAdminOptions] = useState<SelectOption[]>([
-    { value: "", label: "Nobody" },
-  ]);
+  const [activeAdmins, setActiveAdmins] = useState<Admin[]>([]);
 
   // Load the list of active admins once, when the form appears.
   useEffect(() => {
@@ -60,19 +91,11 @@ export function ComplaintUpdateForm({ complaint, onSaved }: ComplaintUpdateFormP
 
     async function loadAdmins() {
       try {
-        const admins = await fetchActiveAdmins();
+        const loadedAdmins = await fetchActiveAdmins();
         if (cancelled) {
           return;
         }
-        const options: SelectOption[] = [{ value: "", label: "Nobody" }];
-        for (const admin of admins) {
-          let label = admin.email;
-          if (admin.full_name !== "") {
-            label = admin.full_name;
-          }
-          options.push({ value: admin.id, label: label });
-        }
-        setAdminOptions(options);
+        setActiveAdmins(loadedAdmins);
       } catch (error) {
         if (cancelled) {
           return;
@@ -88,25 +111,7 @@ export function ComplaintUpdateForm({ complaint, onSaved }: ComplaintUpdateFormP
     };
   }, []);
 
-  // If the complaint is assigned to someone not in the list (for example a
-  // suspended admin), add them so the dropdown still shows the right name.
-  let options = adminOptions;
-  const assignedId = complaint.assigned_admin_id;
-  if (assignedId !== null && complaint.assigned_admin !== null) {
-    let isInList = false;
-    for (const option of adminOptions) {
-      if (option.value === assignedId) {
-        isInList = true;
-      }
-    }
-    if (!isInList) {
-      let label = complaint.assigned_admin.email;
-      if (complaint.assigned_admin.full_name !== "") {
-        label = complaint.assigned_admin.full_name;
-      }
-      options = [...adminOptions, { value: assignedId, label: label }];
-    }
-  }
+  const assigneeOptions = buildAssigneeOptions(activeAdmins, complaint);
 
   async function handleSubmit(values: ComplaintUpdateInput) {
     try {
@@ -130,7 +135,7 @@ export function ComplaintUpdateForm({ complaint, onSaved }: ComplaintUpdateFormP
           <div className="grid gap-4 sm:grid-cols-3">
             <SelectField name="status" label="Status" options={COMPLAINT_STATUS_OPTIONS} />
             <SelectField name="priority" label="Priority" options={COMPLAINT_PRIORITY_OPTIONS} />
-            <SelectField name="assigned_admin_id" label="Assigned to" options={options} />
+            <SelectField name="assigned_admin_id" label="Assigned to" options={assigneeOptions} />
           </div>
           <TextareaField
             name="resolution_note"

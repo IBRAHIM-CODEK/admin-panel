@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PAGE_SIZE } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
 
 interface TablePaginationProps {
   page: number;

@@ -3,30 +3,38 @@
 // link is clicked, and stays while the new page or any data is loading,
 // so the user can see their click worked.
 // ---------------------------------------------------------------------
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { getActiveRequestCount, subscribeToRequests } from "@/lib/requestTracker";
+import { listenToRunningRequests, stopListeningToRunningRequests } from "@/lib/runningRequests";
 import "./GlobalLoadingBar.css";
 
 export function GlobalLoadingBar() {
   // True while the router is switching to another page.
   const pageIsChanging = useRouterState({ select: (state) => state.status === "pending" });
 
-  // How many Supabase requests are still running.
-  const activeRequests = useSyncExternalStore(subscribeToRequests, getActiveRequestCount);
+  // How many Supabase requests are still running (see src/lib/runningRequests.ts).
+  const [runningRequestCount, setRunningRequestCount] = useState(0);
 
-  let busy = false;
-  if (pageIsChanging || activeRequests > 0) {
-    busy = true;
+  useEffect(() => {
+    listenToRunningRequests(setRunningRequestCount);
+    // Stop listening when the bar is removed from the page.
+    return () => {
+      stopListeningToRunningRequests(setRunningRequestCount);
+    };
+  }, []);
+
+  let isBusy = false;
+  if (pageIsChanging || runningRequestCount > 0) {
+    isBusy = true;
   }
 
   let className = "global-loading-bar";
-  if (busy) {
+  if (isBusy) {
     className = className + " global-loading-bar--busy";
   }
 
   return (
-    <div className={className} role="progressbar" aria-label="Loading" aria-hidden={!busy}>
+    <div className={className} role="progressbar" aria-label="Loading" aria-hidden={!isBusy}>
       <div className="global-loading-bar__fill" />
     </div>
   );

@@ -3,10 +3,11 @@
 // Approving or rejecting a request also updates the user's
 // verification_status — a database trigger does that for us.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { PagedResult, VerificationRequest } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { VerificationRequest } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 // A request together with the name and email of the user who sent it.
 export interface VerificationRow extends VerificationRequest {

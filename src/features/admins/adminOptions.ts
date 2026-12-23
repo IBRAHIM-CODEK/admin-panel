@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options for admins. Values must match the database checks.
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 // For the edit form.
 export const ADMIN_STATUS_OPTIONS: SelectOption[] = [

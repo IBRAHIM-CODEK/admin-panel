@@ -6,13 +6,13 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchComplaints } from "@/services/complaintsService";
 import type { ComplaintFilters, ComplaintRow } from "@/services/complaintsService";
-import type { LoadStatus } from "@/types/database";
+import type { LoadStatus } from "@/types/lists";
 
 interface ComplaintsState {
   rows: ComplaintRow[];
   total: number;
   loadStatus: LoadStatus;
-  error: string;
+  errorMessage: string;
   filters: ComplaintFilters;
   // Id of the newest request, so an older, slower answer can't overwrite it.
   latestRequestId: string;
@@ -22,7 +22,7 @@ const initialState: ComplaintsState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
   filters: {
     search: "",
     status: "all",
@@ -65,7 +65,7 @@ const complaintsSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(loadComplaints.pending, (state, action) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
       state.latestRequestId = action.meta.requestId;
     });
     builder.addCase(loadComplaints.fulfilled, (state, action) => {
@@ -81,7 +81,7 @@ const complaintsSlice = createSlice({
         return;
       }
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load complaints.";
+      state.errorMessage = action.error.message || "Could not load complaints.";
     });
   },
 });

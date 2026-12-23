@@ -6,13 +6,13 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchVerificationRequests } from "@/services/verificationService";
 import type { VerificationFilters, VerificationRow } from "@/services/verificationService";
-import type { LoadStatus } from "@/types/database";
+import type { LoadStatus } from "@/types/lists";
 
 interface VerificationState {
   rows: VerificationRow[];
   total: number;
   loadStatus: LoadStatus;
-  error: string;
+  errorMessage: string;
   filters: VerificationFilters;
   latestRequestId: string;
 }
@@ -21,7 +21,7 @@ const initialState: VerificationState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
   // Start on the requests that still need a decision.
   filters: {
     search: "",
@@ -63,7 +63,7 @@ const verificationSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(loadVerifications.pending, (state, action) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
       state.latestRequestId = action.meta.requestId;
     });
     builder.addCase(loadVerifications.fulfilled, (state, action) => {
@@ -79,7 +79,7 @@ const verificationSlice = createSlice({
         return;
       }
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load verification requests.";
+      state.errorMessage = action.error.message || "Could not load verification requests.";
     });
   },
 });

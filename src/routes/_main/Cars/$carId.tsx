@@ -16,18 +16,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { InfoCard } from "@/components/shared/TableCard";
+import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
-import { formatSpeed } from "@/features/cars/locationText";
 import { getErrorMessage } from "@/lib/errors";
-import { formatDate, formatDateTime, mapLink, showValue } from "@/lib/format";
-import { useHasPermission } from "@/Redux/hooks";
+import { formatDate, formatDateTime, formatSpeed, mapLink, showValue } from "@/lib/format";
+import { useHasPermission } from "@/store/hooks";
 import {
   deleteCar,
   fetchCarById,
@@ -36,8 +35,10 @@ import {
   fetchQueriesForCar,
 } from "@/services/carsService";
 import type { Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Cars/$carId")({
+  beforeLoad: () => requirePermission("cars.read"),
   component: CarDetailsPage,
 });
 
@@ -197,12 +198,12 @@ function CarDetailsPage() {
               <TableMessageRow columns={5} message="No complaints about this car." />
             )}
             {complaints.map((complaint) => (
-              <ClickableRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
+              <LinkRow key={complaint.id} href={`/Complaints/${complaint.id}`}>
                 <TableCell className="font-medium">
                   <Link
                     to="/Complaints/$complaintId"
                     params={{ complaintId: complaint.id }}
-                    className="hover:underline"
+                    className="group-hover/row:underline"
                   >
                     {complaint.title}
                   </Link>
@@ -214,7 +215,7 @@ function CarDetailsPage() {
                   <StatusBadge value={complaint.status} />
                 </TableCell>
                 <TableCell>{formatDate(complaint.created_at)}</TableCell>
-              </ClickableRow>
+              </LinkRow>
             ))}
           </TableBody>
         </Table>

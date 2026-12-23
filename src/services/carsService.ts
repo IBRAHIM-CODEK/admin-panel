@@ -2,17 +2,14 @@
 // All database calls for the "cars" table and the data shown on the
 // car details page. Every function throws an Error if Supabase fails.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type {
-  Car,
-  CarLatestLocation,
-  CarQuery,
-  CarStatus,
-  Complaint,
-  PagedResult,
-} from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { Car, CarLatestLocation, CarQuery, CarStatus, Complaint } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
+
+// How many complaints and queries the car details page shows.
+const RECENT_ITEMS_LIMIT = 10;
 
 // The filters the All cars page can apply.
 export interface CarFilters {
@@ -151,28 +148,28 @@ export async function fetchLatestLocationForCar(carId: string): Promise<CarLates
   return data as CarLatestLocation;
 }
 
-// Complaints about this car, newest first (latest 10).
+// Complaints about this car, newest first (only the latest few).
 export async function fetchComplaintsForCar(carId: string): Promise<Complaint[]> {
   const { data, error } = await supabase
     .from("complaints")
     .select("*")
     .eq("car_id", carId)
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(RECENT_ITEMS_LIMIT);
   if (error) {
     throw new Error(error.message);
   }
   return data as Complaint[];
 }
 
-// Questions users asked about this car, newest first (latest 10).
+// Questions users asked about this car, newest first (only the latest few).
 export async function fetchQueriesForCar(carId: string): Promise<CarQuery[]> {
   const { data, error } = await supabase
     .from("car_queries")
     .select("*")
     .eq("car_id", carId)
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(RECENT_ITEMS_LIMIT);
   if (error) {
     throw new Error(error.message);
   }

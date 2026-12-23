@@ -2,11 +2,7 @@
 // A small dropdown used above tables to filter rows (for example by status).
 // ---------------------------------------------------------------------
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-
-export interface SelectOption {
-  value: string;
-  label: string;
-}
+import type { SelectOption } from "@/types/options";
 
 interface FilterSelectProps {
   label: string;

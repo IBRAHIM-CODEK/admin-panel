@@ -67,8 +67,6 @@ function getInitialValues(user: AppUser | null): UserInput {
 }
 
 export function UserFormDialog({ open, onOpenChange, user, onSaved }: UserFormDialogProps) {
-  const isEditing = user !== null;
-
   async function handleSubmit(values: UserInput) {
     try {
       let savedUser: AppUser;
@@ -86,14 +84,20 @@ export function UserFormDialog({ open, onOpenChange, user, onSaved }: UserFormDi
     }
   }
 
+  // Title and description depend on whether we create or edit.
+  let title = "Add user";
+  let description = "Create a new customer account.";
+  if (user !== null) {
+    title = "Edit user";
+    description = "Change this user's details.";
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit user" : "Add user"}</DialogTitle>
-          <DialogDescription>
-            {isEditing ? "Change this user's details." : "Create a new customer account."}
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
         <Formik

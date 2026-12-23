@@ -3,21 +3,17 @@
 // Reads the car_latest_locations view, which holds one row per car:
 // its newest GPS point.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type { CarLatestLocation, PagedResult } from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { CarLatestLocation } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
 
 export interface LocationFilters {
   search: string;
   // "all" or a car status
   status: string;
   page: number;
-}
-
-// Supabase may send numbers as text; make sure they are real numbers.
-function toNumber(value: unknown): number {
-  return Number(value);
 }
 
 export async function fetchCarLocations(
@@ -47,12 +43,13 @@ export async function fetchCarLocations(
     throw new Error(error.message);
   }
 
+  // Supabase may send the coordinates as text; make them real numbers.
   const rows: CarLatestLocation[] = [];
   for (const row of data as CarLatestLocation[]) {
     rows.push({
       ...row,
-      latitude: toNumber(row.latitude),
-      longitude: toNumber(row.longitude),
+      latitude: Number(row.latitude),
+      longitude: Number(row.longitude),
     });
   }
 

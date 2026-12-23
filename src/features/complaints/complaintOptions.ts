@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Dropdown options for complaints. Values must match the database checks.
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 // For the update form.
 export const COMPLAINT_STATUS_OPTIONS: SelectOption[] = [

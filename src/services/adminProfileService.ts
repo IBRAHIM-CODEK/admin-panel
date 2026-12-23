@@ -2,7 +2,7 @@
 // The signed-in admin's own profile: their admin row, role name and
 // the list of permission keys their role has (for example "users.read").
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import type { Admin } from "@/types/database";
 
 export interface MyAdminProfile {

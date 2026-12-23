@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ClickableRow } from "@/components/shared/ClickableRow";
+import { SelectableRow } from "@/components/shared/SelectableRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -33,18 +33,20 @@ import {
 } from "@/features/notifications/notificationOptions";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadNotifications,
   setNotificationsAudienceFilter,
   setNotificationsPage,
   setNotificationsSearch,
   setNotificationsStatusFilter,
-} from "@/Redux/slices/notificationsSlice";
+} from "@/store/slices/notificationsSlice";
 import { deleteNotification, sendNotification } from "@/services/notificationsService";
 import type { AppNotification } from "@/types/database";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Notifications")({
+  beforeLoad: () => requirePermission("notifications.read"),
   component: NotificationsPage,
 });
 
@@ -53,7 +55,7 @@ const COLUMN_COUNT = 5;
 
 function NotificationsPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector(
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector(
     (state) => state.notifications,
   );
   const canEdit = useHasPermission("notifications.write");
@@ -85,8 +87,8 @@ function NotificationsPage() {
       await sendNotification(notification.id);
       toast.success("Notification sent");
       reloadTable();
-    } catch (sendError) {
-      toast.error(getErrorMessage(sendError));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -95,25 +97,29 @@ function NotificationsPage() {
       await deleteNotification(notification.id);
       toast.success("Draft deleted");
       reloadTable();
-    } catch (deleteError) {
-      toast.error(getErrorMessage(deleteError));
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
   // The buttons at the end of each row. Only drafts can be changed.
+  // Clicking the row itself opens the edit form.
   function renderActions(notification: AppNotification) {
     if (!canEdit || notification.status !== "draft") {
       return null;
     }
+
+    const audienceText = audienceLabel(notification.audience);
+    const sendDescription =
+      `"${notification.title}" will go to: ${audienceText}. ` +
+      "Sent notifications cannot be edited or deleted.";
+
     return (
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={() => openEditForm(notification)}>
-          Edit
-        </Button>
         <ConfirmDialog
           triggerLabel="Send"
           title="Send this notification?"
-          description={`"${notification.title}" will go to: ${audienceLabel(notification.audience)}. Sent notifications cannot be edited or deleted.`}
+          description={sendDescription}
           confirmLabel="Send now"
           onConfirm={() => handleSend(notification)}
         />
@@ -134,7 +140,7 @@ function NotificationsPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = (
       <TableMessageRow columns={COLUMN_COUNT} message="No notifications match these filters." />
@@ -147,14 +153,8 @@ function NotificationsPage() {
         dateText = "Sent " + formatDateTime(notification.sent_at);
       }
 
-      // Drafts can be clicked to edit them. Sent notifications can't change.
-      let openRow: (() => void) | undefined = undefined;
-      if (canEdit && notification.status === "draft") {
-        openRow = () => openEditForm(notification);
-      }
-
-      return (
-        <ClickableRow key={notification.id} onOpen={openRow}>
+      const cells = (
+        <>
           <TableCell className="max-w-80 whitespace-normal">
             <div className="flex flex-col gap-0.5">
               <span className="font-medium">{notification.title}</span>
@@ -169,8 +169,19 @@ function NotificationsPage() {
           </TableCell>
           <TableCell className="text-muted-foreground">{dateText}</TableCell>
           <TableCell className="text-right">{renderActions(notification)}</TableCell>
-        </ClickableRow>
+        </>
       );
+
+      // Drafts can be clicked to edit them. Sent notifications can't change.
+      const canOpen = canEdit && notification.status === "draft";
+      if (canOpen) {
+        return (
+          <SelectableRow key={notification.id} onClick={() => openEditForm(notification)}>
+            {cells}
+          </SelectableRow>
+        );
+      }
+      return <TableRow key={notification.id}>{cells}</TableRow>;
     });
   }
 

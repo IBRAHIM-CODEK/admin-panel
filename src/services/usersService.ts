@@ -2,16 +2,14 @@
 // All database calls for the "users" table (the app's customers).
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
-import { supabase } from "@/utils/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { cleanSearchText } from "@/lib/format";
-import { PAGE_SIZE } from "@/types/database";
-import type {
-  AppUser,
-  Complaint,
-  PagedResult,
-  UserStatus,
-  VerificationRequest,
-} from "@/types/database";
+import { PAGE_SIZE } from "@/types/lists";
+import type { AppUser, Complaint, UserStatus, VerificationRequest } from "@/types/database";
+import type { PagedResult } from "@/types/lists";
+
+// How many complaints the user details page shows.
+const RECENT_ITEMS_LIMIT = 10;
 
 // The filters the All users page can apply.
 export interface UserFilters {
@@ -143,19 +141,19 @@ export async function fetchVerificationsForUser(userId: string): Promise<Verific
   return data as VerificationRequest[];
 }
 
-// Complaints this user has made, newest first (latest 10).
 // A complaint with the plate of the car it is about.
 export interface UserComplaint extends Complaint {
   car: { plate_number: string } | null;
 }
 
+// Complaints this user has made, newest first (only the latest few).
 export async function fetchComplaintsByUser(userId: string): Promise<UserComplaint[]> {
   const { data, error } = await supabase
     .from("complaints")
     .select("*, car:cars(plate_number)")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(RECENT_ITEMS_LIMIT);
   if (error) {
     throw new Error(error.message);
   }

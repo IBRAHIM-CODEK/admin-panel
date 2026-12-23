@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowColumnHead, ClickableRow } from "@/components/shared/ClickableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -27,16 +27,18 @@ import {
   VERIFICATION_FILTER_OPTIONS,
 } from "@/features/users/userOptions";
 import { formatDate, showValue } from "@/lib/format";
-import { useAppDispatch, useAppSelector, useHasPermission } from "@/Redux/hooks";
+import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadUsers,
   setUsersPage,
   setUsersSearch,
   setUsersStatusFilter,
   setUsersVerificationFilter,
-} from "@/Redux/slices/usersSlice";
+} from "@/store/slices/usersSlice";
+import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Users/")({
+  beforeLoad: () => requirePermission("users.read"),
   component: UsersPage,
 });
 
@@ -45,7 +47,7 @@ const COLUMN_COUNT = 7;
 
 function UsersPage() {
   const dispatch = useAppDispatch();
-  const { rows, total, loadStatus, error, filters } = useAppSelector((state) => state.users);
+  const { rows, total, loadStatus, errorMessage, filters } = useAppSelector((state) => state.users);
   const canEdit = useHasPermission("users.write");
   const [formOpen, setFormOpen] = useState(false);
 
@@ -63,17 +65,17 @@ function UsersPage() {
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
   } else if (loadStatus === "failed") {
-    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={error} isError />;
+    tableBody = <TableMessageRow columns={COLUMN_COUNT} message={errorMessage} isError />;
   } else if (rows.length === 0) {
     tableBody = <TableMessageRow columns={COLUMN_COUNT} message="No users match these filters." />;
   } else {
     tableBody = rows.map((user) => (
-      <ClickableRow key={user.id} href={`/Users/${user.id}`}>
+      <LinkRow key={user.id} href={`/Users/${user.id}`}>
         <TableCell>
           <Link
             to="/Users/$userId"
             params={{ userId: user.id }}
-            className="font-medium hover:underline"
+            className="font-medium group-hover/row:underline"
           >
             {user.full_name}
           </Link>
@@ -87,7 +89,7 @@ function UsersPage() {
           <StatusBadge value={user.verification_status} />
         </TableCell>
         <TableCell className="text-muted-foreground">{formatDate(user.created_at)}</TableCell>
-      </ClickableRow>
+      </LinkRow>
     ));
   }
 

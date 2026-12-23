@@ -83,12 +83,18 @@ function findChanges(log: AuditLog): FieldChange[] {
 }
 
 interface LogDetailsDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  // The log entry to show. null = dialog closed.
   log: AuditLog | null;
+  onClose: () => void;
 }
 
-export function LogDetailsDialog({ open, onOpenChange, log }: LogDetailsDialogProps) {
+export function LogDetailsDialog({ log, onClose }: LogDetailsDialogProps) {
+  function handleOpenChange(open: boolean) {
+    if (!open) {
+      onClose();
+    }
+  }
+
   if (log === null) {
     return null;
   }
@@ -106,7 +112,7 @@ export function LogDetailsDialog({ open, onOpenChange, log }: LogDetailsDialogPr
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={true} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

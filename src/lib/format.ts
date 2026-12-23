@@ -74,7 +74,18 @@ export function cleanSearchText(text: string): string {
   return withoutSpecialCharacters.trim();
 }
 
+// How far OpenStreetMap zooms in (16 shows single streets).
+const MAP_ZOOM = 16;
+
 // Link that opens a point on OpenStreetMap in a new tab.
 export function mapLink(latitude: number, longitude: number): string {
-  return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`;
+  return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=${MAP_ZOOM}/${latitude}/${longitude}`;
+}
+
+// 42.5 -> "42.5 km/h", null -> "—"
+export function formatSpeed(speedKmh: number | null): string {
+  if (speedKmh === null) {
+    return "—";
+  }
+  return `${speedKmh} km/h`;
 }

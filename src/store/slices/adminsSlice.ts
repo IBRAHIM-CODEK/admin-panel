@@ -1,28 +1,28 @@
 // ---------------------------------------------------------------------
-// State for the All cars page: the current page of rows, the filters,
-// and whether we are loading. Works the same way as usersSlice.
+// State for the All admins page. Same pattern as usersSlice:
+// filters live here, loadAdmins fetches a page, reducers store it.
 // ---------------------------------------------------------------------
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
-import { fetchCars } from "@/services/carsService";
-import type { CarFilters } from "@/services/carsService";
-import type { Car, LoadStatus } from "@/types/database";
+import { fetchAdmins } from "@/services/adminsService";
+import type { AdminFilters, AdminWithRole } from "@/services/adminsService";
+import type { LoadStatus } from "@/types/lists";
 
-interface CarsState {
-  rows: Car[];
+interface AdminsState {
+  rows: AdminWithRole[];
   total: number;
   loadStatus: LoadStatus;
-  error: string;
-  filters: CarFilters;
+  errorMessage: string;
+  filters: AdminFilters;
   // Id of the newest request, so an older, slower answer can't overwrite it.
   latestRequestId: string;
 }
 
-const initialState: CarsState = {
+const initialState: AdminsState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
-  error: "",
+  errorMessage: "",
   filters: {
     search: "",
     status: "all",
@@ -31,36 +31,36 @@ const initialState: CarsState = {
   latestRequestId: "",
 };
 
-// Load one page of cars from Supabase.
-export const loadCars = createAsyncThunk("cars/loadCars", async (filters: CarFilters) => {
-  const result = await fetchCars(filters);
+// Load one page of admins from Supabase.
+export const loadAdmins = createAsyncThunk("admins/loadAdmins", async (filters: AdminFilters) => {
+  const result = await fetchAdmins(filters);
   return result;
 });
 
-const carsSlice = createSlice({
-  name: "cars",
+const adminsSlice = createSlice({
+  name: "admins",
   initialState,
   reducers: {
     // Changing a filter always goes back to page 1.
-    setCarsSearch(state, action: PayloadAction<string>) {
+    setAdminsSearch(state, action: PayloadAction<string>) {
       state.filters.search = action.payload;
       state.filters.page = 1;
     },
-    setCarsStatusFilter(state, action: PayloadAction<string>) {
+    setAdminsStatusFilter(state, action: PayloadAction<string>) {
       state.filters.status = action.payload;
       state.filters.page = 1;
     },
-    setCarsPage(state, action: PayloadAction<number>) {
+    setAdminsPage(state, action: PayloadAction<number>) {
       state.filters.page = action.payload;
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(loadCars.pending, (state, action) => {
+    builder.addCase(loadAdmins.pending, (state, action) => {
       state.loadStatus = "loading";
-      state.error = "";
+      state.errorMessage = "";
       state.latestRequestId = action.meta.requestId;
     });
-    builder.addCase(loadCars.fulfilled, (state, action) => {
+    builder.addCase(loadAdmins.fulfilled, (state, action) => {
       if (action.meta.requestId !== state.latestRequestId) {
         return;
       }
@@ -68,15 +68,15 @@ const carsSlice = createSlice({
       state.rows = action.payload.rows;
       state.total = action.payload.total;
     });
-    builder.addCase(loadCars.rejected, (state, action) => {
+    builder.addCase(loadAdmins.rejected, (state, action) => {
       if (action.meta.requestId !== state.latestRequestId) {
         return;
       }
       state.loadStatus = "failed";
-      state.error = action.error.message || "Could not load cars.";
+      state.errorMessage = action.error.message || "Could not load admins.";
     });
   },
 });
 
-export const { setCarsSearch, setCarsStatusFilter, setCarsPage } = carsSlice.actions;
-export default carsSlice.reducer;
+export const { setAdminsSearch, setAdminsStatusFilter, setAdminsPage } = adminsSlice.actions;
+export default adminsSlice.reducer;

@@ -4,6 +4,8 @@
 // Login page show their own text with a crafted link.
 // ---------------------------------------------------------------------
 
+import { addressWhenAppOpened } from "@/lib/supabaseClient";
+
 export type LoginErrorCode = "not_invited" | "google_failed";
 
 // The message the Login page shows for each code.
@@ -40,4 +42,18 @@ export function readLoginErrorCode(value: unknown): LoginErrorCode | undefined {
     return value;
   }
   return undefined;
+}
+
+// True once takeLoginErrorFromAppAddress() has run.
+let hasCheckedAppAddress = false;
+
+// The login error in the address the app was opened with, the FIRST time
+// this is called. Every later call returns "", so after logging out the
+// Login page doesn't show an old error again.
+export function takeLoginErrorFromAppAddress(): LoginErrorCode | "" {
+  if (hasCheckedAppAddress) {
+    return "";
+  }
+  hasCheckedAppAddress = true;
+  return getLoginErrorFromAddress(addressWhenAppOpened);
 }

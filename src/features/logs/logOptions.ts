@@ -2,7 +2,7 @@
 // Filter options for the Logs page. The table names are the tables
 // that have an audit trigger (see supabase/migrations/..._audit_logs.sql).
 // ---------------------------------------------------------------------
-import type { SelectOption } from "@/components/shared/FilterSelect";
+import type { SelectOption } from "@/types/options";
 
 export const LOG_TABLE_FILTER_OPTIONS: SelectOption[] = [
   { value: "all", label: "All tables" },

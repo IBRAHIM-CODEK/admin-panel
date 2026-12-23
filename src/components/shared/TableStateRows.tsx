@@ -5,13 +5,18 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell, TableRow } from "@/components/ui/table";
 
+const PLACEHOLDER_ROW_COUNT = 5;
+
 interface LoadingRowsProps {
   columns: number;
 }
 
-// Five grey placeholder rows.
+// A few grey placeholder rows.
 export function TableLoadingRows({ columns }: LoadingRowsProps) {
-  const rowNumbers = [1, 2, 3, 4, 5];
+  const rowNumbers: number[] = [];
+  for (let index = 0; index < PLACEHOLDER_ROW_COUNT; index++) {
+    rowNumbers.push(index);
+  }
   const columnNumbers: number[] = [];
   for (let index = 0; index < columns; index++) {
     columnNumbers.push(index);
