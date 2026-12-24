@@ -226,3 +226,66 @@ the ones that are meant to work (support editing complaints and car queries,
 which its role allows; suspended and archived admins seeing their own admin
 row; a viewer using the read-only booking and complaint helpers its role
 allows).
+
+## Round 4: the customer website
+
+The customer website (the `rental-website` repository) talks to the same
+Supabase project, so its migration (`20261226000100_customer_website.sql`)
+was attacked the same way, as a stranger, as a signed-in customer, as a
+customer on hold, as a closed (banned) customer and as each kind of admin.
+
+**What customers can reach.** Customers never touch tables directly: the
+website only calls `site_*` functions. Five of them are meant to work for
+anyone, signed in or not, because they show what is for hire:
+`site_branches`, `site_cars`, `site_car`, `site_quote` and
+`site_rental_terms`. They only return what the public site shows (no plate
+history, no other customers, no internal notes). Everything else needs a
+signed-in customer, and the database checks:
+
+- the caller is a customer, not an admin (an admin login gets "use the
+  admin panel");
+- the account is active: on hold (suspended) can read but not book, edit
+  details, send licence checks or raise anything; closed (banned) gets
+  nothing at all;
+- the row is the caller's own (bookings, invoices, payments, fines,
+  complaints, questions, messages);
+- the licence is checked before booking, and the rental agreement the
+  customer signed is the current version.
+
+**Licence photos.** Customers can only add files to their own pending
+licence check (`<their id>/<request id>/...` in the private
+`verification-documents` bucket). They can't read any files back, list the
+bucket or add files to someone else's request. Only staff with
+`verification.read` can open them.
+
+**Monitoring and control from the admin panel.** Website bookings arrive as
+_pending_ with a "Booking request from the website" notice, and staff confirm
+or refuse them. Website activity (Users → Website activity) lists sign-ups,
+booking requests, cancellations, licence checks, questions and complaints.
+Putting a customer on hold or closing their account in the admin panel takes
+effect on their next request: the website shows the hold or sends them to
+"This account has been closed", and the database refuses the action even if
+someone calls the function directly.
+
+**Results.** The pen test's table sweep (every table, as a stranger, a
+customer and held admins) now covers the website's tables too, and a new
+sweep checks all 22 `site_*` functions: strangers can run only the five
+catalog ones, calling any other one as a stranger is refused, and every
+`security definer` function has a fixed `search_path`. It finished with
+0 unexpected results. The customer suite (`customertest`: on hold, closed,
+another customer's rows, admin logins, licence and agreement checks) and
+every earlier suite pass. The website itself was checked too: no service-role key in the
+build, a Content Security Policy in the built `index.html`, sign-in
+redirects only to the site's own pages (a `/\evil.example` trick found in
+this round is now refused), no `dangerouslySetInnerHTML`, and
+`pnpm audit` finds no known vulnerabilities.
+
+**For the owner to decide** (these change the live project, so they were
+not changed):
+
+- push the migration `20261226000100_customer_website.sql`;
+- turn sign-ups on and **Confirm email** on, so a customer must own the
+  address they sign up with;
+- add the website's `/welcome` and `/new-password` pages to the allowed
+  redirect URLs;
+- on the website's host, send `Content-Security-Policy: frame-ancestors 'none'`.
