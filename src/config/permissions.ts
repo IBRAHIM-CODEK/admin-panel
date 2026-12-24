@@ -54,6 +54,8 @@ export type PermissionKey =
   | "bookings.read"
   | "bookings.write"
   | "pricing.manage"
+  | "fines.read"
+  | "fines.write"
   | "payments.read"
   | "payments.write"
   | "locations.read"
@@ -153,6 +155,18 @@ export const PERMISSIONS: PermissionDefinition[] = [
     group: "Bookings",
     description: "Change pricing rules, rental fees and the rental agreement",
     defaultRoles: ["admin"],
+  },
+  {
+    key: "fines.read",
+    group: "Bookings",
+    description: "View traffic fines and tolls",
+    defaultRoles: ["admin", "support", "viewer"],
+  },
+  {
+    key: "fines.write",
+    group: "Bookings",
+    description: "Enter traffic fines, charge them to customers, and update them",
+    defaultRoles: ["admin", "support"],
   },
 
   // ---- Payments ----

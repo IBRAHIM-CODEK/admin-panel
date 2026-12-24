@@ -420,3 +420,36 @@ where customer.email not in ('lily.scott@example.com');
 
 update public.users set licence_expiry = current_date + 20
 where email = 'james.jones@example.com';
+
+-- ---------------------------------------------------------------------
+-- Pricing rules: a summer season, Friday/Saturday pickups, and weekly
+-- and monthly discounts. A past Easter season is turned off.
+-- ---------------------------------------------------------------------
+insert into public.pricing_rules (name, kind, percent_change, starts_on, ends_on, min_days, category, is_active) values
+  ('Summer holidays', 'season',      15,  current_date - 10, current_date + 40, null, null,     true),
+  ('Weekend pickup',  'weekend',     10,  null,              null,              null, null,     true),
+  ('Weekly',          'long_rental', -10, null,              null,              7,    null,     true),
+  ('Monthly',         'long_rental', -25, null,              null,              28,   null,     true),
+  ('Luxury peak',     'season',      20,  current_date - 10, current_date + 40, null, 'luxury', true),
+  ('Easter',          'season',      12,  current_date - 270, current_date - 260, null, null,   false);
+
+-- ---------------------------------------------------------------------
+-- Traffic fines: one during Olivia's rental (BK-000031), one for a car
+-- when nobody had it, and one already paid by the business.
+-- ---------------------------------------------------------------------
+insert into public.traffic_fines (car_id, offence_at, offence_type, issuer, notice_number, amount, due_date, status)
+select booking.car_id, coalesce(booking.picked_up_at, booking.pickup_at) + interval '5 hours', 'speeding',
+  'Transport for NSW', 'TN-4471029', 274.00, current_date + 21, 'received'
+from public.bookings as booking
+join public.users as customer on customer.id = booking.user_id
+where customer.email = 'olivia.smith@example.com' and booking.status = 'active'
+limit 1;
+
+insert into public.traffic_fines (car_id, offence_at, offence_type, issuer, notice_number, amount, due_date, status)
+select car.id, now() - interval '200 days', 'parking', 'City of Sydney', 'CS-88120', 129.00, current_date + 7, 'received'
+from public.cars as car where car.plate_number = 'FLX-106';
+
+insert into public.traffic_fines (car_id, offence_at, offence_type, issuer, notice_number, amount, due_date, status, notes)
+select car.id, now() - interval '40 days', 'toll', 'Linkt', 'LK-55001', 8.95, current_date - 20, 'paid_by_business',
+  'Staff moved the car between branches.'
+from public.cars as car where car.plate_number = 'FLX-104';

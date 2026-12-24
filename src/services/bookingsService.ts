@@ -174,7 +174,7 @@ export interface BookingInput {
 }
 
 // Turn the form values into a database row. The price per day is not
-// sent: the database copies it from the car.
+// sent: the database works it out from the car and the pricing rules.
 function toDatabaseRow(input: BookingInput) {
   let notes: string | null = input.notes.trim();
   if (notes === "") {

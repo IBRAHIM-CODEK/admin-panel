@@ -61,7 +61,12 @@ export function BookingMoneyCard({ booking, money }: BookingMoneyCardProps) {
   return (
     <InfoCard title="Money">
       <DetailGrid>
-        <DetailItem label="Price per day">{formatMoney(booking.daily_rate)}</DetailItem>
+        <DetailItem label="Price per day">
+          {formatMoney(booking.daily_rate)}
+          {booking.pricing_note !== null && (
+            <div className="text-xs text-muted-foreground">{booking.pricing_note}</div>
+          )}
+        </DetailItem>
         <DetailItem label="Days">
           {booking.rental_days} {dayWord}
         </DetailItem>
