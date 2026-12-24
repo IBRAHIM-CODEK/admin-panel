@@ -53,6 +53,10 @@ export interface Admin {
   full_name: string;
   role_id: string | null;
   status: AdminStatus;
+  phone: string | null;
+  job_title: string | null;
+  // The branch they mostly work for. null = all branches / head office.
+  branch_id: string | null;
   created_at: string;
   updated_at: string;
   // Set when "Delete" moved it to the Archive (see archiveService.ts).
@@ -156,6 +160,52 @@ export interface BranchHours {
   weekday: number;
   opens_at: string | null;
   closes_at: string | null;
+}
+
+// ----- Staff (workers at the branches who don't use the panel) -----
+
+export type StaffJob =
+  | "counter_agent"
+  | "driver"
+  | "valet"
+  | "mechanic"
+  | "cleaner"
+  | "fleet_coordinator"
+  | "branch_manager"
+  | "security"
+  | "other";
+
+export type EmploymentType = "permanent_full_time" | "permanent_part_time" | "contract" | "casual";
+
+export type StaffStatus = "active" | "on_leave" | "left";
+
+export interface StaffMember {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  // null = not tied to one branch
+  branch_id: string | null;
+  job: StaffJob;
+  // What they do day to day.
+  duties: string | null;
+  employment_type: EmploymentType;
+  // The agency or company a contractor comes through.
+  employer: string | null;
+  status: StaffStatus;
+  start_date: string;
+  // Contract end, or their last day.
+  end_date: string | null;
+  licence_number: string | null;
+  licence_expiry: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export type CarTransferStatus = "planned" | "in_transit" | "arrived" | "cancelled";
@@ -568,6 +618,8 @@ export interface AdminNotification {
   // The car or customer a reminder is about.
   car_id: string | null;
   user_id: string | null;
+  // The staff member a reminder is about.
+  staff_id: string | null;
   actor_id: string | null;
   read_at: string | null;
   created_at: string;

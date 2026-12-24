@@ -27,6 +27,7 @@ import { BranchFormDialog } from "@/features/branches/BranchFormDialog";
 import { BranchHoursDialog } from "@/features/branches/BranchHoursDialog";
 import { BranchTransfersCard } from "@/features/branches/BranchTransfersCard";
 import { PlanTransferDialog } from "@/features/branches/PlanTransferDialog";
+import { BranchStaffCard } from "@/features/staff/BranchStaffCard";
 import { describeDayHours, WEEKDAY_NAMES } from "@/features/branches/branchHoursText";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, formatMoney, showValue } from "@/lib/format";
@@ -64,6 +65,7 @@ function BranchPage() {
   const canReadBookings = useHasPermission("bookings.read");
   const canReadCars = useHasPermission("cars.read");
   const canReadAdmins = useHasPermission("admins.read");
+  const canReadStaff = useHasPermission("staff.read");
 
   const [data, setData] = useState<BranchPageData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -278,6 +280,13 @@ function BranchPage() {
             />
           </InfoCard>
         </div>
+      )}
+
+      {canReadStaff && (
+        <BranchStaffCard
+          branchId={branch.id}
+          canAdd={branch.is_active && branch.deleted_at === null}
+        />
       )}
 
       {canReadCars && (

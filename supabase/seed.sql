@@ -500,3 +500,31 @@ select car.id, (select id from public.branches where name = 'Sydney Airport'), c
   'Going to the body shop next to the airport for the bumper repair.'
 from public.cars as car
 where car.plate_number = 'FLX-106';
+
+-- ---------------------------------------------------------------------
+-- Staff at the branches: a mix of jobs and employment types. One
+-- contract ends soon and one driver's licence expires soon, so the
+-- reminders have something to show.
+-- ---------------------------------------------------------------------
+insert into public.staff (full_name, email, phone, branch_id, job, duties, employment_type, employer,
+  status, start_date, end_date, licence_number, licence_expiry, emergency_contact_name, emergency_contact_phone)
+select s.full_name, s.email, s.phone, (select id from public.branches where name = s.branch), s.job, s.duties,
+  s.employment_type, s.employer, s.status, current_date - s.started_days_ago,
+  case when s.ends_in_days is null then null else current_date + s.ends_in_days end,
+  s.licence_number,
+  case when s.licence_in_days is null then null else current_date + s.licence_in_days end,
+  s.emergency_name, s.emergency_phone
+from (values
+  ('Grace Lee',      'grace.lee@flux.example',      '+61 400 100 001', 'Sydney CBD',       'branch_manager',    'Runs the branch: rosters, cash-up, customer escalations', 'permanent_full_time', null, 'active',   1400, null::int, null, null::int, 'Daniel Lee', '+61 400 900 001'),
+  ('Tom Nguyen',     'tom.nguyen@flux.example',     '+61 400 100 002', 'Sydney CBD',       'counter_agent',     'Pickups and returns at the desk, rental agreements',     'permanent_part_time', null, 'active',    300, null, null, null, null, null),
+  ('Ava Patel',      'ava.patel@flux.example',      '+61 400 100 003', 'Sydney Airport',   'counter_agent',     'Airport desk, early shift',                              'permanent_full_time', null, 'active',    820, null, null, null, 'Raj Patel', '+61 400 900 003'),
+  ('Jack Wilson',    'jack.wilson@flux.example',    '+61 400 100 004', 'Sydney Airport',   'driver',            'Moves cars between the airport, CBD and the body shop',  'contract', 'FleetMove Logistics', 'active', 160, 20, 'NSW7788123', 400, null, null),
+  ('Mia Brown',      'mia.brown@flux.example',      '+61 400 100 005', 'Sydney Airport',   'cleaner',           'Cleans and refuels cars between rentals',                'casual', null, 'active',                 90, null, null, null, null, null),
+  ('Noah Kim',       'noah.kim@flux.example',       '+61 400 100 006', 'Melbourne CBD',    'valet',             'Brings cars to the door and parks returns',              'permanent_full_time', null, 'active',    500, null, 'VIC5566001', 12, null, null),
+  ('Ella Garcia',    'ella.garcia@flux.example',    '+61 400 100 007', 'Melbourne CBD',    'fleet_coordinator', 'Plans transfers and service bookings for Victoria',     'permanent_full_time', null, 'on_leave',  950, null, null, null, 'Luis Garcia', '+61 400 900 007'),
+  ('Liam Thompson',  'liam.thompson@flux.example',  '+61 400 100 008', 'Brisbane Airport', 'mechanic',          'Light repairs, tyres and pre-rental safety checks',      'contract', 'QuickFix Auto', 'active',   200, 120, null, null, null, null),
+  ('Zoe Martin',     'zoe.martin@flux.example',     '+61 400 100 009', 'Brisbane Airport', 'security',          'Night patrol of the car park',                           'casual', 'SecureCo', 'active',          60, null, null, null, null, null),
+  ('Oscar White',    null,                          '+61 400 100 010', null,               'mechanic',          'Mobile mechanic for roadside call-outs',                 'contract', 'RoadReady Mobile', 'active', 30, 335, null, null, null, null),
+  ('Ruby Harris',    'ruby.harris@flux.example',    '+61 400 100 011', 'Sydney CBD',       'cleaner',           'Weekend detailing',                                     'casual', null, 'left',                  400, -10, null, null, null, null)
+) as s(full_name, email, phone, branch, job, duties, employment_type, employer, status,
+  started_days_ago, ends_in_days, licence_number, licence_in_days, emergency_name, emergency_phone);

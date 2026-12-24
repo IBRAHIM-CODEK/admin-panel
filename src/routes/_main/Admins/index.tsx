@@ -2,9 +2,10 @@
 // All admins page: everyone who can sign in to this panel.
 // Admins are invite-only: the super admin adds them here with a name,
 // email, password and role ("Add admin"). There is no public sign-up.
+// Click on an admin to see what they can do and what they changed.
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SelectableRow } from "@/components/shared/SelectableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -27,7 +28,6 @@ import { TableCard } from "@/components/shared/TableCard";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { AddAdminDialog } from "@/features/admins/AddAdminDialog";
-import { AdminFormDialog } from "@/features/admins/AdminFormDialog";
 import { ADMIN_STATUS_FILTER_OPTIONS } from "@/features/admins/adminOptions";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate, formatLabel } from "@/lib/format";
@@ -44,7 +44,7 @@ import { fetchRoles } from "@/services/rolesService";
 import type { Role } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
 
-export const Route = createFileRoute("/_main/Admins")({
+export const Route = createFileRoute("/_main/Admins/")({
   beforeLoad: () => requirePermission("admins.read"),
   component: AdminsPage,
 });
@@ -62,8 +62,6 @@ function AdminsPage() {
   const canEdit = useIsSuperAdmin();
 
   const [roles, setRoles] = useState<Role[]>([]);
-  const [editingAdmin, setEditingAdmin] = useState<AdminWithRole | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
   const [addFormOpen, setAddFormOpen] = useState(false);
 
   // Load the table again whenever a filter or the page changes.
@@ -99,11 +97,6 @@ function AdminsPage() {
     void dispatch(loadAdmins(filters));
   }
 
-  function openEditForm(admin: AdminWithRole) {
-    setEditingAdmin(admin);
-    setFormOpen(true);
-  }
-
   async function handleRemove(admin: AdminWithRole, reason: string) {
     try {
       await deleteAdmin(admin.id, reason);
@@ -122,7 +115,7 @@ function AdminsPage() {
     return myAdmin.id === admin.id;
   }
 
-  // The button at the end of each row. Clicking the row itself opens the edit form.
+  // The button at the end of each row. Clicking the row itself opens the admin's page.
   function renderActions(admin: AdminWithRole) {
     if (!canEdit) {
       return null;
@@ -162,16 +155,35 @@ function AdminsPage() {
       if (name === "") {
         name = "—";
       }
+      // "Night support lead · Sydney CBD", or what is known of it.
+      const workParts: string[] = [];
+      if (admin.job_title !== null) {
+        workParts.push(admin.job_title);
+      }
+      if (admin.branch !== null) {
+        workParts.push(admin.branch.name);
+      }
 
       const cells = (
         <>
           <TableCell className="font-medium">
             <span className="flex items-center gap-2">
-              {name}
+              <Link
+                to="/Admins/$adminId"
+                params={{ adminId: admin.id }}
+                className="hover:underline"
+              >
+                {name}
+              </Link>
               {isMyRow(admin) && <Badge variant="outline">You</Badge>}
             </span>
+            <div className="text-xs font-normal text-muted-foreground">{admin.email}</div>
+            {workParts.length > 0 && (
+              <div className="text-xs font-normal text-muted-foreground">
+                {workParts.join(" · ")}
+              </div>
+            )}
           </TableCell>
-          <TableCell className="text-muted-foreground">{admin.email}</TableCell>
           <TableCell>{roleName}</TableCell>
           <TableCell>
             <StatusBadge value={admin.status} />
@@ -181,17 +193,11 @@ function AdminsPage() {
         </>
       );
 
-      // Admins who may edit can click the row to open the edit form.
-      // Nobody can edit their own row, so that row is not clickable.
-      const canOpen = canEdit && !isMyRow(admin);
-      if (canOpen) {
-        return (
-          <SelectableRow key={admin.id} onClick={() => openEditForm(admin)}>
-            {cells}
-          </SelectableRow>
-        );
-      }
-      return <TableRow key={admin.id}>{cells}</TableRow>;
+      return (
+        <LinkRow key={admin.id} href={`/Admins/${admin.id}`}>
+          {cells}
+        </LinkRow>
+      );
     });
   }
 
@@ -230,14 +236,14 @@ function AdminsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
+              <TableHead>Name and email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Joined</TableHead>
               <TableHead className="text-right">
                 <span className="sr-only">Actions</span>
               </TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>
@@ -249,16 +255,6 @@ function AdminsPage() {
           onPageChange={(page) => dispatch(setAdminsPage(page))}
         />
       </TableCard>
-
-      {editingAdmin !== null && (
-        <AdminFormDialog
-          open={formOpen}
-          onOpenChange={setFormOpen}
-          admin={editingAdmin}
-          roles={roles}
-          onSaved={reloadTable}
-        />
-      )}
 
       <AddAdminDialog
         open={addFormOpen}
