@@ -264,6 +264,10 @@ export interface Booking {
   returned_at: string | null;
   cancelled_at: string | null;
   created_by: string | null;
+  // The car's own price per day when the booking was priced, and the
+  // pricing rules that changed it ("Summer +15%"). null = none.
+  base_daily_rate: number | null;
+  pricing_note: string | null;
   // The rental agreement the customer signed at handover.
   agreement_version: string | null;
   agreement_signed_name: string | null;
@@ -317,6 +321,65 @@ export interface BookingCharge {
   waived_at: string | null;
   waived_by: string | null;
   waive_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PricingRuleKind = "season" | "weekend" | "long_rental";
+
+// Changes the price per day by a percentage (table pricing_rules).
+export interface PricingRule {
+  id: string;
+  name: string;
+  kind: PricingRuleKind;
+  // +15 = 15% dearer, -10 = 10% cheaper.
+  percent_change: number;
+  // season only
+  starts_on: string | null;
+  ends_on: string | null;
+  // long_rental only
+  min_days: number | null;
+  // null = every category / branch
+  category: CarCategory | null;
+  branch_id: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type FineOffenceType =
+  | "speeding"
+  | "red_light"
+  | "parking"
+  | "toll"
+  | "mobile_phone"
+  | "other";
+export type FineStatus =
+  | "received"
+  | "nominated"
+  | "charged"
+  | "paid_by_business"
+  | "disputed"
+  | "cancelled";
+
+// A traffic fine or toll for a car. The database finds the booking
+// (and customer) that had the car at offence_at.
+export interface TrafficFine {
+  id: string;
+  car_id: string;
+  booking_id: string | null;
+  user_id: string | null;
+  offence_at: string;
+  offence_type: FineOffenceType;
+  issuer: string;
+  notice_number: string;
+  amount: number;
+  due_date: string | null;
+  status: FineStatus;
+  charge_id: string | null;
+  notes: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

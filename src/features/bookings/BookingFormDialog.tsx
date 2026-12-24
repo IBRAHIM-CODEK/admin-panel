@@ -132,7 +132,7 @@ export function BookingFormDialog({
   let returnBranchOptions = buildBranchOptions(branches);
   let title = "New booking";
   let description =
-    "Book a car for a customer. The price is worked out from the car's price per day.";
+    "Book a car for a customer. The price is the car's price per day, changed by any pricing rules that match.";
   let customerName = "";
 
   if (booking !== null) {
@@ -202,7 +202,7 @@ export function BookingFormDialog({
                   <TextField name="pickup_at" label="Pickup" type="datetime-local" />
                   <TextField name="return_at" label="Return" type="datetime-local" />
                 </div>
-                <BookingPriceEstimate cars={cars} booking={booking} />
+                <BookingPriceEstimate booking={booking} />
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField name="discount_amount" label="Discount ($, optional)" type="number" />
