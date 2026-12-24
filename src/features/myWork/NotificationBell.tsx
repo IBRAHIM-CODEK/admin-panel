@@ -59,6 +59,8 @@ export function NotificationBell() {
       await navigate({ to: "/Cars/$carId", params: { carId: notification.car_id } });
     } else if (notification.user_id !== null) {
       await navigate({ to: "/Users/$userId", params: { userId: notification.user_id } });
+    } else if (notification.staff_id !== null) {
+      await navigate({ to: "/Staff/$staffId", params: { staffId: notification.staff_id } });
     }
   }
 

@@ -16,6 +16,7 @@ export const ARCHIVE_TABLE_LABELS: Record<ArchivableTable, string> = {
   roles: "Role",
   admins: "Admin",
   verification_documents: "Verification file",
+  staff: "Staff member",
 };
 
 export const ARCHIVE_TABLE_FILTER_OPTIONS: SelectOption[] = [
@@ -30,6 +31,7 @@ export const ARCHIVE_TABLE_FILTER_OPTIONS: SelectOption[] = [
   { value: "roles", label: "Roles" },
   { value: "admins", label: "Admins" },
   { value: "verification_documents", label: "Verification files" },
+  { value: "staff", label: "Staff" },
 ];
 
 // The page that shows an archived record, for the tables that have one.
@@ -43,6 +45,9 @@ export function getArchivedRecordLink(table: ArchivableTable, recordId: string):
   }
   if (table === "complaints") {
     return `/Complaints/${recordId}`;
+  }
+  if (table === "staff") {
+    return `/Staff/${recordId}`;
   }
   return null;
 }

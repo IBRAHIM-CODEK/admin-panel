@@ -51,6 +51,8 @@ export type PermissionKey =
   | "maintenance.write"
   | "branches.read"
   | "branches.write"
+  | "staff.read"
+  | "staff.write"
   | "bookings.read"
   | "bookings.write"
   | "pricing.manage"
@@ -257,6 +259,22 @@ export const PERMISSIONS: PermissionDefinition[] = [
     key: "notifications.write",
     group: "Notifications",
     description: "Create and send notifications",
+    defaultRoles: ["admin"],
+  },
+
+  // ---- Staff ----
+  // Workers at the branches who don't use the panel (drivers,
+  // mechanics, cleaners...).
+  {
+    key: "staff.read",
+    group: "Staff",
+    description: "View staff, their jobs, branches and contact details",
+    defaultRoles: ["admin", "support"],
+  },
+  {
+    key: "staff.write",
+    group: "Staff",
+    description: "Add, edit and archive staff (and get their contract and licence reminders)",
     defaultRoles: ["admin"],
   },
 

@@ -37,6 +37,7 @@ const STATUS_COLOURS: Record<string, string> = {
   received: AMBER,
   planned: AMBER,
   disputed: AMBER,
+  on_leave: AMBER,
 
   in_progress: BLUE,
   in_use: BLUE,

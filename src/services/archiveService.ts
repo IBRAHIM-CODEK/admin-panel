@@ -25,7 +25,8 @@ export type ArchivableTable =
   | "maintenance_records"
   | "roles"
   | "admins"
-  | "verification_documents";
+  | "verification_documents"
+  | "staff";
 
 export const ARCHIVABLE_TABLES: ArchivableTable[] = [
   "users",
@@ -38,6 +39,7 @@ export const ARCHIVABLE_TABLES: ArchivableTable[] = [
   "roles",
   "admins",
   "verification_documents",
+  "staff",
 ];
 
 // Is this table one with an archive? (Used by generic helpers that
