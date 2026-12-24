@@ -42,6 +42,7 @@ function GlobalNotFound() {
 //Traffic fines	Nothing found
 //Expiry alerts	Partial: ExpiryDate.tsx shows a warning for car registration and insurance, but I found no reminders
 //Reports and exports	Partial: dashboard charts, including revenue, but I found no CSV export or utilisation report
+//Lets add a drag and drop view too in here where it makes sense and let the users choose whatever view they choose to work with. Lets say the cars tab can be viewed as a kanabn drag and drop view... I think
 //Add functionality to add workers and their details. Other than admins and supports. Categorize them by branch. What operation do the perform on their job on that branch? Whether they are a permanent employee or a contractural and so on.
 //Add more details for car management. Like insurance things
 //Add more details and finer control/management for payments. Currently, it is just a generic CRUD or approve reject.
