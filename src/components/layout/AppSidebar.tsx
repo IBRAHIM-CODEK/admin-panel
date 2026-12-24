@@ -80,8 +80,20 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Dashboard",
     items: [
       { title: "Home", tooltip: "Overview dashboard", to: "/Home", icon: LayoutDashboard },
-      { title: "Reports", tooltip: "Reports", to: "/Reports", icon: FileSpreadsheet },
-      { title: "Analytics", tooltip: "Analytics", to: "/Analytics", icon: ChartLine },
+      {
+        title: "Reports",
+        tooltip: "Reports",
+        to: "/Reports",
+        icon: FileSpreadsheet,
+        permission: "reports.read",
+      },
+      {
+        title: "Analytics",
+        tooltip: "Analytics",
+        to: "/Analytics",
+        icon: ChartLine,
+        permission: "reports.read",
+      },
     ],
   },
   {

@@ -18,6 +18,7 @@ import bookingsReducer from "./slices/bookingsSlice";
 import paymentsReducer from "./slices/paymentsSlice";
 import finesReducer from "./slices/finesSlice";
 import staffReducer from "./slices/staffSlice";
+import reportPeriodReducer from "./slices/reportPeriodSlice";
 import maintenanceReducer from "./slices/maintenanceSlice";
 import myWorkReducer from "./slices/myWorkSlice";
 
@@ -39,6 +40,7 @@ export const store = configureStore({
     payments: paymentsReducer,
     fines: finesReducer,
     staff: staffReducer,
+    reportPeriod: reportPeriodReducer,
     maintenance: maintenanceReducer,
     myWork: myWorkReducer,
   },

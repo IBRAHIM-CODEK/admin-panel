@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChartLine, FileSpreadsheet } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { DashboardCharts } from "@/features/dashboard/DashboardCharts";
 import { RentalStatCards } from "@/features/dashboard/RentalStatCards";
 import { TodayAtCounterCard } from "@/features/dashboard/TodayAtCounterCard";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
@@ -13,18 +14,9 @@ export const Route = createFileRoute("/_main/Home")({
 
 function HomePage() {
   const dispatch = useAppDispatch();
-  const {
-    counts,
-    todaysPickups,
-    todaysReturns,
-    dailyRevenue,
-    dailySignups,
-    dailyComplaints,
-    carsByStatus,
-    complaintsByPriority,
-    loadStatus,
-    errorMessage,
-  } = useAppSelector((state) => state.dashboard);
+  const { counts, todaysPickups, todaysReturns, loadStatus, errorMessage } = useAppSelector(
+    (state) => state.dashboard,
+  );
   const admin = useAppSelector((state) => state.auth.admin);
 
   const canReadUsers = useHasPermission("users.read");
@@ -32,6 +24,7 @@ function HomePage() {
   const canReadComplaints = useHasPermission("complaints.read");
   const canReadBookings = useHasPermission("bookings.read");
   const canReadPayments = useHasPermission("payments.read");
+  const canReadReports = useHasPermission("reports.read");
 
   useEffect(() => {
     void dispatch(
@@ -52,12 +45,26 @@ function HomePage() {
   const greeting =
     admin !== null && admin.full_name !== "" ? `Welcome back, ${admin.full_name}` : "Welcome back";
 
-  const hasChartsPermission =
-    canReadUsers || canReadCars || canReadComplaints || canReadBookings || canReadPayments;
-
   return (
     <>
-      <PageHeader title={greeting} description="Today's operations and activity trends." />
+      <PageHeader
+        title={greeting}
+        description="What needs doing today. Trends and downloads are on Analytics and Reports."
+        actions={
+          canReadReports && (
+            <>
+              <Button variant="outline" render={<Link to="/Analytics" />} nativeButton={false}>
+                <ChartLine data-icon="inline-start" />
+                Analytics
+              </Button>
+              <Button variant="outline" render={<Link to="/Reports" />} nativeButton={false}>
+                <FileSpreadsheet data-icon="inline-start" />
+                Reports
+              </Button>
+            </>
+          )
+        }
+      />
 
       {loadStatus === "failed" && <p className="text-sm text-destructive">{errorMessage}</p>}
 
@@ -72,16 +79,6 @@ function HomePage() {
             loading={loading}
           />
         </section>
-      )}
-
-      {loadStatus === "succeeded" && hasChartsPermission && (
-        <DashboardCharts
-          dailyRevenue={dailyRevenue}
-          dailySignups={dailySignups}
-          dailyComplaints={dailyComplaints}
-          carsByStatus={carsByStatus}
-          complaintsByPriority={complaintsByPriority}
-        />
       )}
     </>
   );
