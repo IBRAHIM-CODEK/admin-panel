@@ -462,3 +462,41 @@ update public.rental_settings
 set business_address = 'Level 4, 100 Example Street, Sydney NSW 2000',
   business_email = 'accounts@flux.example',
   business_phone = '+61 2 9000 1000';
+
+-- ---------------------------------------------------------------------
+-- Branch operations: opening hours (matching each branch's text),
+-- parking, key drop boxes at the airports, and one-way fees.
+-- ---------------------------------------------------------------------
+update public.branches set email = 'sydney.cbd@flux.example', parking_spaces = 40, one_way_fee = 30 where name = 'Sydney CBD';
+update public.branches set email = 'sydney.airport@flux.example', parking_spaces = 120, after_hours_return = true, one_way_fee = 45 where name = 'Sydney Airport';
+update public.branches set email = 'melbourne.cbd@flux.example', parking_spaces = 35, one_way_fee = 60 where name = 'Melbourne CBD';
+update public.branches set email = 'brisbane.airport@flux.example', parking_spaces = 80, after_hours_return = true, one_way_fee = 60 where name = 'Brisbane Airport';
+
+insert into public.branch_hours (branch_id, weekday, opens_at, closes_at)
+select branch.id, day.weekday,
+  case
+    when branch.name = 'Sydney CBD' and day.weekday <= 5 then '07:00'::time
+    when branch.name = 'Sydney CBD' then '08:00'::time
+    when branch.name = 'Sydney Airport' then '05:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday <= 5 then '07:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday = 6 then '08:00'::time
+    when branch.name = 'Brisbane Airport' then '06:00'::time
+  end,
+  case
+    when branch.name = 'Sydney CBD' and day.weekday <= 5 then '19:00'::time
+    when branch.name = 'Sydney CBD' then '17:00'::time
+    when branch.name = 'Sydney Airport' then '23:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday <= 5 then '19:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday = 6 then '16:00'::time
+    when branch.name = 'Brisbane Airport' then '22:00'::time
+  end
+from public.branches as branch
+cross join generate_series(1, 7) as day(weekday)
+where branch.is_active;
+
+-- A car being moved to the airport, where the body shop is.
+insert into public.car_transfers (car_id, to_branch_id, planned_for, notes)
+select car.id, (select id from public.branches where name = 'Sydney Airport'), current_date + 2,
+  'Going to the body shop next to the airport for the bumper repair.'
+from public.cars as car
+where car.plate_number = 'FLX-106';

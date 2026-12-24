@@ -133,11 +133,47 @@ export interface Branch {
   phone: string | null;
   opening_hours: string | null;
   is_active: boolean;
+  // The admin in charge of the branch.
+  manager_id: string | null;
+  email: string | null;
+  // How many cars fit. null = not recorded.
+  parking_spaces: number | null;
+  // Customers can return cars outside opening hours (key drop box).
+  after_hours_return: boolean;
+  // Charged when a car is returned here from another branch.
+  one_way_fee: number;
   created_at: string;
   updated_at: string;
   // Set when "Delete" moved it to the Archive (see archiveService.ts).
   deleted_at: string | null;
   deleted_by: string | null;
+}
+
+// Opening hours for one weekday (1 = Monday ... 7 = Sunday).
+// opens_at / closes_at look like "08:00:00"; both null = closed.
+export interface BranchHours {
+  branch_id: string;
+  weekday: number;
+  opens_at: string | null;
+  closes_at: string | null;
+}
+
+export type CarTransferStatus = "planned" | "in_transit" | "arrived" | "cancelled";
+
+// Moving a car from one branch to another.
+export interface CarTransfer {
+  id: string;
+  car_id: string;
+  from_branch_id: string | null;
+  to_branch_id: string;
+  status: CarTransferStatus;
+  planned_for: string | null;
+  departed_at: string | null;
+  arrived_at: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 // ----- Cars -----
@@ -306,6 +342,7 @@ export type BookingChargeKind =
   | "damage"
   | "traffic_fine"
   | "toll"
+  | "one_way"
   | "other";
 
 // Extra money a booking owes on top of the rental price. Never

@@ -28,12 +28,24 @@ import type { SelectOption } from "@/types/options";
 interface TextFieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "tel" | "number" | "date" | "datetime-local" | "url";
+  type?:
+    | "text"
+    | "email"
+    | "password"
+    | "tel"
+    | "number"
+    | "date"
+    | "datetime-local"
+    | "time"
+    | "url";
   placeholder?: string;
   description?: string;
   disabled?: boolean;
   // Browser autofill hint, e.g. "off" or "new-password".
   autoComplete?: string;
+  // Extra classes for the label, e.g. "sm:sr-only" to hide it on wide
+  // screens where a column heading already says what the box is.
+  labelClassName?: string;
 }
 
 export function TextField({
@@ -44,13 +56,16 @@ export function TextField({
   description,
   disabled = false,
   autoComplete,
+  labelClassName,
 }: TextFieldProps) {
   const [field, meta] = useField<string>(name);
   const showError = meta.touched === true && meta.error !== undefined;
 
   return (
     <Field data-invalid={showError}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={name} className={labelClassName}>
+        {label}
+      </FieldLabel>
       <Input
         id={name}
         type={type}
@@ -168,11 +183,13 @@ export function CheckboxField({ name, label, description }: CheckboxFieldProps) 
       <Checkbox
         id={name}
         name={name}
+        // The label names the visible box for screen readers too.
+        aria-labelledby={`${name}-label`}
         checked={field.value}
         onCheckedChange={(checked) => void helpers.setValue(checked === true)}
       />
       <div className="flex flex-col gap-0.5">
-        <FieldLabel htmlFor={name} className="font-normal">
+        <FieldLabel id={`${name}-label`} htmlFor={name} className="font-normal">
           {label}
         </FieldLabel>
         {description && <FieldDescription>{description}</FieldDescription>}

@@ -28,12 +28,14 @@ const STATUS_COLOURS: Record<string, string> = {
   confirmed: GREEN,
   charged: GREEN,
   issued: GREEN,
+  arrived: GREEN,
 
   pending: AMBER,
   open: AMBER,
   maintenance: AMBER,
   high: AMBER,
   received: AMBER,
+  planned: AMBER,
   disputed: AMBER,
 
   in_progress: BLUE,
@@ -43,6 +45,7 @@ const STATUS_COLOURS: Record<string, string> = {
   update: BLUE,
   restore: BLUE,
   nominated: BLUE,
+  in_transit: BLUE,
 
   suspended: RED,
   banned: RED,
