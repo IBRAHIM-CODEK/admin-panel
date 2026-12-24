@@ -25,10 +25,19 @@ import type { PagedResult } from "@/types/lists";
 // How many complaints and queries the car details page shows.
 const RECENT_ITEMS_LIMIT = 10;
 
+// The two ways the All cars page shows cars: a paged table, or a board
+// with a column per status that cars can be dragged between.
+export type CarsView = "table" | "board";
+
+// The board shows every matching car at once, up to this many.
+export const BOARD_CAR_LIMIT = 300;
+
 // The filters the All cars page can apply.
 export interface CarFilters {
+  view: CarsView;
   search: string;
-  // "all" or one of the car statuses
+  // "all" or one of the car statuses. The board ignores it: its
+  // columns are the statuses.
   status: string;
   // "all" or one of the car categories
   category: string;
@@ -70,9 +79,18 @@ export interface CarInput {
   image_url: string;
 }
 
-// Load one page of cars that match the filters, newest first.
-export async function fetchCars(filters: CarFilters): Promise<PagedResult<Car>> {
-  let query = supabase.from("cars").select("*", { count: "exact" }).is("deleted_at", null);
+// A car with the name of its home branch (for the board cards).
+export interface CarRow extends Car {
+  branch: { name: string } | null;
+}
+
+// Load the cars that match the filters: one page, newest first, for
+// the table; or all of them (up to BOARD_CAR_LIMIT) by plate, for the board.
+export async function fetchCars(filters: CarFilters): Promise<PagedResult<CarRow>> {
+  let query = supabase
+    .from("cars")
+    .select("*, branch:branches(name)", { count: "exact" })
+    .is("deleted_at", null);
 
   // Search by plate, make or model.
   const search = cleanSearchText(filters.search);
@@ -82,7 +100,7 @@ export async function fetchCars(filters: CarFilters): Promise<PagedResult<Car>> 
     );
   }
 
-  if (filters.status !== "all") {
+  if (filters.status !== "all" && filters.view === "table") {
     query = query.eq("status", filters.status);
   }
 
@@ -99,15 +117,19 @@ export async function fetchCars(filters: CarFilters): Promise<PagedResult<Car>> 
     );
   }
 
-  // Only ask for the rows on this page.
-  const firstRow = (filters.page - 1) * PAGE_SIZE;
-  const lastRow = firstRow + PAGE_SIZE - 1;
-  query = query
-    .order("created_at", { ascending: false })
-    // Rows with the same created_at are sorted by id, so a row never
-    // shows on two pages (or on none).
-    .order("id")
-    .range(firstRow, lastRow);
+  if (filters.view === "board") {
+    query = query.order("plate_number").range(0, BOARD_CAR_LIMIT - 1);
+  } else {
+    // Only ask for the rows on this page.
+    const firstRow = (filters.page - 1) * PAGE_SIZE;
+    const lastRow = firstRow + PAGE_SIZE - 1;
+    query = query
+      .order("created_at", { ascending: false })
+      // Rows with the same created_at are sorted by id, so a row never
+      // shows on two pages (or on none).
+      .order("id")
+      .range(firstRow, lastRow);
+  }
 
   const { data, error, count } = await query;
   if (error) {
@@ -119,7 +141,7 @@ export async function fetchCars(filters: CarFilters): Promise<PagedResult<Car>> 
     total = count;
   }
 
-  return { rows: data as Car[], total: total };
+  return { rows: data as unknown as CarRow[], total: total };
 }
 
 // Load a single car by id.

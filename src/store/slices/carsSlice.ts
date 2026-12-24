@@ -5,12 +5,11 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchCars } from "@/services/carsService";
-import type { CarFilters } from "@/services/carsService";
-import type { Car } from "@/types/database";
+import type { CarFilters, CarRow, CarsView } from "@/services/carsService";
 import type { LoadStatus } from "@/types/lists";
 
 interface CarsState {
-  rows: Car[];
+  rows: CarRow[];
   total: number;
   loadStatus: LoadStatus;
   errorMessage: string;
@@ -19,12 +18,27 @@ interface CarsState {
   latestRequestId: string;
 }
 
+// The browser remembers whether the admin last used the table or the board.
+const VIEW_STORAGE_KEY = "flux.carsView";
+
+function readSavedView(): CarsView {
+  if (typeof window !== "undefined" && window.localStorage.getItem(VIEW_STORAGE_KEY) === "board") {
+    return "board";
+  }
+  return "table";
+}
+
+export function saveCarsView(view: CarsView) {
+  window.localStorage.setItem(VIEW_STORAGE_KEY, view);
+}
+
 const initialState: CarsState = {
   rows: [],
   total: 0,
   loadStatus: "idle",
   errorMessage: "",
   filters: {
+    view: readSavedView(),
     search: "",
     status: "all",
     category: "all",
@@ -64,6 +78,10 @@ const carsSlice = createSlice({
     setCarsPage(state, action: PayloadAction<number>) {
       state.filters.page = action.payload;
     },
+    setCarsView(state, action: PayloadAction<CarsView>) {
+      state.filters.view = action.payload;
+      state.filters.page = 1;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(loadCars.pending, (state, action) => {
@@ -95,5 +113,6 @@ export const {
   setCarsStatusFilter,
   setCarsAttentionFilter,
   setCarsPage,
+  setCarsView,
 } = carsSlice.actions;
 export default carsSlice.reducer;
