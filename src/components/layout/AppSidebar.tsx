@@ -49,7 +49,6 @@ import { formatDateTime, formatLabel } from "@/lib/format";
 import { getAdminDisplayName } from "@/features/admins/adminText";
 import { supabase } from "@/lib/supabaseClient";
 import type { MyTemporaryAccess } from "@/services/adminProfileService";
-import { Button } from "../ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 interface NavItem {
@@ -78,7 +77,7 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { title: "Home", tooltip: "Overview dashboard", to: "/Home", icon: LayoutDashboard },
       { title: "Reports", tooltip: "Reports", to: "/Reports", icon: FileSpreadsheet },
-      { title: "Analytics", tooltip: "Analytics", to: "/Home", icon: ChartLine },
+      { title: "Analytics", tooltip: "Analytics", to: "/Analytics", icon: ChartLine },
     ],
   },
   {
@@ -286,22 +285,24 @@ export function AppSidebar() {
       {/* The brand. When the sidebar is collapsed to icons only the "F" mark
           shows, lined up with the icons below it. */}
       <SidebarHeader className="py-3">
+        {/* The brand: links to Home. The logo stays 32px (the same size as the
+            menu icons) whether the sidebar is open or collapsed, so nothing
+            moves when it collapses; only the "Flux" name hides. */}
         <Tooltip>
           <TooltipTrigger
-            render={(props) => (
-              <Button
-                {...props}
-                variant="ghost"
-                size="icon"
-                className="size-12 group-data-[collapsible=icon]:size-8"
-                onClick={() => {
-                  void navigate({ to: "/" });
-                }}
-              >
-                <img src="/favicon.png" alt="Home" className="size-full object-contain" />
-              </Button>
-            )}
-          />
+            render={
+              <Link
+                to="/Home"
+                onClick={handleLinkClick}
+                className="flex h-8 items-center gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:px-0"
+              />
+            }
+          >
+            <img src="/favicon.png" alt="" className="size-8 shrink-0" />
+            <span className="truncate text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+              Flux
+            </span>
+          </TooltipTrigger>
           <TooltipContent side="right">Go to Home</TooltipContent>
         </Tooltip>
       </SidebarHeader>
