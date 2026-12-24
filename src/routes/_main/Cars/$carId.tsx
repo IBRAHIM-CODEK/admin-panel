@@ -26,7 +26,8 @@ import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
 import { ExpiryDate } from "@/features/cars/ExpiryDate";
-import { getCategoryLabel } from "@/features/cars/carOptions";
+import { ServiceDue } from "@/features/cars/ServiceDue";
+import { getCategoryLabel, getInsuranceCoverLabel } from "@/features/cars/carOptions";
 import { getErrorMessage } from "@/lib/errors";
 import {
   formatDate,
@@ -183,6 +184,15 @@ function CarDetailsPage() {
     return <PageHeader title="Car not found" description={errorMessage} />;
   }
 
+  let insuranceCover = "Not entered";
+  if (car.insurance_cover !== null) {
+    insuranceCover = getInsuranceCoverLabel(car.insurance_cover);
+  }
+  let insuranceExcess = "Not entered";
+  if (car.insurance_excess !== null) {
+    insuranceExcess = formatMoney(car.insurance_excess);
+  }
+
   let branchName = "No home branch";
   if (branch !== null) {
     branchName = branch.name;
@@ -254,13 +264,26 @@ function CarDetailsPage() {
           <DetailItem label="Gearbox">{formatLabel(car.transmission)}</DetailItem>
           <DetailItem label="Fuel">{formatLabel(car.fuel_type)}</DetailItem>
           <DetailItem label="Odometer">{car.odometer_km.toLocaleString("en-AU")} km</DetailItem>
+          <DetailItem label="Photo">{photo}</DetailItem>
+        </DetailGrid>
+      </InfoCard>
+
+      <InfoCard title="Registration, insurance and service">
+        <DetailGrid>
+          <DetailItem label="Registered in">{showValue(car.registration_state)}</DetailItem>
           <DetailItem label="Registration expires">
             <ExpiryDate day={car.registration_expiry} />
           </DetailItem>
+          <DetailItem label="Next service">
+            <ServiceDue car={car} />
+          </DetailItem>
+          <DetailItem label="Insurer">{showValue(car.insurance_provider)}</DetailItem>
+          <DetailItem label="Policy number">{showValue(car.insurance_policy_number)}</DetailItem>
+          <DetailItem label="Cover">{insuranceCover}</DetailItem>
+          <DetailItem label="Excess">{insuranceExcess}</DetailItem>
           <DetailItem label="Insurance expires">
             <ExpiryDate day={car.insurance_expiry} />
           </DetailItem>
-          <DetailItem label="Photo">{photo}</DetailItem>
         </DetailGrid>
       </InfoCard>
 

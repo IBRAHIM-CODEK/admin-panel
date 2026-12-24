@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
 // The bell in the top bar: the signed-in admin's own messages, such as
-// "Complaint assigned to you". A number shows how many are unread.
+// "Complaint assigned to you" or "FLX-104: registration expires soon".
+// A number shows how many are unread.
 // Clicking a message marks it read and opens what it is about.
 // The messages come from the myWork slice (see useRefreshMyWork.ts).
 // ---------------------------------------------------------------------
@@ -54,6 +55,8 @@ export function NotificationBell() {
         to: "/Complaints/$complaintId",
         params: { complaintId: notification.complaint_id },
       });
+    } else if (notification.car_id !== null) {
+      await navigate({ to: "/Cars/$carId", params: { carId: notification.car_id } });
     }
   }
 

@@ -11,12 +11,15 @@ import type {
   Car,
   CarCategory,
   CarFuelType,
+  CarInsuranceCover,
   CarLatestLocation,
   CarQuery,
   CarStatus,
+  CarRegistrationState,
   CarTransmission,
   Complaint,
 } from "@/types/database";
+import { getExpiryWarningDay, getServiceWarningDay } from "@/features/cars/carExpiry";
 import type { PagedResult } from "@/types/lists";
 
 // How many complaints and queries the car details page shows.
@@ -29,6 +32,9 @@ export interface CarFilters {
   status: string;
   // "all" or one of the car categories
   category: string;
+  // "all", or "attention" for cars whose registration, insurance or
+  // service is due soon (see carExpiry.ts)
+  attention: string;
   page: number;
 }
 
@@ -53,6 +59,14 @@ export interface CarInput {
   // "" = not entered
   registration_expiry: string;
   insurance_expiry: string;
+  insurance_provider: string;
+  insurance_policy_number: string;
+  // "" = not entered
+  insurance_cover: CarInsuranceCover | "";
+  insurance_excess: string;
+  registration_state: CarRegistrationState | "";
+  next_service_due_date: string;
+  next_service_due_km: string;
   image_url: string;
 }
 
@@ -74,6 +88,15 @@ export async function fetchCars(filters: CarFilters): Promise<PagedResult<Car>> 
 
   if (filters.category !== "all") {
     query = query.eq("category", filters.category);
+  }
+
+  if (filters.attention === "attention") {
+    const warningDay = getExpiryWarningDay();
+    // service_due_by_km is worked out by the database (odometer
+    // within 1000 km of the next service).
+    query = query.or(
+      `registration_expiry.lte.${warningDay},insurance_expiry.lte.${warningDay},next_service_due_date.lte.${getServiceWarningDay()},service_due_by_km.is.true`,
+    );
   }
 
   // Only ask for the rows on this page.
@@ -117,6 +140,15 @@ function emptyToNull(value: string): string | null {
   return trimmed;
 }
 
+// An empty number box is saved as null. (Formik gives a number box's
+// value as a number once something is typed, so turn it into text first.)
+function emptyToNullNumber(value: string | number): number | null {
+  if (String(value).trim() === "") {
+    return null;
+  }
+  return Number(value);
+}
+
 // Turn the form values into a database row.
 // Empty text boxes are saved as null, and numbers are converted.
 function toDatabaseRow(input: CarInput) {
@@ -147,6 +179,13 @@ function toDatabaseRow(input: CarInput) {
     branch_id: emptyToNull(input.branch_id),
     registration_expiry: emptyToNull(input.registration_expiry),
     insurance_expiry: emptyToNull(input.insurance_expiry),
+    insurance_provider: emptyToNull(input.insurance_provider),
+    insurance_policy_number: emptyToNull(input.insurance_policy_number),
+    insurance_cover: emptyToNull(input.insurance_cover),
+    insurance_excess: emptyToNullNumber(input.insurance_excess),
+    registration_state: emptyToNull(input.registration_state),
+    next_service_due_date: emptyToNull(input.next_service_due_date),
+    next_service_due_km: emptyToNullNumber(input.next_service_due_km),
     image_url: emptyToNull(input.image_url),
   };
 }

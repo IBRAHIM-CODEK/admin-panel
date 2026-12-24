@@ -22,6 +22,7 @@ import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
 import { CarStatusMenu } from "@/features/cars/CarStatusMenu";
+import { CAR_ATTENTION_FILTER_OPTIONS } from "@/features/cars/carExpiry";
 import {
   CAR_CATEGORY_FILTER_OPTIONS,
   CAR_STATUS_FILTER_OPTIONS,
@@ -31,6 +32,7 @@ import { formatMoney } from "@/lib/format";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
 import {
   loadCars,
+  setCarsAttentionFilter,
   setCarsPage,
   setCarsCategoryFilter,
   setCarsSearch,
@@ -133,6 +135,12 @@ function CarsPage() {
               value={filters.status}
               options={CAR_STATUS_FILTER_OPTIONS}
               onChange={(value) => dispatch(setCarsStatusFilter(value))}
+            />
+            <FilterSelect
+              label="Show cars whose registration, insurance or service is due soon"
+              value={filters.attention}
+              options={CAR_ATTENTION_FILTER_OPTIONS}
+              onChange={(value) => dispatch(setCarsAttentionFilter(value))}
             />
           </>
         }

@@ -64,3 +64,34 @@ export function buildCarChoiceOptions(cars: CarChoice[], placeholder: string): S
   }
   return options;
 }
+
+// Insurance cover types. "" = not entered.
+export const CAR_INSURANCE_COVER_OPTIONS: SelectOption[] = [
+  { value: "", label: "Not entered" },
+  { value: "comprehensive", label: "Comprehensive" },
+  { value: "third_party_fire_theft", label: "Third party, fire and theft" },
+  { value: "third_party_property", label: "Third party property only" },
+];
+
+// The label for a cover value, e.g. "Comprehensive".
+export function getInsuranceCoverLabel(cover: string): string {
+  for (const option of CAR_INSURANCE_COVER_OPTIONS) {
+    if (option.value === cover) {
+      return option.label;
+    }
+  }
+  return cover;
+}
+
+// Australian states and territories a car can be registered in.
+export const CAR_REGISTRATION_STATE_OPTIONS: SelectOption[] = [
+  { value: "", label: "Not entered" },
+  { value: "ACT", label: "ACT" },
+  { value: "NSW", label: "NSW" },
+  { value: "NT", label: "NT" },
+  { value: "QLD", label: "QLD" },
+  { value: "SA", label: "SA" },
+  { value: "TAS", label: "TAS" },
+  { value: "VIC", label: "VIC" },
+  { value: "WA", label: "WA" },
+];

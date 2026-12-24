@@ -372,3 +372,29 @@ insert into public.user_devices (user_id, device_key, platform, app_version, las
 select users.id, 'seed-device-olivia-tablet', 'ios', '1.2.3', now() - interval '6 days'
 from public.users
 where users.email = 'olivia.smith@example.com';
+
+-- ---------------------------------------------------------------------
+-- Insurance, registration state and next service for most cars.
+-- FLX-104's registration and FLX-106's insurance run out soon, and
+-- FLX-108 is close to its service, so the bell has reminders to show.
+-- ---------------------------------------------------------------------
+update public.cars as car
+set
+  insurance_provider = details.provider,
+  insurance_policy_number = details.policy_number,
+  insurance_cover = details.cover,
+  insurance_excess = details.excess,
+  registration_state = details.state,
+  next_service_due_date = current_date + details.service_days,
+  next_service_due_km = car.odometer_km + details.service_km
+from (values
+  ('FLX-101', 'NRMA Insurance', 'FLT-20931', 'comprehensive',          1000.00, 'NSW', 120, 6000),
+  ('FLX-102', 'NRMA Insurance', 'FLT-20932', 'comprehensive',          1000.00, 'NSW', 60,  4000),
+  ('FLX-103', 'Allianz',        'AZ-778120', 'comprehensive',          1500.00, 'NSW', 200, 9000),
+  ('FLX-104', 'RACV',           'RV-55102',  'comprehensive',          1200.00, 'VIC', 90,  5000),
+  ('FLX-105', 'Allianz',        'AZ-778121', 'comprehensive',          2000.00, 'NSW', 150, 8000),
+  ('FLX-107', 'QBE',            'QB-31007',  'third_party_fire_theft', 800.00,  'QLD', 75,  3000),
+  ('FLX-108', 'QBE',            'QB-31008',  'comprehensive',          1000.00, 'VIC', 40,  600),
+  ('FLX-109', 'NRMA Insurance', 'FLT-20939', 'third_party_property',   500.00,  'NSW', 30,  2500)
+) as details(plate, provider, policy_number, cover, excess, state, service_days, service_km)
+where car.plate_number = details.plate;

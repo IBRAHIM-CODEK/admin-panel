@@ -28,6 +28,7 @@ const initialState: CarsState = {
     search: "",
     status: "all",
     category: "all",
+    attention: "all",
     page: 1,
   },
   latestRequestId: "",
@@ -54,6 +55,10 @@ const carsSlice = createSlice({
     },
     setCarsStatusFilter(state, action: PayloadAction<string>) {
       state.filters.status = action.payload;
+      state.filters.page = 1;
+    },
+    setCarsAttentionFilter(state, action: PayloadAction<string>) {
+      state.filters.attention = action.payload;
       state.filters.page = 1;
     },
     setCarsPage(state, action: PayloadAction<number>) {
@@ -84,6 +89,11 @@ const carsSlice = createSlice({
   },
 });
 
-export const { setCarsSearch, setCarsCategoryFilter, setCarsStatusFilter, setCarsPage } =
-  carsSlice.actions;
+export const {
+  setCarsSearch,
+  setCarsCategoryFilter,
+  setCarsStatusFilter,
+  setCarsAttentionFilter,
+  setCarsPage,
+} = carsSlice.actions;
 export default carsSlice.reducer;

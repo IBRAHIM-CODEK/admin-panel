@@ -9,6 +9,17 @@ import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import type { AdminNotification } from "@/types/database";
 
+// Ask the database to send any registration, insurance or service
+// reminders that are due (to admins who can edit cars). Safe to call
+// often: a reminder is never sent twice. Returns how many were sent.
+export async function sendExpiryReminders(): Promise<number> {
+  const { data, error } = await supabase.rpc("send_expiry_reminders");
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as number;
+}
+
 // How many messages the bell shows.
 export const BELL_MESSAGE_LIMIT = 20;
 
