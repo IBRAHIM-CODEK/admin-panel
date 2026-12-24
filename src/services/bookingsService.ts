@@ -25,6 +25,8 @@ export interface BookingFilters {
   status: string;
   // "all", "pickup_today", "return_today" or "overdue"
   timing: string;
+  // "all", "website" (asked for on the website) or "desk" (entered here)
+  source: string;
   page: number;
 }
 
@@ -67,6 +69,10 @@ export async function fetchBookings(filters: BookingFilters): Promise<PagedResul
 
   if (filters.status !== "all") {
     query = query.eq("status", filters.status);
+  }
+
+  if (filters.source !== "all") {
+    query = query.eq("source", filters.source);
   }
 
   const { startOfToday, startOfTomorrow } = getTodayRange();

@@ -5,8 +5,10 @@
 //   * Status 'pending'    -> "your access isn't active yet"
 //   * Status 'suspended'  -> "your access was suspended"
 // In every case the super admin is the one who can fix it.
+// A customer who signs in here with their website login gets pointed
+// back to the website instead.
 // ---------------------------------------------------------------------
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +39,27 @@ function AccessPendingPage() {
   const dispatch = useAppDispatch();
   const admin = useAppSelector((state) => state.auth.admin);
   const [checking, setChecking] = useState(false);
+  const [isCustomerLogin, setIsCustomerLogin] = useState(false);
+
+  // Is this a customer's website login? (site_my_profile only answers
+  // for customers, and null for everyone else.)
+  useEffect(() => {
+    if (admin !== null) {
+      return;
+    }
+    let cancelled = false;
+    async function checkCustomerLogin() {
+      // An error just means "not a customer": nothing to show.
+      const { data } = await supabase.rpc("site_my_profile");
+      if (!cancelled && data !== null && data !== undefined) {
+        setIsCustomerLogin(true);
+      }
+    }
+    void checkCustomerLogin();
+    return () => {
+      cancelled = true;
+    };
+  }, [admin]);
 
   async function handleSignOut() {
     await supabase.auth.signOut({ scope: "local" });
@@ -63,6 +86,11 @@ function AccessPendingPage() {
   if (admin !== null && admin.status === "suspended") {
     title = "Access suspended";
     description = "Your admin access was suspended. Contact the super admin if this is a mistake.";
+  }
+  if (isCustomerLogin) {
+    title = "This is a customer login";
+    description =
+      "This login is for the Flux website, where you can book cars and see your bookings. The admin panel is only for Flux staff.";
   }
 
   return (
