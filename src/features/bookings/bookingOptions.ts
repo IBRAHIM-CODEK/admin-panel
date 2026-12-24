@@ -28,6 +28,13 @@ export const BOOKING_TIMING_FILTER_OPTIONS: SelectOption[] = [
   { value: "overdue", label: "Overdue returns" },
 ];
 
+// Where the booking came from.
+export const BOOKING_SOURCE_FILTER_OPTIONS: SelectOption[] = [
+  { value: "all", label: "Website and desk" },
+  { value: "website", label: "Website requests" },
+  { value: "desk", label: "Entered at the desk" },
+];
+
 // A new booking starts as one of these.
 export const NEW_BOOKING_STATUS_OPTIONS: SelectOption[] = [
   { value: "confirmed", label: "Confirmed" },

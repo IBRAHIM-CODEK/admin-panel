@@ -50,7 +50,14 @@ export function NotificationBell() {
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
-    if (notification.complaint_id !== null) {
+    if (notification.booking_id !== null) {
+      await navigate({
+        to: "/Bookings/$bookingId",
+        params: { bookingId: notification.booking_id },
+      });
+    } else if (notification.query_id !== null) {
+      await navigate({ to: "/Cars/Queries" });
+    } else if (notification.complaint_id !== null) {
       await navigate({
         to: "/Complaints/$complaintId",
         params: { complaintId: notification.complaint_id },
