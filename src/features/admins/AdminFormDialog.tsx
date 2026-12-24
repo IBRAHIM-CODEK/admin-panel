@@ -144,6 +144,9 @@ export function AdminFormDialog({
                 <SelectField
                   name="role_id"
                   label="Role"
+                  help={
+                    "What they can see and do. Each role's permissions are set on the Roles page."
+                  }
                   options={buildRoleOptions(roles, "No role")}
                 />
                 <SelectField name="status" label="Status" options={ADMIN_STATUS_OPTIONS} />
@@ -158,6 +161,7 @@ export function AdminFormDialog({
                 <SelectField
                   name="branch_id"
                   label="Home branch"
+                  help={"Their usual branch. It doesn't limit what they can see."}
                   options={buildBranchOptions(branches, admin)}
                 />
                 <ChangeReasonField />

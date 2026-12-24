@@ -12,6 +12,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { Hint } from "@/components/shared/Hint";
 import { getErrorMessage } from "@/lib/errors";
 import { confirmBooking, markBookingNoShow } from "@/services/bookingsService";
 import type { BookingRow } from "@/services/bookingsService";
@@ -87,6 +88,11 @@ export function BookingActions({
     handOverTooltip = driverProblem;
     canHandOver = false;
   }
+  // Only a disabled button needs its wrapper to be focusable.
+  let handOverWrapperTabIndex = -1;
+  if (!canHandOver) {
+    handOverWrapperTabIndex = 0;
+  }
 
   return (
     <>
@@ -101,19 +107,32 @@ export function BookingActions({
       )}
 
       {showHandOver && (
-        <span title={handOverTooltip}>
-          <Button disabled={!canHandOver} onClick={() => setHandOverOpen(true)}>
-            Hand over car
-          </Button>
-        </span>
+        // A disabled button gets no mouse events, so the hint sits on a
+        // wrapper (tabIndex lets keyboard users reach the reason too).
+        <Hint text={handOverTooltip}>
+          <span
+            tabIndex={handOverWrapperTabIndex}
+            className="inline-flex rounded-4xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Button disabled={!canHandOver} onClick={() => setHandOverOpen(true)}>
+              Hand over car
+            </Button>
+          </span>
+        </Hint>
       )}
 
-      {showTakeBack && <Button onClick={() => setTakeBackOpen(true)}>Take back car</Button>}
+      {showTakeBack && (
+        <Hint text="Record the return check. Late return, fuel, cleaning and one-way fees are added by themselves where they apply. The car becomes available.">
+          <Button onClick={() => setTakeBackOpen(true)}>Take back car</Button>
+        </Hint>
+      )}
 
       {showEditAndCancel && (
-        <Button variant="outline" onClick={() => setEditOpen(true)}>
-          Edit
-        </Button>
+        <Hint text="Change the car, branches, times or price details. Asks for a reason.">
+          <Button variant="outline" onClick={() => setEditOpen(true)}>
+            Edit
+          </Button>
+        </Hint>
       )}
 
       {showNoShow && (
@@ -128,9 +147,11 @@ export function BookingActions({
       )}
 
       {showEditAndCancel && (
-        <Button variant="destructive" onClick={() => setCancelOpen(true)}>
-          Cancel booking
-        </Button>
+        <Hint text="Ends the booking and frees the car for these dates. You are asked why first.">
+          <Button variant="destructive" onClick={() => setCancelOpen(true)}>
+            Cancel booking
+          </Button>
+        </Hint>
       )}
 
       <BookingFormDialog

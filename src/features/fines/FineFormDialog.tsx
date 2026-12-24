@@ -215,6 +215,9 @@ export function FineFormDialog({ open, onOpenChange, fine, onSaved }: FineFormDi
                   <TextField
                     name="offence_at"
                     label="Date and time of offence"
+                    help={
+                      "Used to find the booking that had the car at that time, and so the customer."
+                    }
                     type="datetime-local"
                     disabled={isCharged}
                   />

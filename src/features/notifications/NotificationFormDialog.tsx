@@ -149,7 +149,12 @@ export function NotificationFormDialog({
               <FieldGroup className="gap-4">
                 <TextField name="title" label="Title" />
                 <TextareaField name="body" label="Message" rows={4} />
-                <SelectField name="audience" label="Send to" options={AUDIENCE_OPTIONS} />
+                <SelectField
+                  name="audience"
+                  label="Send to"
+                  help={"Who gets the message when you send it. Drafts go to nobody."}
+                  options={AUDIENCE_OPTIONS}
+                />
 
                 {formik.values.audience === "single_user" && <UserPickerField name="user_id" />}
 

@@ -8,6 +8,7 @@ import { DownloadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Hint } from "@/components/shared/Hint";
 import { getErrorMessage } from "@/lib/errors";
 import type { DownloadFormat } from "@/lib/exportTable";
 
@@ -36,25 +37,29 @@ export function DownloadButtons({ what, onDownload, disabled = false }: Download
 
   return (
     <ButtonGroup aria-label={`Download ${what}`}>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={disabled || isBusy}
-        aria-label={`Download ${what} as CSV`}
-        onClick={() => void handleClick("csv")}
-      >
-        <DownloadIcon data-icon="inline-start" />
-        CSV
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={disabled || isBusy}
-        aria-label={`Download ${what} as Excel`}
-        onClick={() => void handleClick("xlsx")}
-      >
-        Excel
-      </Button>
+      <Hint text="A plain text file that opens in Excel, Numbers, Google Sheets or accounting software.">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled || isBusy}
+          aria-label={`Download ${what} as CSV`}
+          onClick={() => void handleClick("csv")}
+        >
+          <DownloadIcon data-icon="inline-start" />
+          CSV
+        </Button>
+      </Hint>
+      <Hint text="An Excel (.xlsx) file with money formats and the heading row kept in view.">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled || isBusy}
+          aria-label={`Download ${what} as Excel`}
+          onClick={() => void handleClick("xlsx")}
+        >
+          Excel
+        </Button>
+      </Hint>
     </ButtonGroup>
   );
 }

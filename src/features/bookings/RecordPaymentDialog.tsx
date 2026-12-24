@@ -283,6 +283,7 @@ export function RecordPaymentDialog({
                     <SelectField
                       name="method"
                       label={methodLabel}
+                      help="From the deposit takes the money out of the deposit already paid, so it isn't counted twice in reports."
                       options={buildMethodOptions(formik.values.kind, money)}
                     />
                   </div>
@@ -295,13 +296,21 @@ export function RecordPaymentDialog({
                     <SelectField
                       name="refund_of"
                       label="Refund which payment"
+                      help={"A refund can't be more than what is left of the payment it refunds."}
                       options={buildRefundOptions(refundChoices)}
                     />
                   )}
                   {depositNote}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <TextField name="amount" label="Amount ($)" type="number" />
-                    <SelectField name="status" label="Status" options={PAYMENT_STATUS_OPTIONS} />
+                    <SelectField
+                      name="status"
+                      label="Status"
+                      help={
+                        "Only Paid payments count towards the balance and get a receipt. Use Pending for a card or transfer that is still going through."
+                      }
+                      options={PAYMENT_STATUS_OPTIONS}
+                    />
                   </div>
                   <TextField
                     name="reference"

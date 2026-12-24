@@ -239,6 +239,9 @@ export function PricingRuleFormDialog({
                 <SelectField
                   name="kind"
                   label="When it applies"
+                  help={
+                    "Seasons and weekend rules change the price on the days they cover. Length rules give a discount for longer rentals."
+                  }
                   options={PRICING_RULE_KIND_OPTIONS}
                 />
                 {formik.values.kind === "season" && (

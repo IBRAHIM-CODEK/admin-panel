@@ -18,6 +18,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Hint } from "@/components/shared/Hint";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { getErrorMessage } from "@/lib/errors";
@@ -92,13 +93,15 @@ export function CarStatusMenu({ carId, plateNumber, status, onChanged }: CarStat
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          aria-label={`Change the status of ${plateNumber}`}
-        >
-          <StatusBadge value={status} />
-          <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        </DropdownMenuTrigger>
+        <Hint text="Change the status: available, maintenance or inactive. You are asked why.">
+          <DropdownMenuTrigger
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-label={`Change the status of ${plateNumber}`}
+          >
+            <StatusBadge value={status} />
+            <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          </DropdownMenuTrigger>
+        </Hint>
         <DropdownMenuContent className="w-auto">
           {/* Base UI wants the label inside a group */}
           <DropdownMenuGroup>

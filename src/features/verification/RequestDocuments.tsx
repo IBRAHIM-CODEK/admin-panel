@@ -23,6 +23,7 @@ import {
 import type { VerificationDocumentWithLink } from "@/services/verificationService";
 import type { VerificationRequest } from "@/types/database";
 import { DocumentFilesField } from "./DocumentFilesField";
+import { Hint } from "@/components/shared/Hint";
 
 const addFilesSchema = Yup.object({
   files: Yup.array().min(1, "Choose at least one file"),
@@ -212,15 +213,17 @@ function DocumentTile({ document, canRemove, onRemove }: DocumentTileProps) {
           </span>
         </span>
         {canRemove && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Remove ${document.file_name}`}
-            onClick={onRemove}
-          >
-            <Trash2Icon />
-          </Button>
+          <Hint text="Moves the file to the Archive. You are asked why first.">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Remove ${document.file_name}`}
+              onClick={onRemove}
+            >
+              <Trash2Icon />
+            </Button>
+          </Hint>
         )}
       </div>
     </li>

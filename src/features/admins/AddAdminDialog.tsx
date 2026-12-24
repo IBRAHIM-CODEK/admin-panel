@@ -124,6 +124,9 @@ export function AddAdminDialog({ open, onOpenChange, roles, onSaved }: AddAdminD
                 <SelectField
                   name="role_id"
                   label="Role"
+                  help={
+                    "What they can see and do. Each role's permissions are set on the Roles page."
+                  }
                   options={buildRoleOptions(roles, "Pick a role")}
                 />
               </FieldGroup>

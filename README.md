@@ -147,6 +147,15 @@ into local state, because no other page needs it.
   complaint's Activity. Contact the customer with the email and phone
   links on that page. Messages for one admin go in `admin_notifications`
   (written by the database, see the complaint handling migration).
+- **Every action explains itself.** Three small pieces do this:
+  - `<Hint text="...">` (`components/shared/Hint.tsx`) wraps a button and
+    says, on hover or keyboard focus, what will happen if you click it.
+    `ConfirmDialog` buttons get one by themselves (their description).
+  - `help="..."` on `TextField`, `SelectField` and `TextareaField` adds a
+    (?) next to the label for a longer explanation of what a field changes.
+  - Each page's **Guide** button (added by `PageHeader`) shows the page's
+    entry in `src/config/pageGuides.ts`. **When you add a page, add its
+    guide there** (the key is the route id from `src/routeTree.gen.ts`).
 
 ## Permissions
 

@@ -151,6 +151,9 @@ export function ComplaintTriageForm({
                   <SelectField
                     name="assigned_admin_id"
                     label="Assigned to"
+                    help={
+                      "They get a message in the bell and see it under Assigned to me. It is unassigned by itself when resolved or closed."
+                    }
                     options={buildAssigneeOptions(staff, complaint, myAdminId)}
                   />
                 </div>
