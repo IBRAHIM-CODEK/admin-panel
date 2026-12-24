@@ -100,7 +100,7 @@ export function CarQueryDialog({ carQuery, onClose, onSaved }: CarQueryDialogPro
     }
     try {
       await deleteCarQuery(carQuery.id, reason);
-      toast.success("Query deleted");
+      toast.success("Query moved to the Archive");
       onSaved();
       onClose();
     } catch (error) {
@@ -168,7 +168,7 @@ export function CarQueryDialog({ carQuery, onClose, onSaved }: CarQueryDialogPro
             <ConfirmDialog
               triggerLabel="Delete query"
               title="Delete this query?"
-              description="The question and its answer will be removed. This cannot be undone."
+              description="The question and its answer move to the Archive. An admin with archive access can restore it from the Archive page."
               confirmLabel="Delete query"
               destructive
               onConfirm={handleDelete}

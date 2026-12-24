@@ -14,6 +14,7 @@ import { Route as MainRouteImport } from './routes/_main'
 import { Route as RegistrationRouteImport } from './routes/_registration'
 import { Route as MainAdminsRouteImport } from './routes/_main/Admins'
 import { Route as MainAnalyticsRouteImport } from './routes/_main/Analytics'
+import { Route as MainArchiveRouteImport } from './routes/_main/Archive'
 import { Route as MainBranchesRouteImport } from './routes/_main/Branches'
 import { Route as MainHomeRouteImport } from './routes/_main/Home'
 import { Route as MainLogsRouteImport } from './routes/_main/Logs'
@@ -58,6 +59,11 @@ const MainAdminsRoute = MainAdminsRouteImport.update({
 const MainAnalyticsRoute = MainAnalyticsRouteImport.update({
   id: '/Analytics',
   path: '/Analytics',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainArchiveRoute = MainArchiveRouteImport.update({
+  id: '/Archive',
+  path: '/Archive',
   getParentRoute: () => MainRoute,
 } as any)
 const MainBranchesRoute = MainBranchesRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/Admins': typeof MainAdminsRoute
   '/Analytics': typeof MainAnalyticsRoute
+  '/Archive': typeof MainArchiveRoute
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/Admins': typeof MainAdminsRoute
   '/Analytics': typeof MainAnalyticsRoute
+  '/Archive': typeof MainArchiveRoute
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
@@ -234,6 +242,7 @@ export interface FileRoutesById {
   '/_registration': typeof RegistrationRouteWithChildren
   '/_main/Admins': typeof MainAdminsRoute
   '/_main/Analytics': typeof MainAnalyticsRoute
+  '/_main/Archive': typeof MainArchiveRoute
   '/_main/Branches': typeof MainBranchesRoute
   '/_main/Home': typeof MainHomeRoute
   '/_main/Logs': typeof MainLogsRoute
@@ -263,6 +272,7 @@ export interface FileRouteTypes {
     | '/'
     | '/Admins'
     | '/Analytics'
+    | '/Archive'
     | '/Branches'
     | '/Home'
     | '/Logs'
@@ -290,6 +300,7 @@ export interface FileRouteTypes {
     | '/'
     | '/Admins'
     | '/Analytics'
+    | '/Archive'
     | '/Branches'
     | '/Home'
     | '/Logs'
@@ -319,6 +330,7 @@ export interface FileRouteTypes {
     | '/_registration'
     | '/_main/Admins'
     | '/_main/Analytics'
+    | '/_main/Archive'
     | '/_main/Branches'
     | '/_main/Home'
     | '/_main/Logs'
@@ -384,6 +396,13 @@ declare module '@tanstack/react-router' {
       path: '/Analytics'
       fullPath: '/Analytics'
       preLoaderRoute: typeof MainAnalyticsRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/Archive': {
+      id: '/_main/Archive'
+      path: '/Archive'
+      fullPath: '/Archive'
+      preLoaderRoute: typeof MainArchiveRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/Branches': {
@@ -546,6 +565,7 @@ declare module '@tanstack/react-router' {
 interface MainRouteChildren {
   MainAdminsRoute: typeof MainAdminsRoute
   MainAnalyticsRoute: typeof MainAnalyticsRoute
+  MainArchiveRoute: typeof MainArchiveRoute
   MainBranchesRoute: typeof MainBranchesRoute
   MainHomeRoute: typeof MainHomeRoute
   MainLogsRoute: typeof MainLogsRoute
@@ -571,6 +591,7 @@ interface MainRouteChildren {
 const MainRouteChildren: MainRouteChildren = {
   MainAdminsRoute: MainAdminsRoute,
   MainAnalyticsRoute: MainAnalyticsRoute,
+  MainArchiveRoute: MainArchiveRoute,
   MainBranchesRoute: MainBranchesRoute,
   MainHomeRoute: MainHomeRoute,
   MainLogsRoute: MainLogsRoute,

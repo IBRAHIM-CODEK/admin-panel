@@ -82,7 +82,7 @@ export function RequestDocuments({ request, canReview }: RequestDocumentsProps) 
     }
     try {
       await deleteVerificationDocument(documentToRemove, reason);
-      toast.success("File removed");
+      toast.success("File moved to the Archive");
       reload();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -160,7 +160,7 @@ export function RequestDocuments({ request, canReview }: RequestDocumentsProps) 
           }
         }}
         title="Remove this file?"
-        description="The file is deleted. Say why; it is kept in the logs."
+        description="The file moves to the Archive (it is kept, and can be restored). Say why; it is kept in the logs."
         confirmLabel="Remove file"
         destructive
         onConfirm={handleRemove}

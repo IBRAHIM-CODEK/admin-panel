@@ -4,6 +4,7 @@
 // never sent from here (the table's column grants also forbid it).
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
@@ -46,7 +47,10 @@ export interface NotificationInput {
 export async function fetchNotifications(
   filters: NotificationFilters,
 ): Promise<PagedResult<NotificationRow>> {
-  let query = supabase.from("notifications").select(NOTIFICATION_SELECT, { count: "exact" });
+  let query = supabase
+    .from("notifications")
+    .select(NOTIFICATION_SELECT, { count: "exact" })
+    .is("deleted_at", null);
 
   const search = cleanSearchText(filters.search);
   if (search !== "") {
@@ -161,19 +165,9 @@ export async function sendNotification(notificationId: string, note: string): Pr
 
 // Delete a draft. Sent notifications are kept.
 // reason is why it was deleted; it is kept in the audit log.
+// Only drafts can be deleted; sent messages stay as a record.
 export async function deleteNotification(notificationId: string, reason: string): Promise<void> {
-  const { data, error } = await supabase
-    .from("notifications")
-    .delete()
-    .eq("id", notificationId)
-    .select("id")
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
-  if (data.length === 0) {
-    throw new Error("Only drafts can be deleted.");
-  }
+  await archiveRecord("notifications", notificationId, reason);
 }
 
 // Which app versions customers run, and on how many devices.

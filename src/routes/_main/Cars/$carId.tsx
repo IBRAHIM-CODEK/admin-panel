@@ -19,6 +19,7 @@ import {
 import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
+import { ArchivedNotice } from "@/components/shared/ArchivedNotice";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/InfoCard";
@@ -57,20 +58,11 @@ export const Route = createFileRoute("/_main/Cars/$carId")({
   component: CarDetailsPage,
 });
 
-// Bookings are kept for the records, so the database refuses to delete
-// a car that has any. This is what we tell the admin instead.
-const CAR_HAS_BOOKINGS_MESSAGE =
-  "Cars with bookings can't be deleted — set the status to Inactive instead.";
-
-// The database's message for a refused delete is technical, e.g.
-// 'violates foreign key constraint "bookings_car_id_fkey"'. Say it plainly.
-function explainDeleteError(error: unknown): string {
-  const message = getErrorMessage(error);
-  if (message.includes("foreign key") && message.includes("bookings")) {
-    return CAR_HAS_BOOKINGS_MESSAGE;
-  }
-  return message;
-}
+// "Delete" moves the car to the Archive (nothing is deleted for good).
+const DELETE_CAR_DESCRIPTION =
+  "The car moves to the Archive: it leaves every list and can't be booked. Its bookings, " +
+  "GPS history and complaints are kept. A car with a booking that isn't finished can't be " +
+  "deleted. An admin with archive access can restore it from the Archive page.";
 
 function CarDetailsPage() {
   const { carId } = Route.useParams();
@@ -170,10 +162,10 @@ function CarDetailsPage() {
   async function handleDelete(reason: string) {
     try {
       await deleteCar(carId, reason);
-      toast.success("Car deleted");
+      toast.success("Car moved to the Archive");
       await navigate({ to: "/Cars" });
     } catch (error) {
-      toast.error(explainDeleteError(error));
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -226,7 +218,7 @@ function CarDetailsPage() {
               <ConfirmDialog
                 triggerLabel="Delete"
                 title="Delete this car?"
-                description={`This removes the car, its GPS history and its complaints. This cannot be undone. ${CAR_HAS_BOOKINGS_MESSAGE}`}
+                description={DELETE_CAR_DESCRIPTION}
                 confirmLabel="Delete car"
                 destructive
                 onConfirm={handleDelete}
@@ -235,6 +227,7 @@ function CarDetailsPage() {
           )
         }
       />
+      <ArchivedNotice deletedAt={car.deleted_at} />
 
       <InfoCard title="Vehicle">
         <DetailGrid>

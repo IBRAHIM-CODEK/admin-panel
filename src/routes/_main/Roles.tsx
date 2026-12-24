@@ -126,10 +126,14 @@ function RolesPage() {
     if (role.is_system) {
       return false;
     }
+    // A role that admins still have can't be deleted: move them first.
+    if (role.adminCount > 0) {
+      return false;
+    }
     if (isSuperAdmin) {
       return true;
     }
-    return role.id !== myRoleId && role.adminCount === 0;
+    return role.id !== myRoleId;
   }
 
   // Which role is shown on the right. If none is picked (or the picked
@@ -209,7 +213,7 @@ function RolesPage() {
   async function handleDeleteRole(role: RoleWithCount, reason: string) {
     try {
       await deleteRole(role.id, reason);
-      toast.success("Role deleted");
+      toast.success("Role moved to the Archive");
       setSelectedRoleId("");
       void loadPage();
     } catch (error) {
@@ -251,8 +255,7 @@ function RolesPage() {
     let deleteButton = null;
     if (canDeleteRole(selectedRole)) {
       const deleteDescription =
-        `Admins with this role (${selectedRole.adminCount}) will be left without a role ` +
-        "and lose access until they get a new one. This cannot be undone.";
+        "The role moves to the Archive. An admin with archive access can restore it from the Archive page.";
       deleteButton = (
         <ConfirmDialog
           triggerLabel="Delete role"

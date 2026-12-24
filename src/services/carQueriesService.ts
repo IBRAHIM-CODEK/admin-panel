@@ -3,6 +3,7 @@
 // about cars). Every function throws an Error if Supabase fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
@@ -36,7 +37,10 @@ export interface CarQueryAnswerInput {
 
 // Load one page of car queries that match the filters, newest first.
 export async function fetchCarQueries(filters: CarQueryFilters): Promise<PagedResult<CarQueryRow>> {
-  let query = supabase.from("car_queries").select(CAR_QUERY_SELECT, { count: "exact" });
+  let query = supabase
+    .from("car_queries")
+    .select(CAR_QUERY_SELECT, { count: "exact" })
+    .is("deleted_at", null);
 
   // Search by subject.
   const search = cleanSearchText(filters.search);
@@ -98,14 +102,7 @@ export async function answerCarQuery(
 }
 
 export async function deleteCarQuery(queryId: string, reason: string): Promise<void> {
-  const { error } = await supabase
-    .from("car_queries")
-    .delete()
-    .eq("id", queryId)
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
+  await archiveRecord("car_queries", queryId, reason);
 }
 
 // The values the "Add question" form sends.

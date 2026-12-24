@@ -37,12 +37,14 @@ const STATUS_COLOURS: Record<string, string> = {
   scheduled: BLUE,
   medium: BLUE,
   update: BLUE,
+  restore: BLUE,
 
   suspended: RED,
   banned: RED,
   rejected: RED,
   urgent: RED,
   delete: RED,
+  archive: RED,
   no_show: RED,
   failed: RED,
 };

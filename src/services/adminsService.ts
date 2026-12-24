@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
@@ -31,7 +32,10 @@ export interface AdminInput {
 
 // Load one page of admins that match the filters, newest first.
 export async function fetchAdmins(filters: AdminFilters): Promise<PagedResult<AdminWithRole>> {
-  let query = supabase.from("admins").select("*, role:roles(name)", { count: "exact" });
+  let query = supabase
+    .from("admins")
+    .select("*, role:roles(name)", { count: "exact" })
+    .is("deleted_at", null);
 
   // Search by name or email.
   const search = cleanSearchText(filters.search);
@@ -137,17 +141,8 @@ async function readEdgeFunctionError(error: Error): Promise<string> {
 
 // Remove another admin's access. Their login account is kept.
 // reason is why they were removed; it is kept in the audit log.
+// They are also suspended, and their unfinished complaints go back to
+// "not assigned".
 export async function deleteAdmin(adminId: string, reason: string): Promise<void> {
-  const { data, error } = await supabase
-    .from("admins")
-    .delete()
-    .eq("id", adminId)
-    .select("id")
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
-  if (data.length === 0) {
-    throw new Error("You are not allowed to remove this admin.");
-  }
+  await archiveRecord("admins", adminId, reason);
 }

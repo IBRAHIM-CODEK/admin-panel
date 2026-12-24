@@ -4,6 +4,7 @@
 // verification_status — a database trigger does that for us.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
@@ -147,6 +148,7 @@ export async function fetchVerificationDocuments(
   const { data, error } = await supabase
     .from("verification_documents")
     .select("*")
+    .is("deleted_at", null)
     .eq("request_id", requestId)
     .order("created_at", { ascending: true });
   if (error) {
@@ -237,19 +239,6 @@ export async function deleteVerificationDocument(
   document: VerificationDocument,
   reason: string,
 ): Promise<void> {
-  const { error } = await supabase
-    .from("verification_documents")
-    .delete()
-    .eq("id", document.id)
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
-  // The list no longer shows it; now delete the file itself.
-  const { error: removeError } = await supabase.storage
-    .from(DOCUMENTS_BUCKET)
-    .remove([document.storage_path]);
-  if (removeError) {
-    throw new Error(removeError.message);
-  }
+  // The file itself stays in Storage, so it can be restored.
+  await archiveRecord("verification_documents", document.id, reason);
 }

@@ -330,6 +330,7 @@ export async function fetchBookableCars(): Promise<CarOption[]> {
   const { data, error } = await supabase
     .from("cars")
     .select("id, plate_number, make, model, daily_rate")
+    .is("deleted_at", null)
     .neq("status", "inactive")
     .order("plate_number", { ascending: true });
   if (error) {

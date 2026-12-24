@@ -12,6 +12,9 @@ export interface Role {
   is_system: boolean;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export interface Permission {
@@ -52,6 +55,9 @@ export interface Admin {
   status: AdminStatus;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // ----- Users -----
@@ -70,6 +76,9 @@ export interface AppUser {
   verification_status: VerificationStatus;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export type DocumentType = "national_id" | "passport" | "driving_license";
@@ -102,6 +111,9 @@ export interface VerificationDocument {
   size_bytes: number;
   uploaded_by: string | null;
   created_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // ----- Branches -----
@@ -117,6 +129,9 @@ export interface Branch {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // ----- Cars -----
@@ -151,6 +166,9 @@ export interface Car {
   image_url: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export interface CarLatestLocation {
@@ -182,6 +200,9 @@ export interface MaintenanceRecord {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // ----- Bookings and payments -----
@@ -262,6 +283,9 @@ export interface Complaint {
   resolved_at: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // One entry in a complaint's history (table: complaint_activity).
@@ -321,6 +345,9 @@ export interface CarQuery {
   answered_at: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export type NotificationAudience = "all_users" | "admins" | "single_user" | "app_versions";
@@ -344,6 +371,9 @@ export interface AppNotification {
   sent_at: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // One installed copy of the customer app (reported by the app itself).
@@ -367,7 +397,8 @@ export interface AppVersionInUse {
   last_seen_at: string;
 }
 
-export type AuditAction = "insert" | "update" | "delete";
+// "archive" = moved to the Archive by Delete; "restore" = brought back.
+export type AuditAction = "insert" | "update" | "delete" | "archive" | "restore";
 
 export interface AuditLog {
   id: number;
