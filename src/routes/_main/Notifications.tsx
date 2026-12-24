@@ -95,7 +95,7 @@ function NotificationsPage() {
   async function handleDelete(notification: NotificationRow, reason: string) {
     try {
       await deleteNotification(notification.id, reason);
-      toast.success("Draft deleted");
+      toast.success("Draft moved to the Archive");
       reloadTable();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -126,7 +126,7 @@ function NotificationsPage() {
         <ConfirmDialog
           triggerLabel="Delete"
           title="Delete this draft?"
-          description="The draft will be removed. This cannot be undone."
+          description="The draft moves to the Archive. An admin with archive access can restore it from the Archive page."
           confirmLabel="Delete draft"
           destructive
           onConfirm={(reason) => handleDelete(notification, reason)}

@@ -107,7 +107,7 @@ function AdminsPage() {
   async function handleRemove(admin: AdminWithRole, reason: string) {
     try {
       await deleteAdmin(admin.id, reason);
-      toast.success("Admin removed");
+      toast.success("Admin removed and moved to the Archive");
       reloadTable();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -135,7 +135,7 @@ function AdminsPage() {
         <ConfirmDialog
           triggerLabel="Remove"
           title="Remove this admin?"
-          description="They will no longer be able to sign in to the admin panel. You can add them again later with Add admin."
+          description="They lose all access and move to the Archive. Complaints they were working on go back to 'not assigned'. They can be restored from the Archive page (they come back switched off)."
           confirmLabel="Remove admin"
           destructive
           onConfirm={(reason) => handleRemove(admin, reason)}

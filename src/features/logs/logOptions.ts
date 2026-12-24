@@ -27,4 +27,6 @@ export const LOG_ACTION_FILTER_OPTIONS: SelectOption[] = [
   { value: "insert", label: "Insert" },
   { value: "update", label: "Update" },
   { value: "delete", label: "Delete" },
+  { value: "archive", label: "Archive" },
+  { value: "restore", label: "Restore" },
 ];

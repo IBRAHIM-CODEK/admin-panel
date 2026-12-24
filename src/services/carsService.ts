@@ -3,6 +3,7 @@
 // car details page. Every function throws an Error if Supabase fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
@@ -57,7 +58,7 @@ export interface CarInput {
 
 // Load one page of cars that match the filters, newest first.
 export async function fetchCars(filters: CarFilters): Promise<PagedResult<Car>> {
-  let query = supabase.from("cars").select("*", { count: "exact" });
+  let query = supabase.from("cars").select("*", { count: "exact" }).is("deleted_at", null);
 
   // Search by plate, make or model.
   const search = cleanSearchText(filters.search);
@@ -193,14 +194,7 @@ export async function updateCarStatus(
 }
 
 export async function deleteCar(carId: string, reason: string): Promise<void> {
-  const { error } = await supabase
-    .from("cars")
-    .delete()
-    .eq("id", carId)
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
+  await archiveRecord("cars", carId, reason);
 }
 
 // The newest GPS point for this car, or null if it has none.
@@ -224,6 +218,7 @@ export async function fetchComplaintsForCar(carId: string): Promise<Complaint[]>
   const { data, error } = await supabase
     .from("complaints")
     .select("*")
+    .is("deleted_at", null)
     .eq("car_id", carId)
     .order("created_at", { ascending: false })
     .limit(RECENT_ITEMS_LIMIT);
@@ -238,6 +233,7 @@ export async function fetchQueriesForCar(carId: string): Promise<CarQuery[]> {
   const { data, error } = await supabase
     .from("car_queries")
     .select("*")
+    .is("deleted_at", null)
     .eq("car_id", carId)
     .order("created_at", { ascending: false })
     .limit(RECENT_ITEMS_LIMIT);
@@ -258,6 +254,7 @@ export async function fetchCarChoices(): Promise<CarChoice[]> {
   const { data, error } = await supabase
     .from("cars")
     .select("*, branch:branches(name)")
+    .is("deleted_at", null)
     .order("plate_number");
   if (error) {
     throw new Error(error.message);

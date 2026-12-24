@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
+import { ArchivedNotice } from "@/components/shared/ArchivedNotice";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/InfoCard";
@@ -135,7 +136,7 @@ function ComplaintDetails({
   async function handleDelete(reason: string) {
     try {
       await deleteComplaint(complaint.id, reason);
-      toast.success("Complaint deleted");
+      toast.success("Complaint moved to the Archive");
       reloadMyWork();
       await navigate({ to: "/Cars/Complaints" });
     } catch (error) {
@@ -236,7 +237,7 @@ function ComplaintDetails({
               <ConfirmDialog
                 triggerLabel="Delete"
                 title="Delete this complaint?"
-                description="The complaint, its notes and its history will be removed. This cannot be undone."
+                description="The complaint moves to the Archive with its notes and history. An admin with archive access can restore it from the Archive page."
                 confirmLabel="Delete complaint"
                 destructive
                 onConfirm={handleDelete}
@@ -245,6 +246,7 @@ function ComplaintDetails({
           </>
         }
       />
+      <ArchivedNotice deletedAt={complaint.deleted_at} />
 
       <InfoCard title="Details">
         <DetailGrid>

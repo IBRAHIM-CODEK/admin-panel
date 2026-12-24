@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------
 import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
+import { isArchivableTable } from "@/services/archiveService";
 import type { Booking, Complaint, VerificationRequest } from "@/types/database";
 
 // How many rows the two short lists on the dashboard show.
@@ -32,9 +33,11 @@ function getTodayRange(): { startOfToday: string; startOfTomorrow: string } {
 
 // Count every row in a table.
 async function countAllRows(tableName: string): Promise<number> {
-  const { count, error } = await supabase
-    .from(tableName)
-    .select("*", { count: "exact", head: true });
+  let query = supabase.from(tableName).select("*", { count: "exact", head: true });
+  if (isArchivableTable(tableName)) {
+    query = query.is("deleted_at", null);
+  }
+  const { count, error } = await query;
   if (error) {
     throw new Error(error.message);
   }
@@ -46,10 +49,14 @@ async function countAllRows(tableName: string): Promise<number> {
 
 // Count the rows in a table whose status is one of `statuses`.
 async function countRowsWithStatus(tableName: string, statuses: string[]): Promise<number> {
-  const { count, error } = await supabase
+  let query = supabase
     .from(tableName)
     .select("*", { count: "exact", head: true })
     .in("status", statuses);
+  if (isArchivableTable(tableName)) {
+    query = query.is("deleted_at", null);
+  }
+  const { count, error } = await query;
   if (error) {
     throw new Error(error.message);
   }
@@ -221,6 +228,7 @@ export async function fetchRecentOpenComplaints(allowed: boolean): Promise<Dashb
   const { data, error } = await supabase
     .from("complaints")
     .select("*, car:cars(plate_number)")
+    .is("deleted_at", null)
     .in("status", ["open", "in_progress"])
     .order("created_at", { ascending: false })
     .limit(DASHBOARD_LIST_SIZE);

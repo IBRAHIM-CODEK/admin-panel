@@ -66,7 +66,8 @@ export type PermissionKey =
   | "notifications.write"
   | "admins.read"
   | "roles.manage"
-  | "logs.read";
+  | "logs.read"
+  | "archive.manage";
 
 export interface PermissionDefinition {
   key: PermissionKey;
@@ -260,5 +261,12 @@ export const PERMISSIONS: PermissionDefinition[] = [
     group: "Admins",
     description: "View the audit log",
     defaultRoles: ["admin"],
+  },
+  {
+    // "Delete" never removes anything: it moves the record to the Archive.
+    key: "archive.manage",
+    group: "Admins",
+    description: "See deleted (archived) records and restore them",
+    defaultRoles: [],
   },
 ];

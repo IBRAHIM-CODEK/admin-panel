@@ -11,6 +11,7 @@
 //                       note, adds notes and contacts the customer
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
@@ -65,7 +66,10 @@ export async function fetchComplaints(
   filters: ComplaintFilters,
   myAdminId: string,
 ): Promise<PagedResult<ComplaintRow>> {
-  let query = supabase.from("complaints").select(COMPLAINT_SELECT, { count: "exact" });
+  let query = supabase
+    .from("complaints")
+    .select(COMPLAINT_SELECT, { count: "exact" })
+    .is("deleted_at", null);
 
   // Search by title.
   const search = cleanSearchText(filters.search);
@@ -132,6 +136,7 @@ export async function fetchMyOpenComplaints(
   const { data, error, count } = await supabase
     .from("complaints")
     .select(COMPLAINT_SELECT, { count: "exact" })
+    .is("deleted_at", null)
     .eq("assigned_admin_id", myAdminId)
     .in("status", OPEN_COMPLAINT_STATUSES)
     .order("created_at", { ascending: true })
@@ -153,6 +158,7 @@ export async function countMyOpenComplaints(myAdminId: string): Promise<number> 
   const { count, error } = await supabase
     .from("complaints")
     .select("id", { count: "exact", head: true })
+    .is("deleted_at", null)
     .eq("assigned_admin_id", myAdminId)
     .in("status", OPEN_COMPLAINT_STATUSES);
   if (error) {
@@ -233,14 +239,7 @@ export async function updateComplaintWork(
 }
 
 export async function deleteComplaint(complaintId: string, reason: string): Promise<void> {
-  const { error } = await supabase
-    .from("complaints")
-    .delete()
-    .eq("id", complaintId)
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
+  await archiveRecord("complaints", complaintId, reason);
 }
 
 // The history of a complaint, oldest first.

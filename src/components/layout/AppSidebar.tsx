@@ -25,6 +25,7 @@ import {
   Wrench,
   Users,
   FileSpreadsheet,
+  Archive,
   ChartLine,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -196,6 +197,13 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/Logs",
         icon: ScrollText,
         permission: "logs.read",
+      },
+      {
+        title: "Archive",
+        tooltip: "Deleted records: see them and restore them",
+        to: "/Archive",
+        icon: Archive,
+        permission: "archive.manage",
       },
       {
         title: "Notifications",

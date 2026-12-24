@@ -12,6 +12,7 @@ import carQueriesReducer from "./slices/carQueriesSlice";
 import carsReducer from "./slices/carsSlice";
 import adminsReducer from "./slices/adminsSlice";
 import auditLogsReducer from "./slices/auditLogsSlice";
+import archiveReducer from "./slices/archiveSlice";
 import notificationsReducer from "./slices/notificationsSlice";
 import bookingsReducer from "./slices/bookingsSlice";
 import paymentsReducer from "./slices/paymentsSlice";
@@ -30,6 +31,7 @@ export const store = configureStore({
     cars: carsReducer,
     admins: adminsReducer,
     auditLogs: auditLogsReducer,
+    archive: archiveReducer,
     notifications: notificationsReducer,
     bookings: bookingsReducer,
     payments: paymentsReducer,

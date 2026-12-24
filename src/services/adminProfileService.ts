@@ -110,6 +110,8 @@ export async function fetchMyAdminProfile(userId: string): Promise<MyAdminProfil
     full_name: row.full_name,
     role_id: row.role_id,
     status: row.status,
+    deleted_at: row.deleted_at,
+    deleted_by: row.deleted_by,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };

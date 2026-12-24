@@ -34,6 +34,8 @@ export async function fetchBranches(): Promise<BranchWithCarCount[]> {
   const { data, error } = await supabase
     .from("branches")
     .select("*, cars(count)")
+    .is("deleted_at", null)
+    .is("cars.deleted_at", null)
     .order("name", { ascending: true });
   if (error) {
     throw new Error(error.message);
@@ -56,6 +58,7 @@ export async function fetchOpenBranches(): Promise<Branch[]> {
   const { data, error } = await supabase
     .from("branches")
     .select("*")
+    .is("deleted_at", null)
     .eq("is_active", true)
     .order("name", { ascending: true });
   if (error) {

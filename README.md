@@ -123,6 +123,15 @@ into local state, because no other page needs it.
   from the list page, or from the customer's own page with them already
   picked. Pick a customer with `<UserPickerField name="user_id" />`
   (search by name, email, phone or a pasted id).
+- **Nothing is deleted for good.** "Delete" calls the service's delete
+  function, which calls `archiveRecord(table, id, reason)`
+  (`src/services/archiveService.ts`). The database keeps the row and marks
+  it archived (`deleted_at`); even a plain DELETE sent by any client only
+  archives. List and picker queries skip archived rows with
+  `.is("deleted_at", null)`, so add that to every new list query on these
+  tables. Admins with `archive.manage` restore records on the Archive page.
+  A new table that should never lose rows gets the same treatment: add it
+  to the list in the archive migration and in `ARCHIVABLE_TABLES`.
 - **Uploaded files** go to a private Storage bucket, never a public one.
   Show them with a short-lived signed link (`createSignedUrls`), as the
   verification files do (`src/services/verificationService.ts`). The

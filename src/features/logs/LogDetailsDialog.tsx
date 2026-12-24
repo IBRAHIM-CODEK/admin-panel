@@ -68,12 +68,15 @@ function findChanges(log: AuditLog): FieldChange[] {
     const before = valueToText(oldData[name]);
     const after = valueToText(newData[name]);
 
-    // For updates, skip fields that did not change.
-    if (log.action === "update" && before === after) {
+    // For updates (archive and restore are updates too), skip fields
+    // that did not change.
+    const isUpdate =
+      log.action === "update" || log.action === "archive" || log.action === "restore";
+    if (isUpdate && before === after) {
       continue;
     }
     // updated_at always changes on an update, so it is just noise.
-    if (log.action === "update" && name === "updated_at") {
+    if (isUpdate && name === "updated_at") {
       continue;
     }
 

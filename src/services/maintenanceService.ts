@@ -8,6 +8,7 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
@@ -35,7 +36,10 @@ const RECENT_MAINTENANCE_LIMIT = 10;
 export async function fetchMaintenance(
   filters: MaintenanceFilters,
 ): Promise<PagedResult<MaintenanceRow>> {
-  let query = supabase.from("maintenance_records").select(MAINTENANCE_SELECT, { count: "exact" });
+  let query = supabase
+    .from("maintenance_records")
+    .select(MAINTENANCE_SELECT, { count: "exact" })
+    .is("deleted_at", null);
 
   let soonestFirst = false;
   if (filters.status === "open") {
@@ -72,6 +76,7 @@ export async function fetchMaintenanceForCar(carId: string): Promise<Maintenance
   const { data, error } = await supabase
     .from("maintenance_records")
     .select(MAINTENANCE_SELECT)
+    .is("deleted_at", null)
     .eq("car_id", carId)
     .order("scheduled_for", { ascending: false })
     .limit(RECENT_MAINTENANCE_LIMIT);
@@ -140,14 +145,7 @@ export async function updateMaintenance(
 }
 
 export async function deleteMaintenance(recordId: string, reason: string): Promise<void> {
-  const { error } = await supabase
-    .from("maintenance_records")
-    .delete()
-    .eq("id", recordId)
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
+  await archiveRecord("maintenance_records", recordId, reason);
 }
 
 // A car to pick in the form.
@@ -163,6 +161,7 @@ export async function fetchCarsForMaintenance(): Promise<MaintenanceCarOption[]>
   const { data, error } = await supabase
     .from("cars")
     .select("id, plate_number, make, model")
+    .is("deleted_at", null)
     .order("plate_number", { ascending: true });
   if (error) {
     throw new Error(error.message);

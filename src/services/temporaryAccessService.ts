@@ -135,6 +135,7 @@ export async function fetchAdminsForTemporaryAccess(): Promise<AccessAdminOption
   const { data, error } = await supabase
     .from("admins")
     .select("id, full_name, email, role_id, role:roles(name)")
+    .is("deleted_at", null)
     .eq("status", "active")
     .order("full_name");
   if (error) {
