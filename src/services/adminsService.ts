@@ -146,3 +146,23 @@ async function readEdgeFunctionError(error: Error): Promise<string> {
 export async function deleteAdmin(adminId: string, reason: string): Promise<void> {
   await archiveRecord("admins", adminId, reason);
 }
+
+// Active admins, A to Z, for "pick an admin" lists (e.g. a branch
+// manager). Without "admins.read" the list only has the signed-in admin.
+export interface AdminChoice {
+  id: string;
+  full_name: string;
+}
+
+export async function fetchAdminChoices(): Promise<AdminChoice[]> {
+  const { data, error } = await supabase
+    .from("admins")
+    .select("id, full_name")
+    .eq("status", "active")
+    .is("deleted_at", null)
+    .order("full_name");
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as AdminChoice[];
+}

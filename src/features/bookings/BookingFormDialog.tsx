@@ -34,6 +34,7 @@ import type { BookingFormValues } from "./bookingFormValues";
 import { addMissingOption, buildBranchOptions, buildCarOptions } from "./bookingFormOptions";
 import { CustomerVerificationNote, ReturnBranchFollowsPickup } from "./BookingFormHelpers";
 import { BookingPriceEstimate, readMoneyBox } from "./BookingPriceEstimate";
+import { BookingBranchNotes } from "./BookingBranchNotes";
 
 interface BookingFormDialogProps {
   open: boolean;
@@ -202,6 +203,7 @@ export function BookingFormDialog({
                   <TextField name="pickup_at" label="Pickup" type="datetime-local" />
                   <TextField name="return_at" label="Return" type="datetime-local" />
                 </div>
+                <BookingBranchNotes branches={branches} />
                 <BookingPriceEstimate booking={booking} />
 
                 <div className="grid gap-4 sm:grid-cols-2">

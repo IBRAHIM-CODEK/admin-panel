@@ -1,10 +1,11 @@
 // ---------------------------------------------------------------------
 // Branches page: the places where customers pick up and return cars.
 // There are only a handful, so the list lives in this page's state
-// (no Redux slice, no paging).
+// (no Redux slice, no paging). Clicking a branch opens its page (hours,
+// today's pickups and returns, cars and transfers).
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { SelectableRow } from "@/components/shared/SelectableRow";
+import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { TableCard } from "@/components/shared/TableCard";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
@@ -27,16 +28,15 @@ import { requirePermission } from "@/lib/routeGuards";
 import { fetchBranches } from "@/services/branchesService";
 import type { BranchWithCarCount } from "@/services/branchesService";
 import { useHasPermission } from "@/store/hooks";
-import type { Branch } from "@/types/database";
 import type { LoadStatus } from "@/types/lists";
 
-export const Route = createFileRoute("/_main/Branches")({
+export const Route = createFileRoute("/_main/Branches/")({
   beforeLoad: () => requirePermission("branches.read"),
   component: BranchesPage,
 });
 
 // Number of columns in the table (used by the loading / empty rows).
-const COLUMN_COUNT = 5;
+const COLUMN_COUNT = 6;
 
 function BranchesPage() {
   const canEdit = useHasPermission("branches.write");
@@ -45,10 +45,8 @@ function BranchesPage() {
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [errorMessage, setErrorMessage] = useState("");
 
-  // The form is open when formOpen is true. editingBranch is the branch
-  // being edited, or null when adding a new one.
+  // The "Add branch" form. Branches are edited on their own page.
   const [formOpen, setFormOpen] = useState(false);
-  const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
 
   async function loadBranches() {
     try {
@@ -68,16 +66,6 @@ function BranchesPage() {
     void loadBranches();
   }, []);
 
-  function openAddForm() {
-    setEditingBranch(null);
-    setFormOpen(true);
-  }
-
-  function openEditForm(branch: Branch) {
-    setEditingBranch(branch);
-    setFormOpen(true);
-  }
-
   let tableBody;
   if (loadStatus === "loading") {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;
@@ -94,7 +82,11 @@ function BranchesPage() {
 
       const cells = (
         <>
-          <TableCell className="font-medium">{branch.name}</TableCell>
+          <TableCell className="font-medium">
+            <Link to="/Branches/$branchId" params={{ branchId: branch.id }}>
+              {branch.name}
+            </Link>
+          </TableCell>
           <TableCell>
             <div>{branch.address}</div>
             <div className="text-muted-foreground text-xs">{branch.city}</div>
@@ -107,22 +99,18 @@ function BranchesPage() {
         </>
       );
 
-      // Admins who can edit open the form by clicking the row.
-      if (canEdit) {
-        return (
-          <SelectableRow key={branch.id} onClick={() => openEditForm(branch)}>
-            {cells}
-          </SelectableRow>
-        );
-      }
-      return <TableRow key={branch.id}>{cells}</TableRow>;
+      return (
+        <LinkRow key={branch.id} href={`/Branches/${branch.id}`}>
+          {cells}
+        </LinkRow>
+      );
     });
   }
 
   let actions = null;
   if (canEdit) {
     actions = (
-      <Button onClick={openAddForm}>
+      <Button onClick={() => setFormOpen(true)}>
         <PlusIcon />
         Add branch
       </Button>
@@ -133,7 +121,7 @@ function BranchesPage() {
     <>
       <PageHeader
         title="Branches"
-        description="Where customers pick up and return cars. Click on the row to edit."
+        description="Where customers pick up and return cars. Click on a branch to see its day, cars and transfers."
         actions={actions}
       />
 
@@ -146,6 +134,7 @@ function BranchesPage() {
               <TableHead>Opening hours</TableHead>
               <TableHead>Cars</TableHead>
               <TableHead>Status</TableHead>
+              <ArrowColumnHead />
             </TableRow>
           </TableHeader>
           <TableBody>{tableBody}</TableBody>
@@ -156,7 +145,7 @@ function BranchesPage() {
         <BranchFormDialog
           open={formOpen}
           onOpenChange={setFormOpen}
-          branch={editingBranch}
+          branch={null}
           onSaved={() => void loadBranches()}
         />
       )}

@@ -17,10 +17,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
-import { SelectField, TextField } from "@/components/form/FormFields";
+import { CheckboxField, SelectField, TextField } from "@/components/form/FormFields";
 import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
+import { fetchAdminChoices } from "@/services/adminsService";
+import type { AdminChoice } from "@/services/adminsService";
 import { createBranch, setBranchCars, updateBranch } from "@/services/branchesService";
 import type { BranchInput } from "@/services/branchesService";
 import { fetchCarChoices } from "@/services/carsService";
@@ -55,6 +57,16 @@ const branchSchema = Yup.object({
     ),
   opening_hours: Yup.string().trim().max(200, "Use 200 characters or fewer"),
   status: Yup.string().oneOf(["open", "closed"]).required(),
+  email: Yup.string().trim().email("Enter a valid email"),
+  parking_spaces: Yup.number()
+    .typeError("Enter a number")
+    .integer("Whole spaces only")
+    .min(0, "Can't be negative")
+    .max(5000, "At most 5,000"),
+  one_way_fee: Yup.number()
+    .typeError("Enter an amount")
+    .min(0, "Can't be negative")
+    .max(10000, "At most $10,000"),
 });
 
 interface BranchFormDialogProps {
@@ -110,6 +122,11 @@ function getInitialValues(branch: Branch | null, carIds: string[]): BranchFormVa
       phone: "",
       opening_hours: "",
       status: "open",
+      email: "",
+      parking_spaces: "",
+      after_hours_return: false,
+      one_way_fee: "0",
+      manager_id: "",
       reason: "",
     };
   }
@@ -126,6 +143,18 @@ function getInitialValues(branch: Branch | null, carIds: string[]): BranchFormVa
   if (branch.is_active) {
     status = "open";
   }
+  let email = "";
+  if (branch.email !== null) {
+    email = branch.email;
+  }
+  let parkingSpaces = "";
+  if (branch.parking_spaces !== null) {
+    parkingSpaces = String(branch.parking_spaces);
+  }
+  let managerId = "";
+  if (branch.manager_id !== null) {
+    managerId = branch.manager_id;
+  }
 
   return {
     car_ids: carIds,
@@ -135,8 +164,22 @@ function getInitialValues(branch: Branch | null, carIds: string[]): BranchFormVa
     phone: phone,
     opening_hours: openingHours,
     status: status,
+    email: email,
+    parking_spaces: parkingSpaces,
+    after_hours_return: branch.after_hours_return,
+    one_way_fee: String(branch.one_way_fee),
+    manager_id: managerId,
     reason: "",
   };
+}
+
+// "No manager", then the admins this admin can see.
+function buildManagerOptions(admins: AdminChoice[]) {
+  const options = [{ value: "", label: "No manager" }];
+  for (const admin of admins) {
+    options.push({ value: admin.id, label: admin.full_name });
+  }
+  return options;
 }
 
 export function BranchFormDialog({ open, onOpenChange, branch, onSaved }: BranchFormDialogProps) {
@@ -176,6 +219,19 @@ function BranchForm({ branch, onOpenChange, onSaved }: BranchFormProps) {
 
   const [cars, setCars] = useState<CarChoice[]>([]);
   const [carsLoading, setCarsLoading] = useState(canPickCars);
+
+  // Picking a manager needs to see the admins.
+  const canPickManager = useHasPermission("admins.read");
+  const [admins, setAdmins] = useState<AdminChoice[]>([]);
+
+  useEffect(() => {
+    if (!canPickManager) {
+      return;
+    }
+    fetchAdminChoices()
+      .then(setAdmins)
+      .catch((error: unknown) => toast.error(getErrorMessage(error)));
+  }, [canPickManager]);
 
   useEffect(() => {
     if (!canPickCars) {
@@ -268,6 +324,33 @@ function BranchForm({ branch, onOpenChange, onSaved }: BranchFormProps) {
                 label="Opening hours (optional)"
                 placeholder="Mon-Fri 7am-7pm, Sat-Sun 8am-5pm"
               />
+              <TextField name="email" label="Email (optional)" type="email" />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField
+                  name="parking_spaces"
+                  label="Parking spaces (optional)"
+                  type="number"
+                  description="How many cars fit."
+                />
+                <TextField
+                  name="one_way_fee"
+                  label="One-way fee ($)"
+                  type="number"
+                  description="Added when a car from another branch is returned here."
+                />
+              </div>
+              <CheckboxField
+                name="after_hours_return"
+                label="Cars can be returned after hours"
+                description="There is a key drop box, so late returns don't get an opening-hours warning."
+              />
+              {canPickManager && (
+                <SelectField
+                  name="manager_id"
+                  label="Branch manager"
+                  options={buildManagerOptions(admins)}
+                />
+              )}
               <SelectField name="status" label="Status" options={BRANCH_STATUS_OPTIONS} />
               {canPickCars && (
                 <BranchCarsField

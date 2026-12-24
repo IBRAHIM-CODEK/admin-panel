@@ -34,6 +34,7 @@ const CHARGE_KIND_LABELS: Record<BookingChargeKind, string> = {
   damage: "Damage",
   traffic_fine: "Traffic fine",
   toll: "Toll",
+  one_way: "One-way fee",
   other: "Other",
 };
 

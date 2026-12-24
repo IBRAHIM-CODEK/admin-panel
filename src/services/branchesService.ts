@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
-import type { Branch } from "@/types/database";
+import type { Branch, BranchHours } from "@/types/database";
 
 // A branch plus how many cars live there.
 export interface BranchWithCarCount extends Branch {
@@ -27,6 +27,13 @@ export interface BranchInput {
   opening_hours: string;
   // "open" or "closed"
   status: string;
+  email: string;
+  // Text boxes give strings (or numbers once typed). "" = not recorded.
+  parking_spaces: string | number;
+  after_hours_return: boolean;
+  one_way_fee: string | number;
+  // "" = no manager
+  manager_id: string;
 }
 
 // Every branch, A to Z. There are only a handful, so no paging.
@@ -92,6 +99,23 @@ function toDatabaseRow(input: BranchInput) {
     openingHours = null;
   }
 
+  let email: string | null = input.email.trim();
+  if (email === "") {
+    email = null;
+  }
+  let parkingSpaces: number | null = null;
+  if (String(input.parking_spaces).trim() !== "") {
+    parkingSpaces = Number(input.parking_spaces);
+  }
+  let oneWayFee = 0;
+  if (String(input.one_way_fee).trim() !== "") {
+    oneWayFee = Number(input.one_way_fee);
+  }
+  let managerId: string | null = input.manager_id;
+  if (managerId === "") {
+    managerId = null;
+  }
+
   return {
     name: input.name.trim(),
     address: input.address.trim(),
@@ -99,6 +123,11 @@ function toDatabaseRow(input: BranchInput) {
     phone: phone,
     opening_hours: openingHours,
     is_active: input.status === "open",
+    email: email,
+    parking_spaces: parkingSpaces,
+    after_hours_return: input.after_hours_return,
+    one_way_fee: oneWayFee,
+    manager_id: managerId,
   };
 }
 
@@ -128,6 +157,62 @@ export async function updateBranch(
   if (error) {
     throw new Error(explainBranchError(error.message));
   }
+}
+
+// ----- Opening hours -----
+
+// The branch's hours, Monday first. Empty when none are set.
+export async function fetchBranchHours(branchId: string): Promise<BranchHours[]> {
+  const { data, error } = await supabase
+    .from("branch_hours")
+    .select("*")
+    .eq("branch_id", branchId)
+    .order("weekday");
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as BranchHours[];
+}
+
+// One day for set_branch_hours: times like "08:00", both null = closed.
+export interface DayHoursInput {
+  weekday: number;
+  opens_at: string | null;
+  closes_at: string | null;
+}
+
+// Replace the hours: send all 7 days, or none to remove them.
+export async function setBranchHours(
+  branchId: string,
+  hours: DayHoursInput[],
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .rpc("set_branch_hours", { target_branch_id: branchId, hours: hours })
+    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+// What doesn't fit the branches' opening hours for these times, e.g.
+// "Pickup: Sydney CBD is open 07:00–19:00 on Mondays." Empty = all fine.
+export async function checkBookingBranchHours(
+  pickupBranchId: string,
+  pickupAt: string,
+  returnBranchId: string,
+  returnAt: string,
+): Promise<string[]> {
+  const { data, error } = await supabase.rpc("check_booking_branch_hours", {
+    pickup_branch: pickupBranchId,
+    pickup: pickupAt,
+    return_branch: returnBranchId,
+    return_by: returnAt,
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as string[];
 }
 
 // The database's message for a repeated name is technical. Say it plainly.

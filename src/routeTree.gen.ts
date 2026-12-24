@@ -15,7 +15,6 @@ import { Route as RegistrationRouteImport } from './routes/_registration'
 import { Route as MainAdminsRouteImport } from './routes/_main/Admins'
 import { Route as MainAnalyticsRouteImport } from './routes/_main/Analytics'
 import { Route as MainArchiveRouteImport } from './routes/_main/Archive'
-import { Route as MainBranchesRouteImport } from './routes/_main/Branches'
 import { Route as MainFinesRouteImport } from './routes/_main/Fines'
 import { Route as MainHomeRouteImport } from './routes/_main/Home'
 import { Route as MainLogsRouteImport } from './routes/_main/Logs'
@@ -31,6 +30,8 @@ import { Route as RegistrationAccessPendingRouteImport } from './routes/_registr
 import { Route as RegistrationLoginRouteImport } from './routes/_registration/Login'
 import { Route as MainBookingsIndexRouteImport } from './routes/_main/Bookings/index'
 import { Route as MainBookingsBookingIdRouteImport } from './routes/_main/Bookings/$bookingId'
+import { Route as MainBranchesIndexRouteImport } from './routes/_main/Branches/index'
+import { Route as MainBranchesBranchIdRouteImport } from './routes/_main/Branches/$branchId'
 import { Route as MainCarsIndexRouteImport } from './routes/_main/Cars/index'
 import { Route as MainCarsCarIdRouteImport } from './routes/_main/Cars/$carId'
 import { Route as MainCarsComplaintsRouteImport } from './routes/_main/Cars/Complaints'
@@ -69,11 +70,6 @@ const MainAnalyticsRoute = MainAnalyticsRouteImport.update({
 const MainArchiveRoute = MainArchiveRouteImport.update({
   id: '/Archive',
   path: '/Archive',
-  getParentRoute: () => MainRoute,
-} as any)
-const MainBranchesRoute = MainBranchesRouteImport.update({
-  id: '/Branches',
-  path: '/Branches',
   getParentRoute: () => MainRoute,
 } as any)
 const MainFinesRoute = MainFinesRouteImport.update({
@@ -152,6 +148,16 @@ const MainBookingsBookingIdRoute = MainBookingsBookingIdRouteImport.update({
   path: '/Bookings/$bookingId',
   getParentRoute: () => MainRoute,
 } as any)
+const MainBranchesIndexRoute = MainBranchesIndexRouteImport.update({
+  id: '/Branches/',
+  path: '/Branches/',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainBranchesBranchIdRoute = MainBranchesBranchIdRouteImport.update({
+  id: '/Branches/$branchId',
+  path: '/Branches/$branchId',
+  getParentRoute: () => MainRoute,
+} as any)
 const MainCarsIndexRoute = MainCarsIndexRouteImport.update({
   id: '/Cars/',
   path: '/Cars/',
@@ -215,7 +221,6 @@ export interface FileRoutesByFullPath {
   '/Admins': typeof MainAdminsRoute
   '/Analytics': typeof MainAnalyticsRoute
   '/Archive': typeof MainArchiveRoute
-  '/Branches': typeof MainBranchesRoute
   '/Fines': typeof MainFinesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
@@ -230,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
   '/Bookings/$bookingId': typeof MainBookingsBookingIdRoute
+  '/Branches/$branchId': typeof MainBranchesBranchIdRoute
   '/Cars/$carId': typeof MainCarsCarIdRoute
   '/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/Cars/Locations': typeof MainCarsLocationsRoute
@@ -239,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/Receipts/$paymentId': typeof MainReceiptsPaymentIdRoute
   '/Users/$userId': typeof MainUsersUserIdRoute
   '/Bookings/': typeof MainBookingsIndexRoute
+  '/Branches/': typeof MainBranchesIndexRoute
   '/Cars/': typeof MainCarsIndexRoute
   '/Users/': typeof MainUsersIndexRoute
   '/Bookings/$bookingId/agreement': typeof MainBookingsBookingIdAgreementRoute
@@ -248,7 +255,6 @@ export interface FileRoutesByTo {
   '/Admins': typeof MainAdminsRoute
   '/Analytics': typeof MainAnalyticsRoute
   '/Archive': typeof MainArchiveRoute
-  '/Branches': typeof MainBranchesRoute
   '/Fines': typeof MainFinesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
@@ -263,6 +269,7 @@ export interface FileRoutesByTo {
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
   '/Bookings/$bookingId': typeof MainBookingsBookingIdRoute
+  '/Branches/$branchId': typeof MainBranchesBranchIdRoute
   '/Cars/$carId': typeof MainCarsCarIdRoute
   '/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/Cars/Locations': typeof MainCarsLocationsRoute
@@ -272,6 +279,7 @@ export interface FileRoutesByTo {
   '/Receipts/$paymentId': typeof MainReceiptsPaymentIdRoute
   '/Users/$userId': typeof MainUsersUserIdRoute
   '/Bookings': typeof MainBookingsIndexRoute
+  '/Branches': typeof MainBranchesIndexRoute
   '/Cars': typeof MainCarsIndexRoute
   '/Users': typeof MainUsersIndexRoute
   '/Bookings/$bookingId/agreement': typeof MainBookingsBookingIdAgreementRoute
@@ -284,7 +292,6 @@ export interface FileRoutesById {
   '/_main/Admins': typeof MainAdminsRoute
   '/_main/Analytics': typeof MainAnalyticsRoute
   '/_main/Archive': typeof MainArchiveRoute
-  '/_main/Branches': typeof MainBranchesRoute
   '/_main/Fines': typeof MainFinesRoute
   '/_main/Home': typeof MainHomeRoute
   '/_main/Logs': typeof MainLogsRoute
@@ -299,6 +306,7 @@ export interface FileRoutesById {
   '/_registration/AccessPending': typeof RegistrationAccessPendingRoute
   '/_registration/Login': typeof RegistrationLoginRoute
   '/_main/Bookings/$bookingId': typeof MainBookingsBookingIdRoute
+  '/_main/Branches/$branchId': typeof MainBranchesBranchIdRoute
   '/_main/Cars/$carId': typeof MainCarsCarIdRoute
   '/_main/Cars/Complaints': typeof MainCarsComplaintsRoute
   '/_main/Cars/Locations': typeof MainCarsLocationsRoute
@@ -308,6 +316,7 @@ export interface FileRoutesById {
   '/_main/Receipts/$paymentId': typeof MainReceiptsPaymentIdRoute
   '/_main/Users/$userId': typeof MainUsersUserIdRoute
   '/_main/Bookings/': typeof MainBookingsIndexRoute
+  '/_main/Branches/': typeof MainBranchesIndexRoute
   '/_main/Cars/': typeof MainCarsIndexRoute
   '/_main/Users/': typeof MainUsersIndexRoute
   '/_main/Bookings/$bookingId_/agreement': typeof MainBookingsBookingIdAgreementRoute
@@ -319,7 +328,6 @@ export interface FileRouteTypes {
     | '/Admins'
     | '/Analytics'
     | '/Archive'
-    | '/Branches'
     | '/Fines'
     | '/Home'
     | '/Logs'
@@ -334,6 +342,7 @@ export interface FileRouteTypes {
     | '/AccessPending'
     | '/Login'
     | '/Bookings/$bookingId'
+    | '/Branches/$branchId'
     | '/Cars/$carId'
     | '/Cars/Complaints'
     | '/Cars/Locations'
@@ -343,6 +352,7 @@ export interface FileRouteTypes {
     | '/Receipts/$paymentId'
     | '/Users/$userId'
     | '/Bookings/'
+    | '/Branches/'
     | '/Cars/'
     | '/Users/'
     | '/Bookings/$bookingId/agreement'
@@ -352,7 +362,6 @@ export interface FileRouteTypes {
     | '/Admins'
     | '/Analytics'
     | '/Archive'
-    | '/Branches'
     | '/Fines'
     | '/Home'
     | '/Logs'
@@ -367,6 +376,7 @@ export interface FileRouteTypes {
     | '/AccessPending'
     | '/Login'
     | '/Bookings/$bookingId'
+    | '/Branches/$branchId'
     | '/Cars/$carId'
     | '/Cars/Complaints'
     | '/Cars/Locations'
@@ -376,6 +386,7 @@ export interface FileRouteTypes {
     | '/Receipts/$paymentId'
     | '/Users/$userId'
     | '/Bookings'
+    | '/Branches'
     | '/Cars'
     | '/Users'
     | '/Bookings/$bookingId/agreement'
@@ -387,7 +398,6 @@ export interface FileRouteTypes {
     | '/_main/Admins'
     | '/_main/Analytics'
     | '/_main/Archive'
-    | '/_main/Branches'
     | '/_main/Fines'
     | '/_main/Home'
     | '/_main/Logs'
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/_registration/AccessPending'
     | '/_registration/Login'
     | '/_main/Bookings/$bookingId'
+    | '/_main/Branches/$branchId'
     | '/_main/Cars/$carId'
     | '/_main/Cars/Complaints'
     | '/_main/Cars/Locations'
@@ -411,6 +422,7 @@ export interface FileRouteTypes {
     | '/_main/Receipts/$paymentId'
     | '/_main/Users/$userId'
     | '/_main/Bookings/'
+    | '/_main/Branches/'
     | '/_main/Cars/'
     | '/_main/Users/'
     | '/_main/Bookings/$bookingId_/agreement'
@@ -464,13 +476,6 @@ declare module '@tanstack/react-router' {
       path: '/Archive'
       fullPath: '/Archive'
       preLoaderRoute: typeof MainArchiveRouteImport
-      parentRoute: typeof MainRoute
-    }
-    '/_main/Branches': {
-      id: '/_main/Branches'
-      path: '/Branches'
-      fullPath: '/Branches'
-      preLoaderRoute: typeof MainBranchesRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/Fines': {
@@ -578,6 +583,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainBookingsBookingIdRouteImport
       parentRoute: typeof MainRoute
     }
+    '/_main/Branches/': {
+      id: '/_main/Branches/'
+      path: '/Branches'
+      fullPath: '/Branches/'
+      preLoaderRoute: typeof MainBranchesIndexRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/Branches/$branchId': {
+      id: '/_main/Branches/$branchId'
+      path: '/Branches/$branchId'
+      fullPath: '/Branches/$branchId'
+      preLoaderRoute: typeof MainBranchesBranchIdRouteImport
+      parentRoute: typeof MainRoute
+    }
     '/_main/Cars/': {
       id: '/_main/Cars/'
       path: '/Cars'
@@ -662,7 +681,6 @@ interface MainRouteChildren {
   MainAdminsRoute: typeof MainAdminsRoute
   MainAnalyticsRoute: typeof MainAnalyticsRoute
   MainArchiveRoute: typeof MainArchiveRoute
-  MainBranchesRoute: typeof MainBranchesRoute
   MainFinesRoute: typeof MainFinesRoute
   MainHomeRoute: typeof MainHomeRoute
   MainLogsRoute: typeof MainLogsRoute
@@ -675,6 +693,7 @@ interface MainRouteChildren {
   MainTemporaryAccessRoute: typeof MainTemporaryAccessRoute
   MainVerificationRoute: typeof MainVerificationRoute
   MainBookingsBookingIdRoute: typeof MainBookingsBookingIdRoute
+  MainBranchesBranchIdRoute: typeof MainBranchesBranchIdRoute
   MainCarsCarIdRoute: typeof MainCarsCarIdRoute
   MainCarsComplaintsRoute: typeof MainCarsComplaintsRoute
   MainCarsLocationsRoute: typeof MainCarsLocationsRoute
@@ -684,6 +703,7 @@ interface MainRouteChildren {
   MainReceiptsPaymentIdRoute: typeof MainReceiptsPaymentIdRoute
   MainUsersUserIdRoute: typeof MainUsersUserIdRoute
   MainBookingsIndexRoute: typeof MainBookingsIndexRoute
+  MainBranchesIndexRoute: typeof MainBranchesIndexRoute
   MainCarsIndexRoute: typeof MainCarsIndexRoute
   MainUsersIndexRoute: typeof MainUsersIndexRoute
   MainBookingsBookingIdAgreementRoute: typeof MainBookingsBookingIdAgreementRoute
@@ -693,7 +713,6 @@ const MainRouteChildren: MainRouteChildren = {
   MainAdminsRoute: MainAdminsRoute,
   MainAnalyticsRoute: MainAnalyticsRoute,
   MainArchiveRoute: MainArchiveRoute,
-  MainBranchesRoute: MainBranchesRoute,
   MainFinesRoute: MainFinesRoute,
   MainHomeRoute: MainHomeRoute,
   MainLogsRoute: MainLogsRoute,
@@ -706,6 +725,7 @@ const MainRouteChildren: MainRouteChildren = {
   MainTemporaryAccessRoute: MainTemporaryAccessRoute,
   MainVerificationRoute: MainVerificationRoute,
   MainBookingsBookingIdRoute: MainBookingsBookingIdRoute,
+  MainBranchesBranchIdRoute: MainBranchesBranchIdRoute,
   MainCarsCarIdRoute: MainCarsCarIdRoute,
   MainCarsComplaintsRoute: MainCarsComplaintsRoute,
   MainCarsLocationsRoute: MainCarsLocationsRoute,
@@ -715,6 +735,7 @@ const MainRouteChildren: MainRouteChildren = {
   MainReceiptsPaymentIdRoute: MainReceiptsPaymentIdRoute,
   MainUsersUserIdRoute: MainUsersUserIdRoute,
   MainBookingsIndexRoute: MainBookingsIndexRoute,
+  MainBranchesIndexRoute: MainBranchesIndexRoute,
   MainCarsIndexRoute: MainCarsIndexRoute,
   MainUsersIndexRoute: MainUsersIndexRoute,
   MainBookingsBookingIdAgreementRoute: MainBookingsBookingIdAgreementRoute,
