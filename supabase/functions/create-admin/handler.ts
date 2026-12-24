@@ -6,7 +6,8 @@
 //   1. checks the caller is the active super admin
 //   2. checks the form values
 //   3. creates the login (email + password) with the service-role key
-//      (or reuses the login if that email already has one)
+//      (or reuses the login if that email already has one, but never a
+//      customer's login from the Flux app)
 //   4. adds the admins row AS THE CALLER, so Row Level Security checks
 //      it again and the audit log records the super admin
 // If step 4 fails, a login made in step 3 is deleted again.
@@ -109,7 +110,10 @@ async function checkCallerIsSuperAdmin(callerClient: SupabaseClient, token: stri
     .eq("id", callerId)
     .maybeSingle();
   if (callerError !== null) {
-    throw new ReplyError(500, callerError.message);
+    // The database's own message stays in the server log: it can name
+    // tables and constraints, and anyone signed in can reach this line.
+    console.error("create-admin: reading the caller failed", callerError);
+    throw new ReplyError(500, "Could not check your account. Please try again.");
   }
   const callerAdmin = data as CallerAdminRow | null;
 
@@ -195,8 +199,12 @@ async function createOrReuseLogin(
   throw new ReplyError(400, message);
 }
 
-// The email already has a login, for example an admin who was removed
-// earlier. Reuse it with the new password, unless it is already an admin.
+// The email already has a login. Reuse it with the new password, unless
+// it is already an admin, or it is a customer's login: customers of the
+// Flux app sign in with the same Supabase logins, and reusing one would
+// change the customer's password and make their login (and any session
+// they have open) an admin login. If a lookup fails we stop, rather than
+// risk changing the password of a login we couldn't check.
 async function reuseExistingLogin(
   serviceClient: SupabaseClient,
   form: NewAdminForm,
@@ -209,13 +217,34 @@ async function reuseExistingLogin(
     throw new ReplyError(500, "Could not find the existing login for this email.");
   }
 
-  const { data: existingAdmin } = await serviceClient
+  const { data: existingAdmin, error: adminLookupError } = await serviceClient
     .from("admins")
     .select("id")
     .eq("id", existingId)
     .maybeSingle();
+  if (adminLookupError !== null) {
+    console.error("create-admin: checking for an admin failed", adminLookupError);
+    throw new ReplyError(500, "Could not check the existing login for this email.");
+  }
   if (existingAdmin !== null) {
     throw new ReplyError(409, "This email is already an admin.");
+  }
+
+  const { data: customer, error: customerLookupError } = await serviceClient
+    .from("users")
+    .select("id")
+    .eq("auth_user_id", existingId)
+    .limit(1)
+    .maybeSingle();
+  if (customerLookupError !== null) {
+    console.error("create-admin: checking for a customer failed", customerLookupError);
+    throw new ReplyError(500, "Could not check the existing login for this email.");
+  }
+  if (customer !== null) {
+    throw new ReplyError(
+      409,
+      "This email is a customer's login for the Flux app. Use a different email for the admin.",
+    );
   }
 
   const { error: updateError } = await serviceClient.auth.admin.updateUserById(existingId, {
