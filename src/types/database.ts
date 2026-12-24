@@ -398,12 +398,21 @@ export interface RentalSettings {
   fine_admin_fee: number;
   agreement_version: string;
   agreement_text: string;
+  // GST in % (prices include it), and the details a tax invoice shows.
+  gst_rate: number;
+  business_name: string;
+  // 11 digits; needed before a tax invoice can be issued.
+  business_abn: string | null;
+  business_address: string | null;
+  business_email: string | null;
+  business_phone: string | null;
   updated_by: string | null;
   updated_at: string;
 }
 
 export type PaymentKind = "rental" | "deposit" | "extra_charge" | "refund";
-export type PaymentMethod = "card" | "cash" | "bank_transfer";
+// "deposit" = paid from the deposit the customer already paid.
+export type PaymentMethod = "card" | "cash" | "bank_transfer" | "deposit";
 export type PaymentStatus = "pending" | "paid" | "failed";
 
 // Money in (rental, deposit, extra charge) or out (refund) for a booking.
@@ -418,8 +427,42 @@ export interface Payment {
   note: string | null;
   paid_at: string | null;
   recorded_by: string | null;
+  // Refunds only: the payment the money is given back for.
+  refund_of: string | null;
+  // RC-000001 (money in) or RF-000001 (refund), given when paid.
+  receipt_number: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// One line of a tax invoice. Amounts include GST.
+export interface InvoiceLine {
+  description: string;
+  amount: number;
+}
+
+// A tax invoice for a booking: a snapshot made when it was issued.
+// Never changed or deleted: a wrong one is voided and a new one issued.
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  booking_id: string;
+  status: "issued" | "void";
+  issued_at: string;
+  issued_by: string | null;
+  business_name: string;
+  business_abn: string;
+  business_address: string | null;
+  customer_name: string;
+  customer_email: string;
+  lines: InvoiceLine[];
+  total: number;
+  gst_rate: number;
+  gst_amount: number;
+  amount_paid: number;
+  void_reason: string | null;
+  voided_at: string | null;
+  voided_by: string | null;
 }
 
 // ----- Operations -----

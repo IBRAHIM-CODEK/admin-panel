@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // Text helpers for showing a payment in a table.
 // ---------------------------------------------------------------------
-import { formatMoney } from "@/lib/format";
+import { formatLabel, formatMoney } from "@/lib/format";
 import type { PaymentRow } from "@/services/paymentsService";
 import type { Payment } from "@/types/database";
 
@@ -15,6 +15,15 @@ export function formatPaymentAmount(payment: Payment): string {
     return MINUS_SIGN + amountText;
   }
   return amountText;
+}
+
+// "Card", "Cash", "Bank transfer", or "From deposit" for money taken
+// from the deposit the customer already paid.
+export function getPaymentMethodLabel(payment: Payment): string {
+  if (payment.method === "deposit") {
+    return "From deposit";
+  }
+  return formatLabel(payment.method);
 }
 
 // When the money moved: paid_at once it went through, otherwise the

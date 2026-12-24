@@ -153,7 +153,8 @@ export const PERMISSIONS: PermissionDefinition[] = [
   {
     key: "pricing.manage",
     group: "Bookings",
-    description: "Change pricing rules, rental fees and the rental agreement",
+    description:
+      "Change pricing rules, rental fees, the rental agreement, GST and business details",
     defaultRoles: ["admin"],
   },
   {

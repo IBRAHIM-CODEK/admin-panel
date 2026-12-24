@@ -5,6 +5,7 @@
 // Buttons only show for admins with "payments.write".
 // ---------------------------------------------------------------------
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import { formatDateTime, formatLabel, formatMoney, showValue } from "@/lib/forma
 import { setPaymentStatus } from "@/services/paymentsService";
 import { useHasPermission } from "@/store/hooks";
 import type { Booking, Payment, PaymentStatus } from "@/types/database";
+import { getPaymentMethodLabel } from "@/features/payments/paymentText";
 import type { BookingMoney } from "./bookingMoney";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
 
@@ -95,6 +97,18 @@ function PendingPaymentButtons({ paymentId, onChanged }: PendingPaymentButtonsPr
   );
 }
 
+// "Rental", or for a refund "Refund for RC-000003".
+function describeKind(payment: Payment, payments: Payment[]): string {
+  if (payment.kind !== "refund") {
+    return formatLabel(payment.kind);
+  }
+  const original = payments.find((item) => item.id === payment.refund_of);
+  if (original === undefined || original.receipt_number === null) {
+    return "Refund";
+  }
+  return `Refund for ${original.receipt_number}`;
+}
+
 // Refunds are money going back, so they show with a minus sign.
 function formatPaymentAmount(payment: Payment): string {
   if (payment.kind === "refund") {
@@ -145,7 +159,7 @@ export function BookingPaymentsCard({
             <TableHead>Method</TableHead>
             <TableHead>Amount</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Reference</TableHead>
+            <TableHead>Receipt</TableHead>
             <TableHead>Paid at</TableHead>
             {canRecord && (
               <TableHead>
@@ -160,14 +174,25 @@ export function BookingPaymentsCard({
           )}
           {payments.map((payment) => (
             <TableRow key={payment.id}>
-              <TableCell>{formatLabel(payment.kind)}</TableCell>
-              <TableCell>{formatLabel(payment.method)}</TableCell>
+              <TableCell>{describeKind(payment, payments)}</TableCell>
+              <TableCell>{getPaymentMethodLabel(payment)}</TableCell>
               <TableCell className="font-medium">{formatPaymentAmount(payment)}</TableCell>
               <TableCell>
                 <StatusBadge value={payment.status} />
               </TableCell>
-              <TableCell className="text-muted-foreground">
-                {showValue(payment.reference)}
+              <TableCell>
+                {payment.receipt_number !== null && (
+                  <Link
+                    to="/Receipts/$paymentId"
+                    params={{ paymentId: payment.id }}
+                    target="_blank"
+                    className="font-medium hover:underline"
+                    title="Open the receipt to print or save as PDF"
+                  >
+                    {payment.receipt_number}
+                  </Link>
+                )}
+                <div className="text-xs text-muted-foreground">{showValue(payment.reference)}</div>
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {formatDateTime(payment.paid_at)}
@@ -188,6 +213,7 @@ export function BookingPaymentsCard({
         open={recordOpen}
         onOpenChange={setRecordOpen}
         booking={booking}
+        payments={payments}
         money={money}
         onSaved={onChanged}
       />

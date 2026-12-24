@@ -453,3 +453,12 @@ insert into public.traffic_fines (car_id, offence_at, offence_type, issuer, noti
 select car.id, now() - interval '40 days', 'toll', 'Linkt', 'LK-55001', 8.95, current_date - 20, 'paid_by_business',
   'Staff moved the car between branches.'
 from public.cars as car where car.plate_number = 'FLX-104';
+
+-- ---------------------------------------------------------------------
+-- Business details for receipts and tax invoices. The ABN is left
+-- empty: add yours on the Pricing page before issuing tax invoices.
+-- ---------------------------------------------------------------------
+update public.rental_settings
+set business_address = 'Level 4, 100 Example Street, Sydney NSW 2000',
+  business_email = 'accounts@flux.example',
+  business_phone = '+61 2 9000 1000';

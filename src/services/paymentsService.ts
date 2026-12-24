@@ -89,6 +89,8 @@ export interface PaymentInput {
   status: PaymentStatus;
   reference: string;
   note: string;
+  // Refunds only: the id of the payment being refunded ("" otherwise).
+  refund_of: string;
 }
 
 export async function recordPayment(bookingId: string, input: PaymentInput): Promise<void> {
@@ -102,6 +104,11 @@ export async function recordPayment(bookingId: string, input: PaymentInput): Pro
     note = null;
   }
 
+  let refundOf: string | null = null;
+  if (input.kind === "refund") {
+    refundOf = input.refund_of;
+  }
+
   const { error } = await supabase.from("payments").insert({
     booking_id: bookingId,
     kind: input.kind,
@@ -110,10 +117,35 @@ export async function recordPayment(bookingId: string, input: PaymentInput): Pro
     status: input.status,
     reference: reference,
     note: note,
+    refund_of: refundOf,
   });
   if (error) {
     throw new Error(error.message);
   }
+}
+
+// One payment with its booking and customer, for the receipt page.
+export interface ReceiptPayment extends Payment {
+  booking: {
+    booking_number: string;
+    customer: { full_name: string; email: string } | null;
+  } | null;
+  // Refunds only: the payment the money was given back for.
+  original: { receipt_number: string | null; kind: PaymentKind } | null;
+}
+
+export async function fetchPaymentForReceipt(paymentId: string): Promise<ReceiptPayment> {
+  const { data, error } = await supabase
+    .from("payments")
+    .select(
+      "*, booking:bookings(booking_number, customer:users(full_name, email)), original:payments!refund_of(receipt_number, kind)",
+    )
+    .eq("id", paymentId)
+    .single();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data as ReceiptPayment;
 }
 
 // A pending payment went through ("paid") or was declined ("failed").
