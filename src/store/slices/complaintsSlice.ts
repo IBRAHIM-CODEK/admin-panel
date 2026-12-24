@@ -5,7 +5,11 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { fetchComplaints } from "@/services/complaintsService";
-import type { ComplaintFilters, ComplaintRow } from "@/services/complaintsService";
+import type {
+  ComplaintAssignedFilter,
+  ComplaintFilters,
+  ComplaintRow,
+} from "@/services/complaintsService";
 import type { LoadStatus } from "@/types/lists";
 
 interface ComplaintsState {
@@ -27,16 +31,23 @@ const initialState: ComplaintsState = {
     search: "",
     status: "all",
     priority: "all",
+    assigned: "all",
     page: 1,
   },
   latestRequestId: "",
 };
 
+export interface LoadComplaintsArgs {
+  filters: ComplaintFilters;
+  // The signed-in admin, for the "Assigned to me" filter.
+  myAdminId: string;
+}
+
 // Load one page of complaints from Supabase.
 export const loadComplaints = createAsyncThunk(
   "complaints/loadComplaints",
-  async (filters: ComplaintFilters) => {
-    const result = await fetchComplaints(filters);
+  async (args: LoadComplaintsArgs) => {
+    const result = await fetchComplaints(args.filters, args.myAdminId);
     return result;
   },
 );
@@ -56,6 +67,10 @@ const complaintsSlice = createSlice({
     },
     setComplaintsPriorityFilter(state, action: PayloadAction<string>) {
       state.filters.priority = action.payload;
+      state.filters.page = 1;
+    },
+    setComplaintsAssignedFilter(state, action: PayloadAction<ComplaintAssignedFilter>) {
+      state.filters.assigned = action.payload;
       state.filters.page = 1;
     },
     setComplaintsPage(state, action: PayloadAction<number>) {
@@ -90,6 +105,7 @@ export const {
   setComplaintsSearch,
   setComplaintsStatusFilter,
   setComplaintsPriorityFilter,
+  setComplaintsAssignedFilter,
   setComplaintsPage,
 } = complaintsSlice.actions;
 export default complaintsSlice.reducer;

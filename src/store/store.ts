@@ -12,10 +12,15 @@ import carQueriesReducer from "./slices/carQueriesSlice";
 import carsReducer from "./slices/carsSlice";
 import adminsReducer from "./slices/adminsSlice";
 import auditLogsReducer from "./slices/auditLogsSlice";
+import archiveReducer from "./slices/archiveSlice";
 import notificationsReducer from "./slices/notificationsSlice";
 import bookingsReducer from "./slices/bookingsSlice";
 import paymentsReducer from "./slices/paymentsSlice";
+import finesReducer from "./slices/finesSlice";
+import staffReducer from "./slices/staffSlice";
+import reportPeriodReducer from "./slices/reportPeriodSlice";
 import maintenanceReducer from "./slices/maintenanceSlice";
+import myWorkReducer from "./slices/myWorkSlice";
 
 export const store = configureStore({
   reducer: {
@@ -29,10 +34,15 @@ export const store = configureStore({
     cars: carsReducer,
     admins: adminsReducer,
     auditLogs: auditLogsReducer,
+    archive: archiveReducer,
     notifications: notificationsReducer,
     bookings: bookingsReducer,
     payments: paymentsReducer,
+    fines: finesReducer,
+    staff: staffReducer,
+    reportPeriod: reportPeriodReducer,
     maintenance: maintenanceReducer,
+    myWork: myWorkReducer,
   },
 });
 

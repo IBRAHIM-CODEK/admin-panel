@@ -20,6 +20,7 @@ import {
 import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
+import { ArchivedNotice } from "@/components/shared/ArchivedNotice";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/InfoCard";
@@ -29,7 +30,8 @@ import { BookingFormDialog } from "@/features/bookings/BookingFormDialog";
 import { RaiseComplaintDialog } from "@/features/complaints/RaiseComplaintDialog";
 import { AddVerificationRequestDialog } from "@/features/verification/AddVerificationRequestDialog";
 import { getErrorMessage } from "@/lib/errors";
-import { formatDate, formatDateTime, formatLabel, showValue } from "@/lib/format";
+import dayjs from "dayjs";
+import { formatDate, formatDateTime, formatDay, formatLabel, showValue } from "@/lib/format";
 import { useHasPermission } from "@/store/hooks";
 import {
   deleteUser,
@@ -44,6 +46,7 @@ import type { BookingRow } from "@/services/bookingsService";
 import type { AppUser, UserDevice, VerificationRequest } from "@/types/database";
 import { platformLabel } from "@/features/notifications/notificationOptions";
 import { requirePermission } from "@/lib/routeGuards";
+import { ExpiryDate } from "@/features/cars/ExpiryDate";
 
 export const Route = createFileRoute("/_main/Users/$userId")({
   beforeLoad: () => requirePermission("users.read"),
@@ -52,18 +55,11 @@ export const Route = createFileRoute("/_main/Users/$userId")({
 
 // Bookings are kept for the records, so the database refuses to delete
 // a user who has any. This is what we tell the admin instead.
-const USER_HAS_BOOKINGS_MESSAGE =
-  "Users with bookings can't be deleted — suspend or ban them instead.";
-
-// The database's message for a refused delete is technical, e.g.
-// 'violates foreign key constraint "bookings_user_id_fkey"'. Say it plainly.
-function explainDeleteError(error: unknown): string {
-  const message = getErrorMessage(error);
-  if (message.includes("foreign key") && message.includes("bookings")) {
-    return USER_HAS_BOOKINGS_MESSAGE;
-  }
-  return message;
-}
+// "Delete" moves the customer to the Archive (nothing is deleted for good).
+const DELETE_USER_DESCRIPTION =
+  "The customer moves to the Archive: they leave every list and can't be booked for or use " +
+  "the app. Their bookings, payments, complaints and documents are kept. A customer with a " +
+  "booking that isn't finished can't be deleted. An admin with archive access can restore it from the Archive page.";
 
 // The plate of the car the complaint is about, or "—" if there is none.
 function getCarPlate(complaint: UserComplaint): string {
@@ -157,10 +153,10 @@ function UserDetailsPage() {
   async function handleDelete(reason: string) {
     try {
       await deleteUser(userId, reason);
-      toast.success("User deleted");
+      toast.success("Customer moved to the Archive");
       await navigate({ to: "/Users" });
     } catch (error) {
-      toast.error(explainDeleteError(error));
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -178,6 +174,13 @@ function UserDetailsPage() {
     return <PageHeader title="User not found" description={errorMessage} />;
   }
 
+  // "12 Mar 1990 (age 36)"
+  let dateOfBirth = "Not entered";
+  if (user.date_of_birth !== null) {
+    const age = dayjs().diff(dayjs(user.date_of_birth), "year");
+    dateOfBirth = `${formatDay(user.date_of_birth, "long")} (age ${age})`;
+  }
+
   // --- The page ---
   return (
     <>
@@ -193,7 +196,7 @@ function UserDetailsPage() {
               <ConfirmDialog
                 triggerLabel="Delete"
                 title="Delete this user?"
-                description={`This removes the user, their verification requests and notifications. Complaints they made are kept. This cannot be undone. ${USER_HAS_BOOKINGS_MESSAGE}`}
+                description={DELETE_USER_DESCRIPTION}
                 confirmLabel="Delete user"
                 destructive
                 onConfirm={(reason) => handleDelete(reason)}
@@ -202,6 +205,7 @@ function UserDetailsPage() {
           )
         }
       />
+      <ArchivedNotice deletedAt={user.deleted_at} />
 
       <InfoCard title="Profile">
         <DetailGrid>
@@ -218,6 +222,17 @@ function UserDetailsPage() {
           <DetailItem label="User id">
             <span className="font-mono text-xs break-all">{user.id}</span>
           </DetailItem>
+        </DetailGrid>
+      </InfoCard>
+
+      <InfoCard title="Driver licence">
+        <DetailGrid>
+          <DetailItem label="Licence number">{showValue(user.licence_number)}</DetailItem>
+          <DetailItem label="Issued in">{showValue(user.licence_state)}</DetailItem>
+          <DetailItem label="Expires">
+            <ExpiryDate day={user.licence_expiry} />
+          </DetailItem>
+          <DetailItem label="Date of birth">{dateOfBirth}</DetailItem>
         </DetailGrid>
       </InfoCard>
 

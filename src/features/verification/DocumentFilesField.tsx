@@ -22,6 +22,7 @@ import {
   MAX_DOCUMENTS_PER_REQUEST,
   getDocumentContentType,
 } from "@/lib/verificationDocuments";
+import { Hint } from "@/components/shared/Hint";
 
 interface DocumentFilesFieldProps {
   name: string;
@@ -149,15 +150,17 @@ export function DocumentFilesField({ name, maxFiles, label = "Files" }: Document
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {formatFileSize(file.size)}
                 </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove ${file.name}`}
-                  onClick={() => removeFile(index)}
-                >
-                  <XIcon />
-                </Button>
+                <Hint text="Take this file off the list. It hasn't been uploaded yet.">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove ${file.name}`}
+                    onClick={() => removeFile(index)}
+                  >
+                    <XIcon />
+                  </Button>
+                </Hint>
               </li>
             );
           })}

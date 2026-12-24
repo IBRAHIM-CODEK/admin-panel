@@ -34,6 +34,7 @@ import type { BookingFormValues } from "./bookingFormValues";
 import { addMissingOption, buildBranchOptions, buildCarOptions } from "./bookingFormOptions";
 import { CustomerVerificationNote, ReturnBranchFollowsPickup } from "./BookingFormHelpers";
 import { BookingPriceEstimate, readMoneyBox } from "./BookingPriceEstimate";
+import { BookingBranchNotes } from "./BookingBranchNotes";
 
 interface BookingFormDialogProps {
   open: boolean;
@@ -132,7 +133,7 @@ export function BookingFormDialog({
   let returnBranchOptions = buildBranchOptions(branches);
   let title = "New booking";
   let description =
-    "Book a car for a customer. The price is worked out from the car's price per day.";
+    "Book a car for a customer. The price is the car's price per day, changed by any pricing rules that match.";
   let customerName = "";
 
   if (booking !== null) {
@@ -185,7 +186,12 @@ export function BookingFormDialog({
                 )}
                 {!isCreating && <DetailItem label="Customer">{customerName}</DetailItem>}
 
-                <SelectField name="car_id" label="Car" options={carOptions} />
+                <SelectField
+                  name="car_id"
+                  label="Car"
+                  help={"Only cars that are free for these dates can be booked."}
+                  options={carOptions}
+                />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <SelectField
                     name="pickup_branch_id"
@@ -195,6 +201,9 @@ export function BookingFormDialog({
                   <SelectField
                     name="return_branch_id"
                     label="Return branch"
+                    help={
+                      "A different return branch adds that branch's one-way fee when the car comes back."
+                    }
                     options={returnBranchOptions}
                   />
                 </div>
@@ -202,10 +211,18 @@ export function BookingFormDialog({
                   <TextField name="pickup_at" label="Pickup" type="datetime-local" />
                   <TextField name="return_at" label="Return" type="datetime-local" />
                 </div>
-                <BookingPriceEstimate cars={cars} booking={booking} />
+                <BookingBranchNotes branches={branches} />
+                <BookingPriceEstimate booking={booking} />
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="discount_amount" label="Discount ($, optional)" type="number" />
+                  <TextField
+                    name="discount_amount"
+                    label="Discount ($, optional)"
+                    help={
+                      "Taken off the total. Pricing rule discounts are added by themselves; use this for one-off deals."
+                    }
+                    type="number"
+                  />
                   <TextField
                     name="deposit_amount"
                     label="Deposit ($, optional)"

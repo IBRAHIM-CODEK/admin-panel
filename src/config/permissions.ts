@@ -51,20 +51,29 @@ export type PermissionKey =
   | "maintenance.write"
   | "branches.read"
   | "branches.write"
+  | "staff.read"
+  | "staff.write"
+  | "reports.read"
   | "bookings.read"
   | "bookings.write"
+  | "pricing.manage"
+  | "fines.read"
+  | "fines.write"
   | "payments.read"
   | "payments.write"
   | "locations.read"
   | "complaints.read"
   | "complaints.write"
+  | "complaints.assign"
+  | "complaints.resolve"
   | "queries.read"
   | "queries.write"
   | "notifications.read"
   | "notifications.write"
   | "admins.read"
   | "roles.manage"
-  | "logs.read";
+  | "logs.read"
+  | "archive.manage";
 
 export interface PermissionDefinition {
   key: PermissionKey;
@@ -144,6 +153,25 @@ export const PERMISSIONS: PermissionDefinition[] = [
     description: "Create bookings, hand over and take back cars, cancel bookings",
     defaultRoles: ["admin", "support"],
   },
+  {
+    key: "pricing.manage",
+    group: "Bookings",
+    description:
+      "Change pricing rules, rental fees, the rental agreement, GST and business details",
+    defaultRoles: ["admin"],
+  },
+  {
+    key: "fines.read",
+    group: "Bookings",
+    description: "View traffic fines and tolls",
+    defaultRoles: ["admin", "support", "viewer"],
+  },
+  {
+    key: "fines.write",
+    group: "Bookings",
+    description: "Enter traffic fines, charge them to customers, and update them",
+    defaultRoles: ["admin", "support"],
+  },
 
   // ---- Payments ----
   {
@@ -155,7 +183,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
   {
     key: "payments.write",
     group: "Payments",
-    description: "Record payments and refunds",
+    description: "Record payments and refunds, and waive extra charges",
     defaultRoles: ["admin", "support"],
   },
 
@@ -189,7 +217,23 @@ export const PERMISSIONS: PermissionDefinition[] = [
   {
     key: "complaints.write",
     group: "Operations",
-    description: "Create, update and resolve complaints",
+    description: "Raise complaints, edit their details and delete them",
+    defaultRoles: ["admin", "support"],
+  },
+  {
+    key: "complaints.assign",
+    group: "Operations",
+    description: "Choose who handles a complaint",
+    defaultRoles: ["admin", "support"],
+  },
+  {
+    // Admins with this can be picked in "Assigned to", and can work on
+    // the complaints assigned to them (see the complaint handling
+    // migration for the exact rules).
+    key: "complaints.resolve",
+    group: "Operations",
+    description:
+      "Work on complaints assigned to them: change the status, add notes, contact the customer",
     defaultRoles: ["admin", "support"],
   },
   {
@@ -219,6 +263,31 @@ export const PERMISSIONS: PermissionDefinition[] = [
     defaultRoles: ["admin"],
   },
 
+  // ---- Staff ----
+  // Workers at the branches who don't use the panel (drivers,
+  // mechanics, cleaners...).
+  {
+    key: "staff.read",
+    group: "Staff",
+    description: "View staff, their jobs, branches and contact details",
+    defaultRoles: ["admin", "support"],
+  },
+  {
+    key: "staff.write",
+    group: "Staff",
+    description: "Add, edit and archive staff (and get their contract and licence reminders)",
+    defaultRoles: ["admin"],
+  },
+
+  // ---- Reports ----
+  {
+    key: "reports.read",
+    group: "Reports",
+    description:
+      "View and export reports and analytics: money in and out, GST, bookings, fleet use and growth",
+    defaultRoles: ["admin"],
+  },
+
   // ---- Admins ----
   // Adding, editing and removing admins is not a permission: only the
   // super admin can do it (see private.is_super_admin() in the migrations).
@@ -242,5 +311,12 @@ export const PERMISSIONS: PermissionDefinition[] = [
     group: "Admins",
     description: "View the audit log",
     defaultRoles: ["admin"],
+  },
+  {
+    // "Delete" never removes anything: it moves the record to the Archive.
+    key: "archive.manage",
+    group: "Admins",
+    description: "See deleted (archived) records and restore them",
+    defaultRoles: [],
   },
 ];

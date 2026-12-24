@@ -12,6 +12,9 @@ export interface Role {
   is_system: boolean;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export interface Permission {
@@ -50,8 +53,15 @@ export interface Admin {
   full_name: string;
   role_id: string | null;
   status: AdminStatus;
+  phone: string | null;
+  job_title: string | null;
+  // The branch they mostly work for. null = all branches / head office.
+  branch_id: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // ----- Users -----
@@ -68,8 +78,17 @@ export interface AppUser {
   city: string | null;
   status: UserStatus;
   verification_status: VerificationStatus;
+  // Driver licence. Needed (with date_of_birth) before a car is handed
+  // over; the database checks it is valid until the car is due back.
+  licence_number: string | null;
+  licence_state: CarRegistrationState | null;
+  licence_expiry: string | null;
+  date_of_birth: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export type DocumentType = "national_id" | "passport" | "driving_license";
@@ -102,6 +121,9 @@ export interface VerificationDocument {
   size_bytes: number;
   uploaded_by: string | null;
   created_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // ----- Branches -----
@@ -115,6 +137,91 @@ export interface Branch {
   phone: string | null;
   opening_hours: string | null;
   is_active: boolean;
+  // The admin in charge of the branch.
+  manager_id: string | null;
+  email: string | null;
+  // How many cars fit. null = not recorded.
+  parking_spaces: number | null;
+  // Customers can return cars outside opening hours (key drop box).
+  after_hours_return: boolean;
+  // Charged when a car is returned here from another branch.
+  one_way_fee: number;
+  created_at: string;
+  updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
+}
+
+// Opening hours for one weekday (1 = Monday ... 7 = Sunday).
+// opens_at / closes_at look like "08:00:00"; both null = closed.
+export interface BranchHours {
+  branch_id: string;
+  weekday: number;
+  opens_at: string | null;
+  closes_at: string | null;
+}
+
+// ----- Staff (workers at the branches who don't use the panel) -----
+
+export type StaffJob =
+  | "counter_agent"
+  | "driver"
+  | "valet"
+  | "mechanic"
+  | "cleaner"
+  | "fleet_coordinator"
+  | "branch_manager"
+  | "security"
+  | "other";
+
+export type EmploymentType = "permanent_full_time" | "permanent_part_time" | "contract" | "casual";
+
+export type StaffStatus = "active" | "on_leave" | "left";
+
+export interface StaffMember {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  // null = not tied to one branch
+  branch_id: string | null;
+  job: StaffJob;
+  // What they do day to day.
+  duties: string | null;
+  employment_type: EmploymentType;
+  // The agency or company a contractor comes through.
+  employer: string | null;
+  status: StaffStatus;
+  start_date: string;
+  // Contract end, or their last day.
+  end_date: string | null;
+  licence_number: string | null;
+  licence_expiry: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  deleted_by: string | null;
+}
+
+export type CarTransferStatus = "planned" | "in_transit" | "arrived" | "cancelled";
+
+// Moving a car from one branch to another.
+export interface CarTransfer {
+  id: string;
+  car_id: string;
+  from_branch_id: string | null;
+  to_branch_id: string;
+  status: CarTransferStatus;
+  planned_for: string | null;
+  departed_at: string | null;
+  arrived_at: string | null;
+  notes: string | null;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -125,6 +232,10 @@ export type CarStatus = "available" | "in_use" | "maintenance" | "inactive";
 export type CarCategory = "economy" | "compact" | "midsize" | "suv" | "van" | "luxury";
 export type CarTransmission = "automatic" | "manual";
 export type CarFuelType = "petrol" | "diesel" | "hybrid" | "electric";
+
+export type CarInsuranceCover = "comprehensive" | "third_party_fire_theft" | "third_party_property";
+
+export type CarRegistrationState = "ACT" | "NSW" | "NT" | "QLD" | "SA" | "TAS" | "VIC" | "WA";
 
 export interface Car {
   id: string;
@@ -147,10 +258,26 @@ export interface Car {
   // Dates like "2027-03-01", or null if not entered.
   registration_expiry: string | null;
   insurance_expiry: string | null;
+  // Insurance details (all optional).
+  insurance_provider: string | null;
+  insurance_policy_number: string | null;
+  insurance_cover: CarInsuranceCover | null;
+  // What the business pays towards a claim, in dollars.
+  insurance_excess: number | null;
+  // Australian state or territory, e.g. "NSW".
+  registration_state: CarRegistrationState | null;
+  // When the next service is due, by date and/or odometer.
+  next_service_due_date: string | null;
+  next_service_due_km: number | null;
+  // Worked out by the database: odometer within 1000 km of the service.
+  service_due_by_km: boolean;
   // Photo for the customer website (https only).
   image_url: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export interface CarLatestLocation {
@@ -182,6 +309,9 @@ export interface MaintenanceRecord {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // ----- Bookings and payments -----
@@ -220,12 +350,156 @@ export interface Booking {
   returned_at: string | null;
   cancelled_at: string | null;
   created_by: string | null;
+  // The car's own price per day when the booking was priced, and the
+  // pricing rules that changed it ("Summer +15%"). null = none.
+  base_daily_rate: number | null;
+  pricing_note: string | null;
+  // The rental agreement the customer signed at handover.
+  agreement_version: string | null;
+  agreement_signed_name: string | null;
+  agreement_signed_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
+// handover = as the car leaves, return = as it comes back.
+export type InspectionStage = "handover" | "return";
+export type InspectionCleanliness = "clean" | "acceptable" | "dirty";
+
+// What the car looked like at handover or return. Never changed.
+export interface BookingInspection {
+  id: string;
+  booking_id: string;
+  stage: InspectionStage;
+  odometer_km: number;
+  // Fuel (or battery) in percent.
+  fuel_percent: number;
+  cleanliness: InspectionCleanliness;
+  exterior_ok: boolean;
+  interior_ok: boolean;
+  tyres_ok: boolean;
+  lights_ok: boolean;
+  damage_notes: string | null;
+  inspected_by: string | null;
+  created_at: string;
+}
+
+export type BookingChargeKind =
+  | "late_return"
+  | "fuel"
+  | "extra_km"
+  | "cleaning"
+  | "damage"
+  | "traffic_fine"
+  | "toll"
+  | "one_way"
+  | "other";
+
+// Extra money a booking owes on top of the rental price. Never
+// deleted; a waived charge isn't owed any more.
+export interface BookingCharge {
+  id: string;
+  booking_id: string;
+  kind: BookingChargeKind;
+  description: string;
+  amount: number;
+  // true = added by the database when the car came back.
+  is_automatic: boolean;
+  waived_at: string | null;
+  waived_by: string | null;
+  waive_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PricingRuleKind = "season" | "weekend" | "long_rental";
+
+// Changes the price per day by a percentage (table pricing_rules).
+export interface PricingRule {
+  id: string;
+  name: string;
+  kind: PricingRuleKind;
+  // +15 = 15% dearer, -10 = 10% cheaper.
+  percent_change: number;
+  // season only
+  starts_on: string | null;
+  ends_on: string | null;
+  // long_rental only
+  min_days: number | null;
+  // null = every category / branch
+  category: CarCategory | null;
+  branch_id: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type FineOffenceType =
+  | "speeding"
+  | "red_light"
+  | "parking"
+  | "toll"
+  | "mobile_phone"
+  | "other";
+export type FineStatus =
+  | "received"
+  | "nominated"
+  | "charged"
+  | "paid_by_business"
+  | "disputed"
+  | "cancelled";
+
+// A traffic fine or toll for a car. The database finds the booking
+// (and customer) that had the car at offence_at.
+export interface TrafficFine {
+  id: string;
+  car_id: string;
+  booking_id: string | null;
+  user_id: string | null;
+  offence_at: string;
+  offence_type: FineOffenceType;
+  issuer: string;
+  notice_number: string;
+  amount: number;
+  due_date: string | null;
+  status: FineStatus;
+  charge_id: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// The one row of fees and rules (table rental_settings).
+export interface RentalSettings {
+  id: boolean;
+  late_grace_minutes: number;
+  refuel_fee_per_percent: number;
+  cleaning_fee: number;
+  // Free km per rental day; 0 = unlimited.
+  daily_km_allowance: number;
+  extra_km_fee: number;
+  minimum_driver_age: number;
+  fine_admin_fee: number;
+  agreement_version: string;
+  agreement_text: string;
+  // GST in % (prices include it), and the details a tax invoice shows.
+  gst_rate: number;
+  business_name: string;
+  // 11 digits; needed before a tax invoice can be issued.
+  business_abn: string | null;
+  business_address: string | null;
+  business_email: string | null;
+  business_phone: string | null;
+  updated_by: string | null;
+  updated_at: string;
+}
+
 export type PaymentKind = "rental" | "deposit" | "extra_charge" | "refund";
-export type PaymentMethod = "card" | "cash" | "bank_transfer";
+// "deposit" = paid from the deposit the customer already paid.
+export type PaymentMethod = "card" | "cash" | "bank_transfer" | "deposit";
 export type PaymentStatus = "pending" | "paid" | "failed";
 
 // Money in (rental, deposit, extra charge) or out (refund) for a booking.
@@ -240,8 +514,42 @@ export interface Payment {
   note: string | null;
   paid_at: string | null;
   recorded_by: string | null;
+  // Refunds only: the payment the money is given back for.
+  refund_of: string | null;
+  // RC-000001 (money in) or RF-000001 (refund), given when paid.
+  receipt_number: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// One line of a tax invoice. Amounts include GST.
+export interface InvoiceLine {
+  description: string;
+  amount: number;
+}
+
+// A tax invoice for a booking: a snapshot made when it was issued.
+// Never changed or deleted: a wrong one is voided and a new one issued.
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  booking_id: string;
+  status: "issued" | "void";
+  issued_at: string;
+  issued_by: string | null;
+  business_name: string;
+  business_abn: string;
+  business_address: string | null;
+  customer_name: string;
+  customer_email: string;
+  lines: InvoiceLine[];
+  total: number;
+  gst_rate: number;
+  gst_amount: number;
+  amount_paid: number;
+  void_reason: string | null;
+  voided_at: string | null;
+  voided_by: string | null;
 }
 
 // ----- Operations -----
@@ -262,6 +570,59 @@ export interface Complaint {
   resolved_at: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
+}
+
+// One entry in a complaint's history (table: complaint_activity).
+//   note               an admin wrote a note (body)
+//   status             the status changed (old_value -> new_value)
+//   assignment         the assignee changed (admin ids, null = nobody)
+//   customer_notified  the customer was sent a message (body = title)
+export type ComplaintActivityKind = "note" | "status" | "assignment" | "customer_notified";
+
+export interface ComplaintActivity {
+  id: string;
+  complaint_id: string;
+  actor_id: string | null;
+  kind: ComplaintActivityKind;
+  body: string | null;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+}
+
+// An admin as the complaint pages see them (from complaint_staff()).
+// can_resolve = can be picked in "Assigned to".
+export interface ComplaintStaff {
+  id: string;
+  full_name: string;
+  email: string;
+  is_active: boolean;
+  can_resolve: boolean;
+}
+
+// complaint_assigned: a complaint was assigned to you
+// expiry_reminder: a car's registration, insurance or service is due
+export type AdminNotificationKind = "complaint_assigned" | "expiry_reminder";
+
+// A message for one admin, shown in the bell (table: admin_notifications).
+export interface AdminNotification {
+  id: string;
+  admin_id: string;
+  kind: AdminNotificationKind;
+  title: string;
+  body: string;
+  complaint_id: string | null;
+  // The car or customer a reminder is about.
+  car_id: string | null;
+  user_id: string | null;
+  // The staff member a reminder is about.
+  staff_id: string | null;
+  actor_id: string | null;
+  read_at: string | null;
+  created_at: string;
 }
 
 export type CarQueryStatus = "open" | "answered" | "closed";
@@ -278,6 +639,9 @@ export interface CarQuery {
   answered_at: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 export type NotificationAudience = "all_users" | "admins" | "single_user" | "app_versions";
@@ -301,6 +665,9 @@ export interface AppNotification {
   sent_at: string | null;
   created_at: string;
   updated_at: string;
+  // Set when "Delete" moved it to the Archive (see archiveService.ts).
+  deleted_at: string | null;
+  deleted_by: string | null;
 }
 
 // One installed copy of the customer app (reported by the app itself).
@@ -324,7 +691,8 @@ export interface AppVersionInUse {
   last_seen_at: string;
 }
 
-export type AuditAction = "insert" | "update" | "delete";
+// "archive" = moved to the Archive by Delete; "restore" = brought back.
+export type AuditAction = "insert" | "update" | "delete" | "archive" | "restore";
 
 export interface AuditLog {
   id: number;

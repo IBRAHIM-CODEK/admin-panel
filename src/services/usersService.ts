@@ -3,11 +3,13 @@
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type {
   AppUser,
+  CarRegistrationState,
   Complaint,
   UserDevice,
   UserStatus,
@@ -36,11 +38,16 @@ export interface UserInput {
   phone: string;
   city: string;
   status: UserStatus;
+  // "" = not entered
+  licence_number: string;
+  licence_state: CarRegistrationState | "";
+  licence_expiry: string;
+  date_of_birth: string;
 }
 
 // Load one page of users that match the filters, newest first.
 export async function fetchUsers(filters: UserFilters): Promise<PagedResult<AppUser>> {
-  let query = supabase.from("users").select("*", { count: "exact" });
+  let query = supabase.from("users").select("*", { count: "exact" }).is("deleted_at", null);
 
   // Search by name or email.
   const search = cleanSearchText(filters.search);
@@ -106,7 +113,20 @@ function toDatabaseRow(input: UserInput) {
     phone: phone,
     city: city,
     status: input.status,
+    licence_number: emptyToNull(input.licence_number.toUpperCase()),
+    licence_state: emptyToNull(input.licence_state),
+    licence_expiry: emptyToNull(input.licence_expiry),
+    date_of_birth: emptyToNull(input.date_of_birth),
   };
+}
+
+// An empty text box is saved as null.
+function emptyToNull(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  return trimmed;
 }
 
 export async function createUser(input: UserInput): Promise<AppUser> {
@@ -142,15 +162,7 @@ export async function updateUser(
 
 // reason is why the admin deleted the user; it is kept in the audit log.
 export async function deleteUser(userId: string, reason: string): Promise<void> {
-  const { error } = await supabase
-    .from("users")
-    .delete()
-    .eq("id", userId)
-    .select("id")
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
+  await archiveRecord("users", userId, reason);
 }
 
 // Verification requests this user has sent, newest first.
@@ -194,7 +206,7 @@ export async function searchUsers(text: string, activeOnly: boolean): Promise<Us
     return [];
   }
 
-  let query = supabase.from("users").select(USER_SUMMARY_COLUMNS);
+  let query = supabase.from("users").select(USER_SUMMARY_COLUMNS).is("deleted_at", null);
   if (USER_ID_PATTERN.test(search)) {
     query = query.eq("id", search);
   } else {
@@ -247,6 +259,7 @@ export async function fetchComplaintsByUser(userId: string): Promise<UserComplai
   const { data, error } = await supabase
     .from("complaints")
     .select("*, car:cars(plate_number)")
+    .is("deleted_at", null)
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(RECENT_ITEMS_LIMIT);

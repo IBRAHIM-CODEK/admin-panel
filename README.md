@@ -123,11 +123,39 @@ into local state, because no other page needs it.
   from the list page, or from the customer's own page with them already
   picked. Pick a customer with `<UserPickerField name="user_id" />`
   (search by name, email, phone or a pasted id).
+- **Nothing is deleted for good.** "Delete" calls the service's delete
+  function, which calls `archiveRecord(table, id, reason)`
+  (`src/services/archiveService.ts`). The database keeps the row and marks
+  it archived (`deleted_at`); even a plain DELETE sent by any client only
+  archives. List and picker queries skip archived rows with
+  `.is("deleted_at", null)`, so add that to every new list query on these
+  tables. Admins with `archive.manage` restore records on the Archive page.
+  A new table that should never lose rows gets the same treatment: add it
+  to the list in the archive migration and in `ARCHIVABLE_TABLES`.
 - **Uploaded files** go to a private Storage bucket, never a public one.
   Show them with a short-lived signed link (`createSignedUrls`), as the
   verification files do (`src/services/verificationService.ts`). The
   allowed types, size and count are in `src/lib/verificationDocuments.ts`
   and must match the bucket and table in the migration.
+
+- **Complaints are handled by the person they are assigned to.** Admins
+  with `complaints.assign` pick who handles one; only admins with
+  `complaints.resolve` can be picked, and they get a message in the bell
+  (top bar) plus a number next to Complaints in the sidebar. The assignee
+  changes the status, writes the resolution note, adds notes and notifies
+  the customer from the complaint page; everything is kept in the
+  complaint's Activity. Contact the customer with the email and phone
+  links on that page. Messages for one admin go in `admin_notifications`
+  (written by the database, see the complaint handling migration).
+- **Every action explains itself.** Three small pieces do this:
+  - `<Hint text="...">` (`components/shared/Hint.tsx`) wraps a button and
+    says, on hover or keyboard focus, what will happen if you click it.
+    `ConfirmDialog` buttons get one by themselves (their description).
+  - `help="..."` on `TextField`, `SelectField` and `TextareaField` adds a
+    (?) next to the label for a longer explanation of what a field changes.
+  - Each page's **Guide** button (added by `PageHeader`) shows the page's
+    entry in `src/config/pageGuides.ts`. **When you add a page, add its
+    guide there** (the key is the route id from `src/routeTree.gen.ts`).
 
 ## Permissions
 

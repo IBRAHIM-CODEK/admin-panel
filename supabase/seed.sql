@@ -110,19 +110,19 @@ where car.status in ('in_use', 'available');
 -- ---------------------------------------------------------------------
 -- Complaints about cars
 -- ---------------------------------------------------------------------
-insert into public.complaints (car_id, user_id, title, description, priority, status, created_at) values
+insert into public.complaints (car_id, user_id, title, description, priority, status, resolution_note, created_at) values
   ((select id from public.cars where plate_number = 'FLX-102'), (select id from public.users where email = 'olivia.smith@example.com'),
-   'Air conditioning not working', 'The AC only blew warm air for the whole rental.', 'medium', 'open', now() - interval '2 days'),
+   'Air conditioning not working', 'The AC only blew warm air for the whole rental.', 'medium', 'open', null, now() - interval '2 days'),
   ((select id from public.cars where plate_number = 'FLX-105'), (select id from public.users where email = 'grace.walker@example.com'),
-   'Strong smell inside the car', 'Smelled of smoke even though the car is non-smoking.', 'low', 'in_progress', now() - interval '6 days'),
+   'Strong smell inside the car', 'Smelled of smoke even though the car is non-smoking.', 'low', 'in_progress', null, now() - interval '6 days'),
   ((select id from public.cars where plate_number = 'FLX-106'), (select id from public.users where email = 'leo.hall@example.com'),
-   'Warning light on dashboard', 'A brake warning light came on during the rental.', 'urgent', 'open', now() - interval '1 days'),
+   'Warning light on dashboard', 'A brake warning light came on during the rental.', 'urgent', 'open', null, now() - interval '1 days'),
   ((select id from public.cars where plate_number = 'FLX-108'), (select id from public.users where email = 'max.young@example.com'),
-   'Seat belt stuck', 'Rear left seat belt would not come out.', 'high', 'resolved', now() - interval '17 days');
+   'Seat belt stuck', 'Rear left seat belt would not come out.', 'high', 'resolved', 'The workshop replaced the seat belt reel.', now() - interval '17 days');
 
 -- Extra generated complaints over the last 30 days, so the dashboard
 -- charts have something to show.
-insert into public.complaints (car_id, user_id, title, description, priority, status, created_at)
+insert into public.complaints (car_id, user_id, title, description, priority, status, resolution_note, created_at)
 select
   (select id from public.cars order by plate_number offset (n % 12) limit 1),
   (select id from public.users order by email offset (n % 45) limit 1),
@@ -130,6 +130,8 @@ select
   'Sample complaint for testing the dashboard.',
   (array['low', 'medium', 'medium', 'high', 'urgent'])[1 + (n % 5)],
   (array['open', 'in_progress', 'resolved', 'closed', 'resolved'])[1 + (n % 5)],
+  -- Resolved complaints need a note saying what was done.
+  case when n % 5 in (2, 4) then 'Sorted out with the customer (sample data).' end,
   now() - ((n * 11) % 30) * interval '1 day' - n * interval '53 minutes'
 from generate_series(1, 25) as n;
 
@@ -370,3 +372,159 @@ insert into public.user_devices (user_id, device_key, platform, app_version, las
 select users.id, 'seed-device-olivia-tablet', 'ios', '1.2.3', now() - interval '6 days'
 from public.users
 where users.email = 'olivia.smith@example.com';
+
+-- ---------------------------------------------------------------------
+-- Insurance, registration state and next service for most cars.
+-- FLX-104's registration and FLX-106's insurance run out soon, and
+-- FLX-108 is close to its service, so the bell has reminders to show.
+-- ---------------------------------------------------------------------
+update public.cars as car
+set
+  insurance_provider = details.provider,
+  insurance_policy_number = details.policy_number,
+  insurance_cover = details.cover,
+  insurance_excess = details.excess,
+  registration_state = details.state,
+  next_service_due_date = current_date + details.service_days,
+  next_service_due_km = car.odometer_km + details.service_km
+from (values
+  ('FLX-101', 'NRMA Insurance', 'FLT-20931', 'comprehensive',          1000.00, 'NSW', 120, 6000),
+  ('FLX-102', 'NRMA Insurance', 'FLT-20932', 'comprehensive',          1000.00, 'NSW', 60,  4000),
+  ('FLX-103', 'Allianz',        'AZ-778120', 'comprehensive',          1500.00, 'NSW', 200, 9000),
+  ('FLX-104', 'RACV',           'RV-55102',  'comprehensive',          1200.00, 'VIC', 90,  5000),
+  ('FLX-105', 'Allianz',        'AZ-778121', 'comprehensive',          2000.00, 'NSW', 150, 8000),
+  ('FLX-107', 'QBE',            'QB-31007',  'third_party_fire_theft', 800.00,  'QLD', 75,  3000),
+  ('FLX-108', 'QBE',            'QB-31008',  'comprehensive',          1000.00, 'VIC', 40,  600),
+  ('FLX-109', 'NRMA Insurance', 'FLT-20939', 'third_party_property',   500.00,  'NSW', 30,  2500)
+) as details(plate, provider, policy_number, cover, excess, state, service_days, service_km)
+where car.plate_number = details.plate;
+
+-- ---------------------------------------------------------------------
+-- Driver licences and dates of birth, so cars can be handed over.
+-- James Jones's licence runs out in 20 days and Lily Scott has no
+-- licence recorded, so the warnings and reminders have something to
+-- show.
+-- ---------------------------------------------------------------------
+update public.users as customer
+set
+  licence_number = upper(substr(md5(customer.email), 1, 9)),
+  licence_state = case customer.city
+    when 'Melbourne' then 'VIC'
+    when 'Brisbane' then 'QLD'
+    when 'Perth' then 'WA'
+    when 'Adelaide' then 'SA'
+    else 'NSW' end,
+  licence_expiry = current_date + 400 + (abs(hashtext(customer.email)) % 1500),
+  date_of_birth = date '1970-01-01' + (abs(hashtext(customer.email || 'dob')) % 12000)
+where customer.email not in ('lily.scott@example.com');
+
+update public.users set licence_expiry = current_date + 20
+where email = 'james.jones@example.com';
+
+-- ---------------------------------------------------------------------
+-- Pricing rules: a summer season, Friday/Saturday pickups, and weekly
+-- and monthly discounts. A past Easter season is turned off.
+-- ---------------------------------------------------------------------
+insert into public.pricing_rules (name, kind, percent_change, starts_on, ends_on, min_days, category, is_active) values
+  ('Summer holidays', 'season',      15,  current_date - 10, current_date + 40, null, null,     true),
+  ('Weekend pickup',  'weekend',     10,  null,              null,              null, null,     true),
+  ('Weekly',          'long_rental', -10, null,              null,              7,    null,     true),
+  ('Monthly',         'long_rental', -25, null,              null,              28,   null,     true),
+  ('Luxury peak',     'season',      20,  current_date - 10, current_date + 40, null, 'luxury', true),
+  ('Easter',          'season',      12,  current_date - 270, current_date - 260, null, null,   false);
+
+-- ---------------------------------------------------------------------
+-- Traffic fines: one during Olivia's rental (BK-000031), one for a car
+-- when nobody had it, and one already paid by the business.
+-- ---------------------------------------------------------------------
+insert into public.traffic_fines (car_id, offence_at, offence_type, issuer, notice_number, amount, due_date, status)
+select booking.car_id, coalesce(booking.picked_up_at, booking.pickup_at) + interval '5 hours', 'speeding',
+  'Transport for NSW', 'TN-4471029', 274.00, current_date + 21, 'received'
+from public.bookings as booking
+join public.users as customer on customer.id = booking.user_id
+where customer.email = 'olivia.smith@example.com' and booking.status = 'active'
+limit 1;
+
+insert into public.traffic_fines (car_id, offence_at, offence_type, issuer, notice_number, amount, due_date, status)
+select car.id, now() - interval '200 days', 'parking', 'City of Sydney', 'CS-88120', 129.00, current_date + 7, 'received'
+from public.cars as car where car.plate_number = 'FLX-106';
+
+insert into public.traffic_fines (car_id, offence_at, offence_type, issuer, notice_number, amount, due_date, status, notes)
+select car.id, now() - interval '40 days', 'toll', 'Linkt', 'LK-55001', 8.95, current_date - 20, 'paid_by_business',
+  'Staff moved the car between branches.'
+from public.cars as car where car.plate_number = 'FLX-104';
+
+-- ---------------------------------------------------------------------
+-- Business details for receipts and tax invoices. The ABN is left
+-- empty: add yours on the Pricing page before issuing tax invoices.
+-- ---------------------------------------------------------------------
+update public.rental_settings
+set business_address = 'Level 4, 100 Example Street, Sydney NSW 2000',
+  business_email = 'accounts@flux.example',
+  business_phone = '+61 2 9000 1000';
+
+-- ---------------------------------------------------------------------
+-- Branch operations: opening hours (matching each branch's text),
+-- parking, key drop boxes at the airports, and one-way fees.
+-- ---------------------------------------------------------------------
+update public.branches set email = 'sydney.cbd@flux.example', parking_spaces = 40, one_way_fee = 30 where name = 'Sydney CBD';
+update public.branches set email = 'sydney.airport@flux.example', parking_spaces = 120, after_hours_return = true, one_way_fee = 45 where name = 'Sydney Airport';
+update public.branches set email = 'melbourne.cbd@flux.example', parking_spaces = 35, one_way_fee = 60 where name = 'Melbourne CBD';
+update public.branches set email = 'brisbane.airport@flux.example', parking_spaces = 80, after_hours_return = true, one_way_fee = 60 where name = 'Brisbane Airport';
+
+insert into public.branch_hours (branch_id, weekday, opens_at, closes_at)
+select branch.id, day.weekday,
+  case
+    when branch.name = 'Sydney CBD' and day.weekday <= 5 then '07:00'::time
+    when branch.name = 'Sydney CBD' then '08:00'::time
+    when branch.name = 'Sydney Airport' then '05:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday <= 5 then '07:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday = 6 then '08:00'::time
+    when branch.name = 'Brisbane Airport' then '06:00'::time
+  end,
+  case
+    when branch.name = 'Sydney CBD' and day.weekday <= 5 then '19:00'::time
+    when branch.name = 'Sydney CBD' then '17:00'::time
+    when branch.name = 'Sydney Airport' then '23:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday <= 5 then '19:00'::time
+    when branch.name = 'Melbourne CBD' and day.weekday = 6 then '16:00'::time
+    when branch.name = 'Brisbane Airport' then '22:00'::time
+  end
+from public.branches as branch
+cross join generate_series(1, 7) as day(weekday)
+where branch.is_active;
+
+-- A car being moved to the airport, where the body shop is.
+insert into public.car_transfers (car_id, to_branch_id, planned_for, notes)
+select car.id, (select id from public.branches where name = 'Sydney Airport'), current_date + 2,
+  'Going to the body shop next to the airport for the bumper repair.'
+from public.cars as car
+where car.plate_number = 'FLX-106';
+
+-- ---------------------------------------------------------------------
+-- Staff at the branches: a mix of jobs and employment types. One
+-- contract ends soon and one driver's licence expires soon, so the
+-- reminders have something to show.
+-- ---------------------------------------------------------------------
+insert into public.staff (full_name, email, phone, branch_id, job, duties, employment_type, employer,
+  status, start_date, end_date, licence_number, licence_expiry, emergency_contact_name, emergency_contact_phone)
+select s.full_name, s.email, s.phone, (select id from public.branches where name = s.branch), s.job, s.duties,
+  s.employment_type, s.employer, s.status, current_date - s.started_days_ago,
+  case when s.ends_in_days is null then null else current_date + s.ends_in_days end,
+  s.licence_number,
+  case when s.licence_in_days is null then null else current_date + s.licence_in_days end,
+  s.emergency_name, s.emergency_phone
+from (values
+  ('Grace Lee',      'grace.lee@flux.example',      '+61 400 100 001', 'Sydney CBD',       'branch_manager',    'Runs the branch: rosters, cash-up, customer escalations', 'permanent_full_time', null, 'active',   1400, null::int, null, null::int, 'Daniel Lee', '+61 400 900 001'),
+  ('Tom Nguyen',     'tom.nguyen@flux.example',     '+61 400 100 002', 'Sydney CBD',       'counter_agent',     'Pickups and returns at the desk, rental agreements',     'permanent_part_time', null, 'active',    300, null, null, null, null, null),
+  ('Ava Patel',      'ava.patel@flux.example',      '+61 400 100 003', 'Sydney Airport',   'counter_agent',     'Airport desk, early shift',                              'permanent_full_time', null, 'active',    820, null, null, null, 'Raj Patel', '+61 400 900 003'),
+  ('Jack Wilson',    'jack.wilson@flux.example',    '+61 400 100 004', 'Sydney Airport',   'driver',            'Moves cars between the airport, CBD and the body shop',  'contract', 'FleetMove Logistics', 'active', 160, 20, 'NSW7788123', 400, null, null),
+  ('Mia Brown',      'mia.brown@flux.example',      '+61 400 100 005', 'Sydney Airport',   'cleaner',           'Cleans and refuels cars between rentals',                'casual', null, 'active',                 90, null, null, null, null, null),
+  ('Noah Kim',       'noah.kim@flux.example',       '+61 400 100 006', 'Melbourne CBD',    'valet',             'Brings cars to the door and parks returns',              'permanent_full_time', null, 'active',    500, null, 'VIC5566001', 12, null, null),
+  ('Ella Garcia',    'ella.garcia@flux.example',    '+61 400 100 007', 'Melbourne CBD',    'fleet_coordinator', 'Plans transfers and service bookings for Victoria',     'permanent_full_time', null, 'on_leave',  950, null, null, null, 'Luis Garcia', '+61 400 900 007'),
+  ('Liam Thompson',  'liam.thompson@flux.example',  '+61 400 100 008', 'Brisbane Airport', 'mechanic',          'Light repairs, tyres and pre-rental safety checks',      'contract', 'QuickFix Auto', 'active',   200, 120, null, null, null, null),
+  ('Zoe Martin',     'zoe.martin@flux.example',     '+61 400 100 009', 'Brisbane Airport', 'security',          'Night patrol of the car park',                           'casual', 'SecureCo', 'active',          60, null, null, null, null, null),
+  ('Oscar White',    null,                          '+61 400 100 010', null,               'mechanic',          'Mobile mechanic for roadside call-outs',                 'contract', 'RoadReady Mobile', 'active', 30, 335, null, null, null, null),
+  ('Ruby Harris',    'ruby.harris@flux.example',    '+61 400 100 011', 'Sydney CBD',       'cleaner',           'Weekend detailing',                                     'casual', null, 'left',                  400, -10, null, null, null, null)
+) as s(full_name, email, phone, branch, job, duties, employment_type, employer, status,
+  started_days_ago, ends_in_days, licence_number, licence_in_days, emergency_name, emergency_phone);

@@ -24,14 +24,17 @@ import { getErrorMessage } from "@/lib/errors";
 import { createCar, updateCar } from "@/services/carsService";
 import type { CarInput } from "@/services/carsService";
 import { fetchBranches } from "@/services/branchesService";
-import type { Branch, Car } from "@/types/database";
+import type { Branch, Car, CarInsuranceCover, CarRegistrationState } from "@/types/database";
 import type { SelectOption } from "@/types/options";
 import {
   CAR_CATEGORY_OPTIONS,
   CAR_FUEL_TYPE_OPTIONS,
+  CAR_INSURANCE_COVER_OPTIONS,
+  CAR_REGISTRATION_STATE_OPTIONS,
   CAR_STATUS_OPTIONS,
   CAR_TRANSMISSION_OPTIONS,
 } from "./carOptions";
+import { EXPIRY_WARNING_DAYS } from "./carExpiry";
 
 // Allowed values. Keep in step with the database constraints on cars.
 const MIN_CAR_YEAR = 1980;
@@ -42,6 +45,7 @@ const MAX_SEATS = 20;
 const DEFAULT_SEATS = 5;
 const MAX_DAILY_RATE = 10000;
 const MAX_ODOMETER_KM = 2000000;
+const MAX_EXCESS = 100000;
 
 const YEAR_RANGE_MESSAGE = `Year must be between ${MIN_CAR_YEAR} and ${MAX_CAR_YEAR}`;
 const SEATS_RANGE_MESSAGE = `Seats must be a whole number from ${MIN_SEATS} to ${MAX_SEATS}`;
@@ -61,6 +65,22 @@ function isSeatCountInRange(value: string | undefined): boolean {
 function isDailyRateInRange(value: string | undefined): boolean {
   const rate = Number(value);
   return rate >= 0 && rate <= MAX_DAILY_RATE;
+}
+
+// Optional number boxes: empty is fine.
+function isEmptyOrExcessInRange(value: string | undefined): boolean {
+  if (value === undefined || value.trim() === "") {
+    return true;
+  }
+  const excess = Number(value);
+  return excess >= 0 && excess <= MAX_EXCESS;
+}
+
+function isEmptyOrOdometerInRange(value: string | undefined): boolean {
+  if (value === undefined || value.trim() === "") {
+    return true;
+  }
+  return isOdometerInRange(value);
 }
 
 function isOdometerInRange(value: string | undefined): boolean {
@@ -98,7 +118,32 @@ const carSchema = Yup.object({
   image_url: Yup.string()
     .trim()
     .matches(/^https:\/\//, "The photo link must start with https://"),
+  insurance_provider: Yup.string().trim().max(80, "Use 80 characters or fewer"),
+  insurance_policy_number: Yup.string().trim().max(60, "Use 60 characters or fewer"),
+  insurance_excess: Yup.string().test(
+    "excess-range",
+    `Excess must be between 0 and ${MAX_EXCESS}`,
+    isEmptyOrExcessInRange,
+  ),
+  next_service_due_km: Yup.string().test(
+    "service-km-range",
+    "Enter a whole number of kilometres",
+    isEmptyOrOdometerInRange,
+  ),
 });
+
+// Under the "Registration and service" heading.
+const REMINDER_HINT = `Admins who can edit cars get a reminder in the bell ${EXPIRY_WARNING_DAYS} days before registration or insurance runs out, and before a service is due.`;
+
+// A small heading that splits the form into parts.
+function FormSectionTitle({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="mt-2 flex flex-col gap-1 border-t pt-4">
+      <h3 className="font-medium">{title}</h3>
+      <p className="text-sm text-muted-foreground">{description}</p>
+    </div>
+  );
+}
 
 // A car can have no home branch.
 const NO_BRANCH_OPTION: SelectOption = { value: "", label: "No home branch" };
@@ -123,6 +168,14 @@ function nullToEmpty(value: string | null): string {
     return "";
   }
   return value;
+}
+
+// The form's number boxes need "" instead of null.
+function numberToText(value: number | null): string {
+  if (value === null) {
+    return "";
+  }
+  return String(value);
 }
 
 interface CarFormDialogProps {
@@ -162,9 +215,25 @@ function getInitialValues(car: Car | null): CarFormValues {
       branch_id: "",
       registration_expiry: "",
       insurance_expiry: "",
+      insurance_provider: "",
+      insurance_policy_number: "",
+      insurance_cover: "",
+      insurance_excess: "",
+      registration_state: "",
+      next_service_due_date: "",
+      next_service_due_km: "",
       image_url: "",
       reason: "",
     };
+  }
+
+  let insuranceCover: CarInsuranceCover | "" = "";
+  if (car.insurance_cover !== null) {
+    insuranceCover = car.insurance_cover;
+  }
+  let registrationState: CarRegistrationState | "" = "";
+  if (car.registration_state !== null) {
+    registrationState = car.registration_state;
   }
 
   let color = "";
@@ -193,6 +262,13 @@ function getInitialValues(car: Car | null): CarFormValues {
     branch_id: nullToEmpty(car.branch_id),
     registration_expiry: nullToEmpty(car.registration_expiry),
     insurance_expiry: nullToEmpty(car.insurance_expiry),
+    insurance_provider: nullToEmpty(car.insurance_provider),
+    insurance_policy_number: nullToEmpty(car.insurance_policy_number),
+    insurance_cover: insuranceCover,
+    insurance_excess: numberToText(car.insurance_excess),
+    registration_state: registrationState,
+    next_service_due_date: nullToEmpty(car.next_service_due_date),
+    next_service_due_km: numberToText(car.next_service_due_km),
     image_url: nullToEmpty(car.image_url),
     reason: "",
   };
@@ -273,18 +349,84 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   <SelectField name="fuel_type" label="Fuel" options={CAR_FUEL_TYPE_OPTIONS} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="daily_rate" label="Price per day ($)" type="number" />
+                  <TextField
+                    name="daily_rate"
+                    label="Price per day ($)"
+                    help={
+                      "The base price per day. Pricing rules on the Pricing page can make it dearer or cheaper. Bookings already made keep their price."
+                    }
+                    type="number"
+                  />
                   <TextField name="odometer_km" label="Odometer (km)" type="number" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <SelectField name="branch_id" label="Home branch" options={branchOptions} />
-                  <SelectField name="status" label="Status" options={CAR_STATUS_OPTIONS} />
+                  <SelectField
+                    name="branch_id"
+                    label="Home branch"
+                    help={
+                      "The branch the car is kept at and rented from. To move a car between branches with a record of it, plan a transfer on the branch page."
+                    }
+                    options={branchOptions}
+                  />
+                  <SelectField
+                    name="status"
+                    label="Status"
+                    help={
+                      "Available cars can be booked. Maintenance and Inactive cars can't. In use normally comes from handing the car over on a booking."
+                    }
+                    options={CAR_STATUS_OPTIONS}
+                  />
                 </div>
+
+                <FormSectionTitle title="Registration and service" description={REMINDER_HINT} />
                 <div className="grid gap-4 sm:grid-cols-2">
+                  <SelectField
+                    name="registration_state"
+                    label="Registered in (optional)"
+                    options={CAR_REGISTRATION_STATE_OPTIONS}
+                  />
                   <TextField
                     name="registration_expiry"
                     label="Registration expires (optional)"
                     type="date"
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    name="next_service_due_date"
+                    label="Next service date (optional)"
+                    type="date"
+                  />
+                  <TextField
+                    name="next_service_due_km"
+                    label="Next service at (km, optional)"
+                    type="number"
+                  />
+                </div>
+
+                <FormSectionTitle
+                  title="Insurance"
+                  description="Kept for claims and renewals. Only admins see it."
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    name="insurance_provider"
+                    label="Insurer (optional)"
+                    placeholder="NRMA Insurance"
+                  />
+                  <TextField name="insurance_policy_number" label="Policy number (optional)" />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <SelectField
+                    name="insurance_cover"
+                    label="Cover (optional)"
+                    options={CAR_INSURANCE_COVER_OPTIONS}
+                  />
+                  <TextField
+                    name="insurance_excess"
+                    label="Excess ($, optional)"
+                    help={"What we pay ourselves on a claim before the insurer pays."}
+                    type="number"
                   />
                   <TextField
                     name="insurance_expiry"

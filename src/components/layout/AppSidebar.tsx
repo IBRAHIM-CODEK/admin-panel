@@ -12,18 +12,24 @@ import {
   CalendarRange,
   Car,
   CircleQuestionMark,
+  HardHat,
   KeyRound,
   LayoutDashboard,
   LogOut,
   MapPinned,
   MessageSquareWarning,
   Receipt,
+  Siren,
+  Tags,
   ScrollText,
   ShieldCheck,
   Timer,
   UserCog,
   Wrench,
   Users,
+  FileSpreadsheet,
+  Archive,
+  ChartLine,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -36,6 +42,7 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
+  SidebarMenuBadge,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -46,6 +53,7 @@ import { formatDateTime, formatLabel } from "@/lib/format";
 import { getAdminDisplayName } from "@/features/admins/adminText";
 import { supabase } from "@/lib/supabaseClient";
 import type { MyTemporaryAccess } from "@/services/adminProfileService";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 interface NavItem {
   title: string;
@@ -57,6 +65,8 @@ interface NavItem {
   permission?: PermissionKey;
   // True for links only the super admin should see.
   superAdminOnly?: boolean;
+  // True to show how many open complaints are assigned to the admin.
+  showsMyOpenComplaints?: boolean;
 }
 
 interface NavSection {
@@ -67,8 +77,24 @@ interface NavSection {
 
 const NAV_SECTIONS: NavSection[] = [
   {
-    label: "",
-    items: [{ title: "Home", tooltip: "Overview dashboard", to: "/Home", icon: LayoutDashboard }],
+    label: "Dashboard",
+    items: [
+      { title: "Home", tooltip: "Overview dashboard", to: "/Home", icon: LayoutDashboard },
+      {
+        title: "Reports",
+        tooltip: "Reports",
+        to: "/Reports",
+        icon: FileSpreadsheet,
+        permission: "reports.read",
+      },
+      {
+        title: "Analytics",
+        tooltip: "Analytics",
+        to: "/Analytics",
+        icon: ChartLine,
+        permission: "reports.read",
+      },
+    ],
   },
   {
     label: "Users",
@@ -107,11 +133,32 @@ const NAV_SECTIONS: NavSection[] = [
         permission: "payments.read",
       },
       {
+        title: "Fines",
+        tooltip: "Traffic fines and tolls, matched to rentals",
+        to: "/Fines",
+        icon: Siren,
+        permission: "fines.read",
+      },
+      {
+        title: "Pricing",
+        tooltip: "Pricing rules, rental fees and the agreement",
+        to: "/Pricing",
+        icon: Tags,
+        permission: "pricing.manage",
+      },
+      {
         title: "Branches",
         tooltip: "Pickup and return places",
         to: "/Branches",
         icon: Building2,
         permission: "branches.read",
+      },
+      {
+        title: "Staff",
+        tooltip: "Drivers, mechanics, cleaners and desk staff at the branches",
+        to: "/Staff",
+        icon: HardHat,
+        permission: "staff.read",
       },
     ],
   },
@@ -145,6 +192,7 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/Cars/Complaints",
         icon: MessageSquareWarning,
         permission: "complaints.read",
+        showsMyOpenComplaints: true,
       },
       {
         title: "Queries",
@@ -185,6 +233,13 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/Logs",
         icon: ScrollText,
         permission: "logs.read",
+      },
+      {
+        title: "Archive",
+        tooltip: "Deleted records: see them and restore them",
+        to: "/Archive",
+        icon: Archive,
+        permission: "archive.manage",
       },
       {
         title: "Notifications",
@@ -235,6 +290,7 @@ export function AppSidebar() {
   const isSuperAdmin = useIsSuperAdmin();
   const temporaryAccess = useAppSelector((state) => state.auth.temporaryAccess);
   const permissions = useAppSelector((state) => state.auth.permissions);
+  const myOpenComplaintCount = useAppSelector((state) => state.myWork.openComplaintCount);
   const { isMobile, setOpenMobile } = useSidebar();
 
   const activeLink = findActiveLink(pathname);
@@ -273,17 +329,26 @@ export function AppSidebar() {
       {/* The brand. When the sidebar is collapsed to icons only the "F" mark
           shows, lined up with the icons below it. */}
       <SidebarHeader className="py-3">
-        <div className="flex h-8 items-center gap-2 px-2 group-data-[collapsible=icon]:px-1">
-          <span
-            aria-hidden="true"
-            className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground"
+        {/* The brand: links to Home. The logo stays 32px (the same size as the
+            menu icons) whether the sidebar is open or collapsed, so nothing
+            moves when it collapses; only the "Flux" name hides. */}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Link
+                to="/Home"
+                onClick={handleLinkClick}
+                className="flex h-8 items-center gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:px-0"
+              />
+            }
           >
-            F
-          </span>
-          <span className="truncate text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-            Flux
-          </span>
-        </div>
+            <img src="/favicon.png" alt="" className="size-8 shrink-0" />
+            <span className="truncate text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+              Flux
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="right">Go to Home</TooltipContent>
+        </Tooltip>
       </SidebarHeader>
 
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
@@ -310,6 +375,15 @@ export function AppSidebar() {
                           <Icon data-icon="inline-start" />
                           {item.title}
                         </SidebarMenuButton>
+                        {item.showsMyOpenComplaints && myOpenComplaintCount > 0 && (
+                          <SidebarMenuBadge
+                            title="Open complaints assigned to you"
+                            className="bg-primary text-primary-foreground peer-data-active/menu-button:text-primary-foreground peer-hover/menu-button:text-primary-foreground"
+                          >
+                            {myOpenComplaintCount}
+                            <span className="sr-only"> assigned to you</span>
+                          </SidebarMenuBadge>
+                        )}
                       </SidebarMenuItem>
                     );
                   })}

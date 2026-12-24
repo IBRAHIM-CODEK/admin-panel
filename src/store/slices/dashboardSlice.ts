@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------
-// State for the Home dashboard: the counts, the chart data and the
-// short lists (today's pickups and returns, complaints, verifications).
+// State for the Home dashboard: the counts and the short lists (today's
+// pickups and returns, complaints, verifications). The charts are on the
+// Analytics page, which loads its own data.
 // ---------------------------------------------------------------------
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
@@ -10,14 +11,6 @@ import {
   fetchTodaysPickups,
   fetchTodaysReturns,
 } from "@/services/dashboardService";
-import {
-  fetchCarsByStatus,
-  fetchDailyComplaints,
-  fetchDailyRevenue,
-  fetchDailySignups,
-  fetchOpenComplaintsByPriority,
-} from "@/services/dashboardChartsService";
-import type { BreakdownTotal, DailyTotal } from "@/services/dashboardChartsService";
 import type {
   DashboardAccess,
   DashboardBooking,
@@ -33,12 +26,6 @@ interface DashboardState {
   todaysReturns: DashboardBooking[];
   complaints: DashboardComplaint[];
   verifications: DashboardVerification[];
-  // Chart data
-  dailyRevenue: DailyTotal[];
-  dailySignups: DailyTotal[];
-  dailyComplaints: DailyTotal[];
-  carsByStatus: BreakdownTotal[];
-  complaintsByPriority: BreakdownTotal[];
   loadStatus: LoadStatus;
   errorMessage: string;
 }
@@ -60,11 +47,6 @@ const initialState: DashboardState = {
   todaysReturns: [],
   complaints: [],
   verifications: [],
-  dailyRevenue: [],
-  dailySignups: [],
-  dailyComplaints: [],
-  carsByStatus: [],
-  complaintsByPriority: [],
   loadStatus: "idle",
   errorMessage: "",
 };
@@ -82,11 +64,6 @@ export const loadDashboard = createAsyncThunk(
     const todaysReturnsRequest = fetchTodaysReturns(access.bookings);
     const complaintsRequest = fetchRecentOpenComplaints(access.complaints);
     const verificationsRequest = fetchOldestPendingVerifications(access.verification);
-    const dailyRevenueRequest = fetchDailyRevenue(access.payments);
-    const dailySignupsRequest = fetchDailySignups(access.users);
-    const dailyComplaintsRequest = fetchDailyComplaints(access.complaints);
-    const carsByStatusRequest = fetchCarsByStatus(access.cars);
-    const complaintsByPriorityRequest = fetchOpenComplaintsByPriority(access.complaints);
 
     // Wait until every request has finished. If one fails, this throws
     // and the dashboard shows the error.
@@ -96,11 +73,6 @@ export const loadDashboard = createAsyncThunk(
       todaysReturnsRequest,
       complaintsRequest,
       verificationsRequest,
-      dailyRevenueRequest,
-      dailySignupsRequest,
-      dailyComplaintsRequest,
-      carsByStatusRequest,
-      complaintsByPriorityRequest,
     ]);
 
     // All finished, so these just read the results.
@@ -109,11 +81,6 @@ export const loadDashboard = createAsyncThunk(
     const todaysReturns = await todaysReturnsRequest;
     const complaints = await complaintsRequest;
     const verifications = await verificationsRequest;
-    const dailyRevenue = await dailyRevenueRequest;
-    const dailySignups = await dailySignupsRequest;
-    const dailyComplaints = await dailyComplaintsRequest;
-    const carsByStatus = await carsByStatusRequest;
-    const complaintsByPriority = await complaintsByPriorityRequest;
 
     return {
       counts: counts,
@@ -121,11 +88,6 @@ export const loadDashboard = createAsyncThunk(
       todaysReturns: todaysReturns,
       complaints: complaints,
       verifications: verifications,
-      dailyRevenue: dailyRevenue,
-      dailySignups: dailySignups,
-      dailyComplaints: dailyComplaints,
-      carsByStatus: carsByStatus,
-      complaintsByPriority: complaintsByPriority,
     };
   },
 );
@@ -146,11 +108,6 @@ const dashboardSlice = createSlice({
       state.todaysReturns = action.payload.todaysReturns;
       state.complaints = action.payload.complaints;
       state.verifications = action.payload.verifications;
-      state.dailyRevenue = action.payload.dailyRevenue;
-      state.dailySignups = action.payload.dailySignups;
-      state.dailyComplaints = action.payload.dailyComplaints;
-      state.carsByStatus = action.payload.carsByStatus;
-      state.complaintsByPriority = action.payload.complaintsByPriority;
     });
     builder.addCase(loadDashboard.rejected, (state, action) => {
       state.loadStatus = "failed";

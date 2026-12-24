@@ -1,14 +1,26 @@
 // ---------------------------------------------------------------------
 // Live price shown in the booking form under the dates:
 //   days x price per day - discount
-// The database works out the real price when the booking is saved;
-// this uses the same rule so the admin can tell the customer up front.
+// The price per day comes from the database (quote_booking), which
+// applies the pricing rules (seasons, weekends, long rentals) the same
+// way it will when the booking is saved.
 // Must be placed inside the booking form's <Formik>.
 // ---------------------------------------------------------------------
+import { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
+import dayjs from "dayjs";
 import { formatMoney } from "@/lib/format";
-import type { BookingInput, BookingRow, CarOption } from "@/services/bookingsService";
-import { countRentalDays } from "./bookingDates";
+import { getErrorMessage } from "@/lib/errors";
+import type { BookingInput, BookingRow } from "@/services/bookingsService";
+import { quoteBooking } from "@/services/pricingService";
+import { countRentalDays, toDateTimeInputValue } from "./bookingDates";
+
+// Wait this long after the last change before asking the database, so
+// typing a date doesn't send a request per key.
+const QUOTE_DELAY_MS = 400;
+
+// The note the database saves when an admin set the price per day.
+const SET_BY_HAND_NOTE = "Price per day set by hand";
 
 // A money box can hold text or a number (number inputs give Formik a
 // number). Empty or invalid counts as 0.
@@ -24,45 +36,108 @@ export function readMoneyBox(value: string | number): number {
   return amount;
 }
 
-// The price per day this booking will be charged, or null if no car is
-// picked yet. An existing booking keeps the price it was made with,
-// unless the car is changed (then the new car's price is used).
-function getPricePerDay(
-  carId: string,
-  cars: CarOption[],
-  booking: BookingRow | null,
-): number | null {
-  if (booking !== null && carId === booking.car_id) {
-    return booking.daily_rate;
+// The price per day and the rules behind it.
+interface DayPrice {
+  rate: number;
+  note: string | null;
+}
+
+// Does the booking being edited keep the price it already has?
+// Yes when nothing that changes the price was changed, or when an admin
+// set the price by hand and the car is the same.
+function keepsSavedPrice(values: BookingInput, booking: BookingRow | null): boolean {
+  if (booking === null) {
+    return false;
   }
-  for (const car of cars) {
-    if (car.id === carId) {
-      return car.daily_rate;
-    }
+  const sameCar = values.car_id === booking.car_id;
+  if (sameCar && booking.pricing_note === SET_BY_HAND_NOTE) {
+    return true;
   }
-  return null;
+  return (
+    sameCar &&
+    values.pickup_branch_id === booking.pickup_branch_id &&
+    values.pickup_at === toDateTimeInputValue(booking.pickup_at) &&
+    values.return_at === toDateTimeInputValue(booking.return_at)
+  );
 }
 
 interface BookingPriceEstimateProps {
-  cars: CarOption[];
   // The booking being edited, or null when making a new one.
   booking: BookingRow | null;
 }
 
-export function BookingPriceEstimate({ cars, booking }: BookingPriceEstimateProps) {
+export function BookingPriceEstimate({ booking }: BookingPriceEstimateProps) {
   const { values } = useFormikContext<BookingInput>();
-
   const days = countRentalDays(values.pickup_at, values.return_at);
-  const pricePerDay = getPricePerDay(values.car_id, cars, booking);
+  const keepPrice = keepsSavedPrice(values, booking);
+  const canQuote = days !== null && values.car_id !== "" && values.pickup_branch_id !== "";
 
-  if (days === null || pricePerDay === null) {
+  const [quoted, setQuoted] = useState<DayPrice | null>(null);
+  const [quoteError, setQuoteError] = useState("");
+
+  // Ask the database for the price whenever the car, branch or dates change.
+  useEffect(() => {
+    if (keepPrice || !canQuote) {
+      return;
+    }
+    // Ignore an answer that arrives after the values changed again.
+    let stillWanted = true;
+    const timer = setTimeout(() => {
+      quoteBooking(
+        values.car_id,
+        values.pickup_branch_id,
+        dayjs(values.pickup_at).toISOString(),
+        dayjs(values.return_at).toISOString(),
+      )
+        .then((quote) => {
+          if (stillWanted) {
+            setQuoted({ rate: quote.daily_rate, note: quote.pricing_note });
+            setQuoteError("");
+          }
+        })
+        .catch((error: unknown) => {
+          if (stillWanted) {
+            setQuoted(null);
+            setQuoteError(getErrorMessage(error));
+          }
+        });
+    }, QUOTE_DELAY_MS);
+    return () => {
+      stillWanted = false;
+      clearTimeout(timer);
+    };
+  }, [
+    keepPrice,
+    canQuote,
+    values.car_id,
+    values.pickup_branch_id,
+    values.pickup_at,
+    values.return_at,
+  ]);
+
+  if (!canQuote || days === null) {
     return (
-      <p className="text-sm text-muted-foreground">Pick a car and the dates to see the price.</p>
+      <p className="text-sm text-muted-foreground">
+        Pick a car, the pickup branch and the dates to see the price.
+      </p>
     );
   }
 
+  let price: DayPrice | null = quoted;
+  if (keepPrice && booking !== null) {
+    price = { rate: booking.daily_rate, note: booking.pricing_note };
+  }
+
+  if (price === null) {
+    if (quoteError !== "") {
+      return <p className="text-sm text-destructive">{quoteError}</p>;
+    }
+    return <p className="text-sm text-muted-foreground">Working out the price...</p>;
+  }
+
   const discount = readMoneyBox(values.discount_amount);
-  const total = pricePerDay * days - discount;
+  const rentalPrice = price.rate * days;
+  const total = rentalPrice - discount;
 
   let dayWord = "days";
   if (days === 1) {
@@ -77,15 +152,18 @@ export function BookingPriceEstimate({ cars, booking }: BookingPriceEstimateProp
   if (total < 0) {
     return (
       <p className="text-sm text-destructive">
-        The discount is more than the rental price ({formatMoney(pricePerDay * days)}).
+        The discount is more than the rental price ({formatMoney(rentalPrice)}).
       </p>
     );
   }
 
   return (
-    <p className="text-sm text-muted-foreground">
-      {days} {dayWord} × {formatMoney(pricePerDay)}
-      {discountText} = <span className="font-medium text-foreground">{formatMoney(total)}</span>
-    </p>
+    <div className="text-sm text-muted-foreground">
+      <p>
+        {days} {dayWord} × {formatMoney(price.rate)}
+        {discountText} = <span className="font-medium text-foreground">{formatMoney(total)}</span>
+      </p>
+      {price.note !== null && <p className="text-xs">Pricing: {price.note}</p>}
+    </div>
   );
 }

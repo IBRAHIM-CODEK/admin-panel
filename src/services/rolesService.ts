@@ -6,6 +6,7 @@
 // own role has, and can't change their own role; the database checks it.
 // ---------------------------------------------------------------------
 import { supabase } from "@/lib/supabaseClient";
+import { archiveRecord } from "@/services/archiveService";
 import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import type { Permission, Role, RolePermission } from "@/types/database";
 
@@ -21,7 +22,11 @@ interface RoleCountRow extends Role {
 
 // All roles, A to Z.
 export async function fetchRoles(): Promise<Role[]> {
-  const { data, error } = await supabase.from("roles").select("*").order("name");
+  const { data, error } = await supabase
+    .from("roles")
+    .select("*")
+    .is("deleted_at", null)
+    .order("name");
   if (error) {
     throw new Error(error.message);
   }
@@ -30,7 +35,12 @@ export async function fetchRoles(): Promise<Role[]> {
 
 // All roles with the number of admins in each.
 export async function fetchRolesWithCounts(): Promise<RoleWithCount[]> {
-  const { data, error } = await supabase.from("roles").select("*, admins(count)").order("name");
+  const { data, error } = await supabase
+    .from("roles")
+    .select("*, admins(count)")
+    .is("deleted_at", null)
+    .is("admins.deleted_at", null)
+    .order("name");
   if (error) {
     throw new Error(error.message);
   }
@@ -49,6 +59,8 @@ export async function fetchRolesWithCounts(): Promise<RoleWithCount[]> {
       is_system: row.is_system,
       created_at: row.created_at,
       updated_at: row.updated_at,
+      deleted_at: row.deleted_at,
+      deleted_by: row.deleted_by,
       adminCount: adminCount,
     });
   }
@@ -153,16 +165,5 @@ export async function createRoleWithPermissions(input: NewRoleInput): Promise<st
 // Delete a custom role. Admins who had it are left without a role.
 // reason is why it was deleted; it is kept in the audit log.
 export async function deleteRole(roleId: string, reason: string): Promise<void> {
-  const { data, error } = await supabase
-    .from("roles")
-    .delete()
-    .eq("id", roleId)
-    .select("id")
-    .setHeader(CHANGE_REASON_HEADER, encodeChangeReason(reason));
-  if (error) {
-    throw new Error(error.message);
-  }
-  if (data.length === 0) {
-    throw new Error("You are not allowed to delete this role.");
-  }
+  await archiveRecord("roles", roleId, reason);
 }

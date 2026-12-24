@@ -19,13 +19,15 @@ import {
 import { ArrowColumnHead, LinkRow } from "@/components/shared/LinkRow";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailGrid, DetailItem } from "@/components/shared/DetailItem";
+import { ArchivedNotice } from "@/components/shared/ArchivedNotice";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { InfoCard } from "@/components/shared/InfoCard";
 import { TableMessageRow } from "@/components/shared/TableStateRows";
 import { CarFormDialog } from "@/features/cars/CarFormDialog";
 import { ExpiryDate } from "@/features/cars/ExpiryDate";
-import { getCategoryLabel } from "@/features/cars/carOptions";
+import { ServiceDue } from "@/features/cars/ServiceDue";
+import { getCategoryLabel, getInsuranceCoverLabel } from "@/features/cars/carOptions";
 import { getErrorMessage } from "@/lib/errors";
 import {
   formatDate,
@@ -57,20 +59,11 @@ export const Route = createFileRoute("/_main/Cars/$carId")({
   component: CarDetailsPage,
 });
 
-// Bookings are kept for the records, so the database refuses to delete
-// a car that has any. This is what we tell the admin instead.
-const CAR_HAS_BOOKINGS_MESSAGE =
-  "Cars with bookings can't be deleted — set the status to Inactive instead.";
-
-// The database's message for a refused delete is technical, e.g.
-// 'violates foreign key constraint "bookings_car_id_fkey"'. Say it plainly.
-function explainDeleteError(error: unknown): string {
-  const message = getErrorMessage(error);
-  if (message.includes("foreign key") && message.includes("bookings")) {
-    return CAR_HAS_BOOKINGS_MESSAGE;
-  }
-  return message;
-}
+// "Delete" moves the car to the Archive (nothing is deleted for good).
+const DELETE_CAR_DESCRIPTION =
+  "The car moves to the Archive: it leaves every list and can't be booked. Its bookings, " +
+  "GPS history and complaints are kept. A car with a booking that isn't finished can't be " +
+  "deleted. An admin with archive access can restore it from the Archive page.";
 
 function CarDetailsPage() {
   const { carId } = Route.useParams();
@@ -170,10 +163,10 @@ function CarDetailsPage() {
   async function handleDelete(reason: string) {
     try {
       await deleteCar(carId, reason);
-      toast.success("Car deleted");
+      toast.success("Car moved to the Archive");
       await navigate({ to: "/Cars" });
     } catch (error) {
-      toast.error(explainDeleteError(error));
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -189,6 +182,15 @@ function CarDetailsPage() {
 
   if (errorMessage !== "" || car === null) {
     return <PageHeader title="Car not found" description={errorMessage} />;
+  }
+
+  let insuranceCover = "Not entered";
+  if (car.insurance_cover !== null) {
+    insuranceCover = getInsuranceCoverLabel(car.insurance_cover);
+  }
+  let insuranceExcess = "Not entered";
+  if (car.insurance_excess !== null) {
+    insuranceExcess = formatMoney(car.insurance_excess);
   }
 
   let branchName = "No home branch";
@@ -226,7 +228,7 @@ function CarDetailsPage() {
               <ConfirmDialog
                 triggerLabel="Delete"
                 title="Delete this car?"
-                description={`This removes the car, its GPS history and its complaints. This cannot be undone. ${CAR_HAS_BOOKINGS_MESSAGE}`}
+                description={DELETE_CAR_DESCRIPTION}
                 confirmLabel="Delete car"
                 destructive
                 onConfirm={handleDelete}
@@ -235,6 +237,7 @@ function CarDetailsPage() {
           )
         }
       />
+      <ArchivedNotice deletedAt={car.deleted_at} />
 
       <InfoCard title="Vehicle">
         <DetailGrid>
@@ -261,13 +264,26 @@ function CarDetailsPage() {
           <DetailItem label="Gearbox">{formatLabel(car.transmission)}</DetailItem>
           <DetailItem label="Fuel">{formatLabel(car.fuel_type)}</DetailItem>
           <DetailItem label="Odometer">{car.odometer_km.toLocaleString("en-AU")} km</DetailItem>
+          <DetailItem label="Photo">{photo}</DetailItem>
+        </DetailGrid>
+      </InfoCard>
+
+      <InfoCard title="Registration, insurance and service">
+        <DetailGrid>
+          <DetailItem label="Registered in">{showValue(car.registration_state)}</DetailItem>
           <DetailItem label="Registration expires">
             <ExpiryDate day={car.registration_expiry} />
           </DetailItem>
+          <DetailItem label="Next service">
+            <ServiceDue car={car} />
+          </DetailItem>
+          <DetailItem label="Insurer">{showValue(car.insurance_provider)}</DetailItem>
+          <DetailItem label="Policy number">{showValue(car.insurance_policy_number)}</DetailItem>
+          <DetailItem label="Cover">{insuranceCover}</DetailItem>
+          <DetailItem label="Excess">{insuranceExcess}</DetailItem>
           <DetailItem label="Insurance expires">
             <ExpiryDate day={car.insurance_expiry} />
           </DetailItem>
-          <DetailItem label="Photo">{photo}</DetailItem>
         </DetailGrid>
       </InfoCard>
 

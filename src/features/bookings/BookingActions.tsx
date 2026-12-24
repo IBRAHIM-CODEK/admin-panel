@@ -12,6 +12,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { Hint } from "@/components/shared/Hint";
 import { getErrorMessage } from "@/lib/errors";
 import { confirmBooking, markBookingNoShow } from "@/services/bookingsService";
 import type { BookingRow } from "@/services/bookingsService";
@@ -26,6 +27,12 @@ interface BookingActionsProps {
   carOdometer: number | null;
   // The car can only be handed over to a verified customer.
   customerIsVerified: boolean;
+  // Why the customer can't take the car (licence, age...), or null.
+  driverProblem: string | null;
+  // Filled in as the signature on the agreement.
+  customerName: string;
+  // Fuel level at handover, shown when taking the car back.
+  fuelOut: number | null;
   // Called after any change, to reload the page.
   onChanged: () => void;
 }
@@ -34,6 +41,9 @@ export function BookingActions({
   booking,
   carOdometer,
   customerIsVerified,
+  driverProblem,
+  customerName,
+  fuelOut,
   onChanged,
 }: BookingActionsProps) {
   const [editOpen, setEditOpen] = useState(false);
@@ -69,9 +79,19 @@ export function BookingActions({
   const showEditAndCancel = status === "pending" || status === "confirmed";
 
   // A disabled button can't be hovered, so the tooltip goes on a wrapper.
-  let handOverTooltip = "";
+  let handOverTooltip = "Record the handover inspection and the signed agreement.";
+  let canHandOver = true;
   if (!customerIsVerified) {
     handOverTooltip = "Verify the customer's driving licence first.";
+    canHandOver = false;
+  } else if (driverProblem !== null) {
+    handOverTooltip = driverProblem;
+    canHandOver = false;
+  }
+  // Only a disabled button needs its wrapper to be focusable.
+  let handOverWrapperTabIndex = -1;
+  if (!canHandOver) {
+    handOverWrapperTabIndex = 0;
   }
 
   return (
@@ -87,19 +107,32 @@ export function BookingActions({
       )}
 
       {showHandOver && (
-        <span title={handOverTooltip}>
-          <Button disabled={!customerIsVerified} onClick={() => setHandOverOpen(true)}>
-            Hand over car
-          </Button>
-        </span>
+        // A disabled button gets no mouse events, so the hint sits on a
+        // wrapper (tabIndex lets keyboard users reach the reason too).
+        <Hint text={handOverTooltip}>
+          <span
+            tabIndex={handOverWrapperTabIndex}
+            className="inline-flex rounded-4xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Button disabled={!canHandOver} onClick={() => setHandOverOpen(true)}>
+              Hand over car
+            </Button>
+          </span>
+        </Hint>
       )}
 
-      {showTakeBack && <Button onClick={() => setTakeBackOpen(true)}>Take back car</Button>}
+      {showTakeBack && (
+        <Hint text="Record the return check. Late return, fuel, cleaning and one-way fees are added by themselves where they apply. The car becomes available.">
+          <Button onClick={() => setTakeBackOpen(true)}>Take back car</Button>
+        </Hint>
+      )}
 
       {showEditAndCancel && (
-        <Button variant="outline" onClick={() => setEditOpen(true)}>
-          Edit
-        </Button>
+        <Hint text="Change the car, branches, times or price details. Asks for a reason.">
+          <Button variant="outline" onClick={() => setEditOpen(true)}>
+            Edit
+          </Button>
+        </Hint>
       )}
 
       {showNoShow && (
@@ -114,9 +147,11 @@ export function BookingActions({
       )}
 
       {showEditAndCancel && (
-        <Button variant="destructive" onClick={() => setCancelOpen(true)}>
-          Cancel booking
-        </Button>
+        <Hint text="Ends the booking and frees the car for these dates. You are asked why first.">
+          <Button variant="destructive" onClick={() => setCancelOpen(true)}>
+            Cancel booking
+          </Button>
+        </Hint>
       )}
 
       <BookingFormDialog
@@ -135,6 +170,7 @@ export function BookingActions({
         open={handOverOpen}
         onOpenChange={setHandOverOpen}
         bookingId={booking.id}
+        customerName={customerName}
         carOdometer={carOdometer}
         onDone={onChanged}
       />
@@ -143,6 +179,7 @@ export function BookingActions({
         onOpenChange={setTakeBackOpen}
         bookingId={booking.id}
         odometerOut={booking.odometer_out}
+        fuelOut={fuelOut}
         onDone={onChanged}
       />
     </>

@@ -15,6 +15,8 @@ import { setAdminProfile } from "@/store/slices/authSlice";
 import { fetchMyAdminProfile } from "@/services/adminProfileService";
 import { requireSession } from "@/lib/routeGuards";
 import { useRefreshMyAccess } from "@/features/admins/useRefreshMyAccess";
+import { NotificationBell } from "@/features/myWork/NotificationBell";
+import { useRefreshMyWork } from "@/features/myWork/useRefreshMyWork";
 
 export const Route = createFileRoute("/_main")({
   component: MainLayout,
@@ -46,14 +48,17 @@ function MainLayout() {
   // Pick up role and temporary access changes while the panel is open.
   useRefreshMyAccess();
 
+  // Keep the bell and the "my complaints" number up to date.
+  useRefreshMyWork();
+
   return (
     <SidebarProvider>
       <AppSidebar />
 
       {/* min-w-0 lets wide tables scroll inside the page instead of stretching it */}
       <SidebarInset className="min-w-0">
-        {/* Top bar: open/close the sidebar, and go back */}
-        <header className="flex h-14 items-center gap-2 px-4">
+        {/* Top bar: open/close the sidebar, go back, and the bell on the right */}
+        <header data-print-hide className="flex h-14 items-center gap-2 px-4">
           <SidebarTrigger />
           {!isHomePage && (
             <Button variant="ghost" size="sm" onClick={() => router.history.back()}>
@@ -61,6 +66,9 @@ function MainLayout() {
               Back
             </Button>
           )}
+          <div className="ml-auto">
+            <NotificationBell />
+          </div>
         </header>
 
         {/* The current page */}

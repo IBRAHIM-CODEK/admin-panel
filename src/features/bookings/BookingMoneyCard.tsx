@@ -24,6 +24,11 @@ function PaidSoFar({ money }: PaidSoFarProps) {
     owedAmount = -money.stillOwed;
   }
 
+  let chargesClassName = "";
+  if (money.chargesStillOwed > 0) {
+    chargesClassName = "font-medium text-amber-700 dark:text-amber-300";
+  }
+
   return (
     <DetailGrid>
       <DetailItem label="Rental paid">{formatMoney(money.rentalPaid)}</DetailItem>
@@ -31,7 +36,12 @@ function PaidSoFar({ money }: PaidSoFarProps) {
         <span className={owedClassName}>{formatMoney(owedAmount)}</span>
       </DetailItem>
       <DetailItem label="Deposit taken">{formatMoney(money.depositTaken)}</DetailItem>
-      <DetailItem label="Extra charges">{formatMoney(money.extraCharges)}</DetailItem>
+      <DetailItem label="Deposit still held">{formatMoney(money.depositHeld)}</DetailItem>
+      <DetailItem label="Extra charges due">{formatMoney(money.chargesDue)}</DetailItem>
+      <DetailItem label="Extra charges paid">{formatMoney(money.extraCharges)}</DetailItem>
+      <DetailItem label="Charges still owed">
+        <span className={chargesClassName}>{formatMoney(Math.max(0, money.chargesStillOwed))}</span>
+      </DetailItem>
       <DetailItem label="Refunded">{formatMoney(money.refunded)}</DetailItem>
     </DetailGrid>
   );
@@ -52,7 +62,12 @@ export function BookingMoneyCard({ booking, money }: BookingMoneyCardProps) {
   return (
     <InfoCard title="Money">
       <DetailGrid>
-        <DetailItem label="Price per day">{formatMoney(booking.daily_rate)}</DetailItem>
+        <DetailItem label="Price per day">
+          {formatMoney(booking.daily_rate)}
+          {booking.pricing_note !== null && (
+            <div className="text-xs text-muted-foreground">{booking.pricing_note}</div>
+          )}
+        </DetailItem>
         <DetailItem label="Days">
           {booking.rental_days} {dayWord}
         </DetailItem>

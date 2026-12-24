@@ -174,7 +174,7 @@ export interface BookingInput {
 }
 
 // Turn the form values into a database row. The price per day is not
-// sent: the database copies it from the car.
+// sent: the database works it out from the car and the pricing rules.
 function toDatabaseRow(input: BookingInput) {
   let notes: string | null = input.notes.trim();
   if (notes === "") {
@@ -283,24 +283,8 @@ export async function confirmBooking(bookingId: string, reason: string): Promise
   await updateBookingFields(bookingId, { status: "confirmed" }, reason);
 }
 
-// The customer collects the car. The database marks the car "in use".
-export async function pickUpBooking(
-  bookingId: string,
-  odometerOut: number,
-  reason: string,
-): Promise<void> {
-  await updateBookingFields(bookingId, { status: "active", odometer_out: odometerOut }, reason);
-}
-
-// The customer brings the car back. The database marks the car
-// "available" and saves the new odometer reading.
-export async function returnBooking(
-  bookingId: string,
-  odometerIn: number,
-  reason: string,
-): Promise<void> {
-  await updateBookingFields(bookingId, { status: "completed", odometer_in: odometerIn }, reason);
-}
+// Handing over and taking back a car: see rentalService.ts (they also
+// record the inspections and charges).
 
 // The cancel reason is saved on the booking and is also the reason kept
 // in the audit log, so the admin only types it once.
@@ -330,6 +314,7 @@ export async function fetchBookableCars(): Promise<CarOption[]> {
   const { data, error } = await supabase
     .from("cars")
     .select("id, plate_number, make, model, daily_rate")
+    .is("deleted_at", null)
     .neq("status", "inactive")
     .order("plate_number", { ascending: true });
   if (error) {

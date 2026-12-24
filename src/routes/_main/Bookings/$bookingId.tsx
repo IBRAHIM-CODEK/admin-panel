@@ -9,9 +9,13 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { BookingActions } from "@/features/bookings/BookingActions";
+import { BookingChargesCard } from "@/features/bookings/BookingChargesCard";
+import { BookingInspectionsCard } from "@/features/bookings/BookingInspectionsCard";
 import { BookingMoneyCard } from "@/features/bookings/BookingMoneyCard";
+import { BookingInvoicesCard } from "@/features/bookings/BookingInvoicesCard";
 import { BookingPaymentsCard } from "@/features/bookings/BookingPaymentsCard";
 import { BookingRentalCard } from "@/features/bookings/BookingRentalCard";
+import { DriverProblemNotice } from "@/features/bookings/DriverProblemNotice";
 import { UnverifiedCustomerWarning } from "@/features/bookings/UnverifiedCustomerWarning";
 import { addUpPayments } from "@/features/bookings/bookingMoney";
 import type { BookingMoney } from "@/features/bookings/bookingMoney";
@@ -20,8 +24,10 @@ import { useHasPermission } from "@/store/hooks";
 import { fetchBookingById } from "@/services/bookingsService";
 import type { BookingRow } from "@/services/bookingsService";
 import { fetchCarById } from "@/services/carsService";
+import { fetchInvoicesForBooking } from "@/services/invoicesService";
 import { fetchPaymentsForBooking } from "@/services/paymentsService";
-import type { Payment } from "@/types/database";
+import { fetchCharges, fetchDriverProblem, fetchInspections } from "@/services/rentalService";
+import type { BookingCharge, BookingInspection, Invoice, Payment } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Bookings/$bookingId")({
@@ -33,6 +39,12 @@ export const Route = createFileRoute("/_main/Bookings/$bookingId")({
 interface BookingPageData {
   booking: BookingRow;
   payments: Payment[];
+  // Tax invoices (empty without "payments.read").
+  invoices: Invoice[];
+  inspections: BookingInspection[];
+  charges: BookingCharge[];
+  // Why the customer can't take the car yet (licence, age...), or null.
+  driverProblem: string | null;
   // The car's last odometer reading, to fill in the hand-over form.
   carOdometer: number | null;
 }
@@ -59,23 +71,49 @@ async function fetchPaymentsIfAllowed(
   return fetchPaymentsForBooking(bookingId);
 }
 
+// An admin without "payments.read" gets an empty list.
+async function fetchInvoicesIfAllowed(
+  bookingId: string,
+  canSeePayments: boolean,
+): Promise<Invoice[]> {
+  if (!canSeePayments) {
+    return [];
+  }
+  return fetchInvoicesForBooking(bookingId);
+}
+
 async function loadBookingPage(
   bookingId: string,
   canSeePayments: boolean,
 ): Promise<BookingPageData> {
   // Start both requests at the same time and wait for both.
-  const [booking, payments] = await Promise.all([
+  const [booking, payments, invoices, inspections, charges] = await Promise.all([
     fetchBookingById(bookingId),
     fetchPaymentsIfAllowed(bookingId, canSeePayments),
+    fetchInvoicesIfAllowed(bookingId, canSeePayments),
+    fetchInspections(bookingId),
+    fetchCharges(bookingId),
   ]);
 
-  // The odometer is only needed to hand the car over.
+  // The odometer and the driver check are only needed before handover.
   let carOdometer: number | null = null;
-  if (booking.status === "confirmed") {
-    carOdometer = await fetchCarOdometer(booking.car_id);
+  let driverProblem: string | null = null;
+  if (booking.status === "pending" || booking.status === "confirmed") {
+    [carOdometer, driverProblem] = await Promise.all([
+      fetchCarOdometer(booking.car_id),
+      fetchDriverProblem(booking.id),
+    ]);
   }
 
-  return { booking: booking, payments: payments, carOdometer: carOdometer };
+  return {
+    booking: booking,
+    payments: payments,
+    invoices: invoices,
+    inspections: inspections,
+    charges: charges,
+    driverProblem: driverProblem,
+    carOdometer: carOdometer,
+  };
 }
 
 function BookingDetailsPage() {
@@ -139,7 +177,13 @@ function BookingDetailsPage() {
     return <PageHeader title="Booking not found" description={errorMessage} />;
   }
 
-  const { booking, payments, carOdometer } = pageData;
+  const { booking, payments, inspections, charges, driverProblem, carOdometer } = pageData;
+
+  const handoverInspection = inspections.find((inspection) => inspection.stage === "handover");
+  let fuelOut: number | null = null;
+  if (handoverInspection !== undefined) {
+    fuelOut = handoverInspection.fuel_percent;
+  }
 
   let customerName = "Unknown customer";
   let customerIsVerified = false;
@@ -160,7 +204,7 @@ function BookingDetailsPage() {
   // null = this admin can't see payments, so we can't say what was paid.
   let money: BookingMoney | null = null;
   if (canSeePayments) {
-    money = addUpPayments(booking, payments);
+    money = addUpPayments(booking, payments, charges);
   }
 
   // --- The page ---
@@ -175,6 +219,9 @@ function BookingDetailsPage() {
               booking={booking}
               carOdometer={carOdometer}
               customerIsVerified={customerIsVerified}
+              driverProblem={driverProblem}
+              customerName={customerName}
+              fuelOut={fuelOut}
               onChanged={() => void reloadPage()}
             />
           )
@@ -185,14 +232,28 @@ function BookingDetailsPage() {
         <UnverifiedCustomerWarning userId={booking.user_id} customerName={customerName} />
       )}
 
+      {notHandedOverYet && driverProblem !== null && (
+        <DriverProblemNotice userId={booking.user_id} problem={driverProblem} />
+      )}
+
       <BookingRentalCard booking={booking} />
+      <BookingInspectionsCard booking={booking} inspections={inspections} />
       <BookingMoneyCard booking={booking} money={money} />
+      <BookingChargesCard booking={booking} charges={charges} onChanged={() => void reloadPage()} />
 
       {money !== null && (
         <BookingPaymentsCard
           booking={booking}
           payments={payments}
           money={money}
+          onChanged={() => void reloadPage()}
+        />
+      )}
+
+      {money !== null && (
+        <BookingInvoicesCard
+          booking={booking}
+          invoices={pageData.invoices}
           onChanged={() => void reloadPage()}
         />
       )}
