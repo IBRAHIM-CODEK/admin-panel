@@ -349,12 +349,33 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   <SelectField name="fuel_type" label="Fuel" options={CAR_FUEL_TYPE_OPTIONS} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="daily_rate" label="Price per day ($)" type="number" />
+                  <TextField
+                    name="daily_rate"
+                    label="Price per day ($)"
+                    help={
+                      "The base price per day. Pricing rules on the Pricing page can make it dearer or cheaper. Bookings already made keep their price."
+                    }
+                    type="number"
+                  />
                   <TextField name="odometer_km" label="Odometer (km)" type="number" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <SelectField name="branch_id" label="Home branch" options={branchOptions} />
-                  <SelectField name="status" label="Status" options={CAR_STATUS_OPTIONS} />
+                  <SelectField
+                    name="branch_id"
+                    label="Home branch"
+                    help={
+                      "The branch the car is kept at and rented from. To move a car between branches with a record of it, plan a transfer on the branch page."
+                    }
+                    options={branchOptions}
+                  />
+                  <SelectField
+                    name="status"
+                    label="Status"
+                    help={
+                      "Available cars can be booked. Maintenance and Inactive cars can't. In use normally comes from handing the car over on a booking."
+                    }
+                    options={CAR_STATUS_OPTIONS}
+                  />
                 </div>
 
                 <FormSectionTitle title="Registration and service" description={REMINDER_HINT} />
@@ -401,7 +422,12 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                     label="Cover (optional)"
                     options={CAR_INSURANCE_COVER_OPTIONS}
                   />
-                  <TextField name="insurance_excess" label="Excess ($, optional)" type="number" />
+                  <TextField
+                    name="insurance_excess"
+                    label="Excess ($, optional)"
+                    help={"What we pay ourselves on a claim before the insurer pays."}
+                    type="number"
+                  />
                   <TextField
                     name="insurance_expiry"
                     label="Insurance expires (optional)"

@@ -202,7 +202,14 @@ export function MaintenanceFormDialog({
                     label="Type of work"
                     options={MAINTENANCE_KIND_OPTIONS}
                   />
-                  <SelectField name="status" label="Status" options={MAINTENANCE_STATUS_OPTIONS} />
+                  <SelectField
+                    name="status"
+                    label="Status"
+                    help={
+                      "In progress puts the car in Maintenance so it can't be rented. Completed makes it available again."
+                    }
+                    options={MAINTENANCE_STATUS_OPTIONS}
+                  />
                 </div>
                 <TextareaField
                   name="description"

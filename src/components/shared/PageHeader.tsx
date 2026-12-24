@@ -1,8 +1,11 @@
 // ---------------------------------------------------------------------
 // The title row at the top of every page.
-// Put buttons (like "Add user") in `actions`.
+// Put buttons (like "Add user") in `actions`. A "Guide" button that
+// explains the page is added by itself when the page has a guide in
+// src/config/pageGuides.ts.
 // ---------------------------------------------------------------------
 import type { ReactNode } from "react";
+import { PageGuideButton } from "./PageGuideButton";
 
 interface PageHeaderProps {
   title: string;
@@ -17,7 +20,10 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      <div className="flex flex-wrap items-center gap-2">
+        <PageGuideButton />
+        {actions}
+      </div>
     </div>
   );
 }

@@ -80,7 +80,14 @@ export function ComplaintWorkForm({ complaint, onSaved }: ComplaintWorkFormProps
         return (
           <Form noValidate className="flex flex-col gap-6">
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField name="status" label="Status" options={COMPLAINT_STATUS_OPTIONS} />
+              <SelectField
+                name="status"
+                label="Status"
+                help={
+                  "Resolved needs a resolution note. Resolved and Closed free the complaint from whoever was assigned."
+                }
+                options={COMPLAINT_STATUS_OPTIONS}
+              />
             </div>
             {isFinishingNow && (
               <p className="text-sm text-muted-foreground">

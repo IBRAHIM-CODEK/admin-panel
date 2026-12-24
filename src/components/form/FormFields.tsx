@@ -24,6 +24,37 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { SelectOption } from "@/types/options";
+import { HelpTip } from "@/components/shared/HelpTip";
+
+// The label above a field, with a (?) after it when there is help text.
+// The (?) sits outside the <label> so clicking it doesn't jump to the box.
+function LabelWithHelp({
+  name,
+  label,
+  help,
+  className,
+}: {
+  name: string;
+  label: string;
+  help?: string;
+  className?: string;
+}) {
+  if (help === undefined) {
+    return (
+      <FieldLabel htmlFor={name} className={className}>
+        {label}
+      </FieldLabel>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1">
+      <FieldLabel htmlFor={name} className={className}>
+        {label}
+      </FieldLabel>
+      <HelpTip topic={label} text={help} />
+    </div>
+  );
+}
 
 interface TextFieldProps {
   name: string;
@@ -40,6 +71,8 @@ interface TextFieldProps {
     | "url";
   placeholder?: string;
   description?: string;
+  // Longer explanation behind a (?) next to the label.
+  help?: string;
   disabled?: boolean;
   // Browser autofill hint, e.g. "off" or "new-password".
   autoComplete?: string;
@@ -54,6 +87,7 @@ export function TextField({
   type = "text",
   placeholder,
   description,
+  help,
   disabled = false,
   autoComplete,
   labelClassName,
@@ -63,9 +97,7 @@ export function TextField({
 
   return (
     <Field data-invalid={showError}>
-      <FieldLabel htmlFor={name} className={labelClassName}>
-        {label}
-      </FieldLabel>
+      <LabelWithHelp name={name} label={label} help={help} className={labelClassName} />
       <Input
         id={name}
         type={type}
@@ -86,13 +118,15 @@ interface SelectFieldProps {
   label: string;
   options: SelectOption[];
   disabled?: boolean;
+  // Longer explanation behind a (?) next to the label.
+  help?: string;
 }
 
 // Radix does not allow <SelectItem value="">, so empty values are mapped to this.
 const EMPTY_VALUE = "__empty__";
 const SELECT_PLACEHOLDER = "Select an option";
 
-export function SelectField({ name, label, options, disabled = false }: SelectFieldProps) {
+export function SelectField({ name, label, options, disabled = false, help }: SelectFieldProps) {
   const [field, meta, helpers] = useField<string>(name);
   const [open, setOpen] = useState(false);
   const showError = meta.touched === true && meta.error !== undefined;
@@ -100,7 +134,7 @@ export function SelectField({ name, label, options, disabled = false }: SelectFi
 
   return (
     <Field data-invalid={showError}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <LabelWithHelp name={name} label={label} help={help} />
       <Select
         name={name}
         disabled={disabled}
@@ -147,15 +181,17 @@ interface TextareaFieldProps {
   label: string;
   placeholder?: string;
   rows?: number;
+  // Longer explanation behind a (?) next to the label.
+  help?: string;
 }
 
-export function TextareaField({ name, label, placeholder, rows = 4 }: TextareaFieldProps) {
+export function TextareaField({ name, label, placeholder, rows = 4, help }: TextareaFieldProps) {
   const [field, meta] = useField<string>(name);
   const showError = meta.touched === true && meta.error !== undefined;
 
   return (
     <Field data-invalid={showError}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <LabelWithHelp name={name} label={label} help={help} />
       <Textarea
         id={name}
         rows={rows}

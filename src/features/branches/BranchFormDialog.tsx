@@ -348,6 +348,7 @@ function BranchForm({ branch, onOpenChange, onSaved }: BranchFormProps) {
                 <SelectField
                   name="manager_id"
                   label="Branch manager"
+                  help={"The admin in charge of this branch. Shown on the branch page."}
                   options={buildManagerOptions(admins)}
                 />
               )}

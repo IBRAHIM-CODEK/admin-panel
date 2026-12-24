@@ -186,7 +186,12 @@ export function BookingFormDialog({
                 )}
                 {!isCreating && <DetailItem label="Customer">{customerName}</DetailItem>}
 
-                <SelectField name="car_id" label="Car" options={carOptions} />
+                <SelectField
+                  name="car_id"
+                  label="Car"
+                  help={"Only cars that are free for these dates can be booked."}
+                  options={carOptions}
+                />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <SelectField
                     name="pickup_branch_id"
@@ -196,6 +201,9 @@ export function BookingFormDialog({
                   <SelectField
                     name="return_branch_id"
                     label="Return branch"
+                    help={
+                      "A different return branch adds that branch's one-way fee when the car comes back."
+                    }
                     options={returnBranchOptions}
                   />
                 </div>
@@ -207,7 +215,14 @@ export function BookingFormDialog({
                 <BookingPriceEstimate booking={booking} />
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="discount_amount" label="Discount ($, optional)" type="number" />
+                  <TextField
+                    name="discount_amount"
+                    label="Discount ($, optional)"
+                    help={
+                      "Taken off the total. Pricing rule discounts are added by themselves; use this for one-off deals."
+                    }
+                    type="number"
+                  />
                   <TextField
                     name="deposit_amount"
                     label="Deposit ($, optional)"

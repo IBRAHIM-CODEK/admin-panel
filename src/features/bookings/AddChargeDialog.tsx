@@ -94,7 +94,14 @@ export function AddChargeDialog({ open, onOpenChange, bookingId, onDone }: AddCh
                 label="What for"
                 placeholder="e.g. Cracked windscreen found after return"
               />
-              <TextField name="amount" label="Amount ($)" type="number" />
+              <TextField
+                name="amount"
+                label="Amount ($)"
+                help={
+                  "Added to what the customer owes. A charge can be waived later with a reason; it is never deleted."
+                }
+                type="number"
+              />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                   Cancel

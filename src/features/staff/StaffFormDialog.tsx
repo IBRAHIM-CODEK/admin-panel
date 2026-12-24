@@ -290,6 +290,9 @@ export function StaffFormDialog({
                     <SelectField
                       name="employment_type"
                       label="Employment"
+                      help={
+                        "A contract needs an end date. You get a reminder in the bell 30 days before anyone's end date."
+                      }
                       options={EMPLOYMENT_TYPE_OPTIONS}
                     />
                     <SelectField name="status" label="Status" options={STAFF_STATUS_OPTIONS} />

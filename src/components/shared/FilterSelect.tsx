@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/select";
 
 import type { SelectOption } from "@/types/options";
+import { Hint } from "./Hint";
 
 interface FilterSelectProps {
   label: string;
@@ -33,9 +34,12 @@ export function FilterSelect({ label, value, options, onChange }: FilterSelectPr
         onChange(next === EMPTY_VALUE ? "" : next);
       }}
     >
-      <SelectTrigger aria-label={label} className={PILL_STYLES}>
-        <SelectValue>{selected?.label}</SelectValue>
-      </SelectTrigger>
+      {/* The label (e.g. "Filter by status") shows on hover too. */}
+      <Hint text={label}>
+        <SelectTrigger aria-label={label} className={PILL_STYLES}>
+          <SelectValue>{selected?.label}</SelectValue>
+        </SelectTrigger>
+      </Hint>
       <SelectContent>
         {options.map((option) => (
           <SelectItem
