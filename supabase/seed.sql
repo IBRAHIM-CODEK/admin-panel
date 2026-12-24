@@ -398,3 +398,25 @@ from (values
   ('FLX-109', 'NRMA Insurance', 'FLT-20939', 'third_party_property',   500.00,  'NSW', 30,  2500)
 ) as details(plate, provider, policy_number, cover, excess, state, service_days, service_km)
 where car.plate_number = details.plate;
+
+-- ---------------------------------------------------------------------
+-- Driver licences and dates of birth, so cars can be handed over.
+-- James Jones's licence runs out in 20 days and Lily Scott has no
+-- licence recorded, so the warnings and reminders have something to
+-- show.
+-- ---------------------------------------------------------------------
+update public.users as customer
+set
+  licence_number = upper(substr(md5(customer.email), 1, 9)),
+  licence_state = case customer.city
+    when 'Melbourne' then 'VIC'
+    when 'Brisbane' then 'QLD'
+    when 'Perth' then 'WA'
+    when 'Adelaide' then 'SA'
+    else 'NSW' end,
+  licence_expiry = current_date + 400 + (abs(hashtext(customer.email)) % 1500),
+  date_of_birth = date '1970-01-01' + (abs(hashtext(customer.email || 'dob')) % 12000)
+where customer.email not in ('lily.scott@example.com');
+
+update public.users set licence_expiry = current_date + 20
+where email = 'james.jones@example.com';

@@ -5,12 +5,14 @@
 //   <TextField name="full_name" label="Full name" />
 //   <SelectField name="status" label="Status" options={STATUS_OPTIONS} />
 //   <TextareaField name="message" label="Message" />
+//   <CheckboxField name="tyres_ok" label="Tyres look fine" />
 //
 // Each one reads its value and error from Formik with useField(name),
 // and shows the error under the input once the field has been touched.
 // ---------------------------------------------------------------------
 import { useState } from "react";
 import { useField } from "formik";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -147,6 +149,34 @@ export function TextareaField({ name, label, placeholder, rows = 4 }: TextareaFi
         {...field}
       />
       {showError && <FieldError>{meta.error}</FieldError>}
+    </Field>
+  );
+}
+
+interface CheckboxFieldProps {
+  name: string;
+  label: string;
+  description?: string;
+}
+
+// A yes/no tick box. The Formik value is true or false.
+export function CheckboxField({ name, label, description }: CheckboxFieldProps) {
+  const [field, , helpers] = useField<boolean>(name);
+
+  return (
+    <Field orientation="horizontal">
+      <Checkbox
+        id={name}
+        name={name}
+        checked={field.value}
+        onCheckedChange={(checked) => void helpers.setValue(checked === true)}
+      />
+      <div className="flex flex-col gap-0.5">
+        <FieldLabel htmlFor={name} className="font-normal">
+          {label}
+        </FieldLabel>
+        {description && <FieldDescription>{description}</FieldDescription>}
+      </div>
     </Field>
   );
 }

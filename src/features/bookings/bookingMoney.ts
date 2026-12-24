@@ -1,8 +1,9 @@
 // ---------------------------------------------------------------------
-// Adds up the payments of one booking, for the money card on the
-// booking page. Only payments with status "paid" count.
+// Adds up the money of one booking, for the money card on the booking
+// page: the rental price, the extra charges (not waived), and what has
+// been paid. Only payments with status "paid" count.
 // ---------------------------------------------------------------------
-import type { Booking, Payment } from "@/types/database";
+import type { Booking, BookingCharge, Payment } from "@/types/database";
 
 export interface BookingMoney {
   // The rental price (price per day x days - discount).
@@ -13,13 +14,32 @@ export interface BookingMoney {
   stillOwed: number;
   // Deposits taken.
   depositTaken: number;
-  // Extra charges taken (fuel, cleaning, damage...).
+  // Extra charges on the booking that are not waived.
+  chargesDue: number;
+  // Extra charge payments taken.
   extraCharges: number;
+  // chargesDue - extraCharges. More than 0: charges still to pay.
+  chargesStillOwed: number;
   // Money given back.
   refunded: number;
 }
 
-export function addUpPayments(booking: Booking, payments: Payment[]): BookingMoney {
+// The total of the charges that are still owed (not waived).
+export function addUpCharges(charges: BookingCharge[]): number {
+  let total = 0;
+  for (const charge of charges) {
+    if (charge.waived_at === null) {
+      total = total + charge.amount;
+    }
+  }
+  return total;
+}
+
+export function addUpPayments(
+  booking: Booking,
+  payments: Payment[],
+  charges: BookingCharge[],
+): BookingMoney {
   let rentalPaid = 0;
   let depositTaken = 0;
   let extraCharges = 0;
@@ -41,12 +61,16 @@ export function addUpPayments(booking: Booking, payments: Payment[]): BookingMon
     }
   }
 
+  const chargesDue = addUpCharges(charges);
+
   return {
     rentalPrice: booking.total_amount,
     rentalPaid: rentalPaid,
     stillOwed: booking.total_amount - rentalPaid,
     depositTaken: depositTaken,
+    chargesDue: chargesDue,
     extraCharges: extraCharges,
+    chargesStillOwed: chargesDue - extraCharges,
     refunded: refunded,
   };
 }

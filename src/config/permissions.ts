@@ -53,6 +53,7 @@ export type PermissionKey =
   | "branches.write"
   | "bookings.read"
   | "bookings.write"
+  | "pricing.manage"
   | "payments.read"
   | "payments.write"
   | "locations.read"
@@ -147,6 +148,12 @@ export const PERMISSIONS: PermissionDefinition[] = [
     description: "Create bookings, hand over and take back cars, cancel bookings",
     defaultRoles: ["admin", "support"],
   },
+  {
+    key: "pricing.manage",
+    group: "Bookings",
+    description: "Change pricing rules, rental fees and the rental agreement",
+    defaultRoles: ["admin"],
+  },
 
   // ---- Payments ----
   {
@@ -158,7 +165,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
   {
     key: "payments.write",
     group: "Payments",
-    description: "Record payments and refunds",
+    description: "Record payments and refunds, and waive extra charges",
     defaultRoles: ["admin", "support"],
   },
 

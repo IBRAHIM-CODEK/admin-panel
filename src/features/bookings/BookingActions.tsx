@@ -26,6 +26,12 @@ interface BookingActionsProps {
   carOdometer: number | null;
   // The car can only be handed over to a verified customer.
   customerIsVerified: boolean;
+  // Why the customer can't take the car (licence, age...), or null.
+  driverProblem: string | null;
+  // Filled in as the signature on the agreement.
+  customerName: string;
+  // Fuel level at handover, shown when taking the car back.
+  fuelOut: number | null;
   // Called after any change, to reload the page.
   onChanged: () => void;
 }
@@ -34,6 +40,9 @@ export function BookingActions({
   booking,
   carOdometer,
   customerIsVerified,
+  driverProblem,
+  customerName,
+  fuelOut,
   onChanged,
 }: BookingActionsProps) {
   const [editOpen, setEditOpen] = useState(false);
@@ -69,9 +78,14 @@ export function BookingActions({
   const showEditAndCancel = status === "pending" || status === "confirmed";
 
   // A disabled button can't be hovered, so the tooltip goes on a wrapper.
-  let handOverTooltip = "";
+  let handOverTooltip = "Record the handover inspection and the signed agreement.";
+  let canHandOver = true;
   if (!customerIsVerified) {
     handOverTooltip = "Verify the customer's driving licence first.";
+    canHandOver = false;
+  } else if (driverProblem !== null) {
+    handOverTooltip = driverProblem;
+    canHandOver = false;
   }
 
   return (
@@ -88,7 +102,7 @@ export function BookingActions({
 
       {showHandOver && (
         <span title={handOverTooltip}>
-          <Button disabled={!customerIsVerified} onClick={() => setHandOverOpen(true)}>
+          <Button disabled={!canHandOver} onClick={() => setHandOverOpen(true)}>
             Hand over car
           </Button>
         </span>
@@ -135,6 +149,7 @@ export function BookingActions({
         open={handOverOpen}
         onOpenChange={setHandOverOpen}
         bookingId={booking.id}
+        customerName={customerName}
         carOdometer={carOdometer}
         onDone={onChanged}
       />
@@ -143,6 +158,7 @@ export function BookingActions({
         onOpenChange={setTakeBackOpen}
         bookingId={booking.id}
         odometerOut={booking.odometer_out}
+        fuelOut={fuelOut}
         onDone={onChanged}
       />
     </>

@@ -30,7 +30,8 @@ import { BookingFormDialog } from "@/features/bookings/BookingFormDialog";
 import { RaiseComplaintDialog } from "@/features/complaints/RaiseComplaintDialog";
 import { AddVerificationRequestDialog } from "@/features/verification/AddVerificationRequestDialog";
 import { getErrorMessage } from "@/lib/errors";
-import { formatDate, formatDateTime, formatLabel, showValue } from "@/lib/format";
+import dayjs from "dayjs";
+import { formatDate, formatDateTime, formatDay, formatLabel, showValue } from "@/lib/format";
 import { useHasPermission } from "@/store/hooks";
 import {
   deleteUser,
@@ -45,6 +46,7 @@ import type { BookingRow } from "@/services/bookingsService";
 import type { AppUser, UserDevice, VerificationRequest } from "@/types/database";
 import { platformLabel } from "@/features/notifications/notificationOptions";
 import { requirePermission } from "@/lib/routeGuards";
+import { ExpiryDate } from "@/features/cars/ExpiryDate";
 
 export const Route = createFileRoute("/_main/Users/$userId")({
   beforeLoad: () => requirePermission("users.read"),
@@ -172,6 +174,13 @@ function UserDetailsPage() {
     return <PageHeader title="User not found" description={errorMessage} />;
   }
 
+  // "12 Mar 1990 (age 36)"
+  let dateOfBirth = "Not entered";
+  if (user.date_of_birth !== null) {
+    const age = dayjs().diff(dayjs(user.date_of_birth), "year");
+    dateOfBirth = `${formatDay(user.date_of_birth, "long")} (age ${age})`;
+  }
+
   // --- The page ---
   return (
     <>
@@ -213,6 +222,17 @@ function UserDetailsPage() {
           <DetailItem label="User id">
             <span className="font-mono text-xs break-all">{user.id}</span>
           </DetailItem>
+        </DetailGrid>
+      </InfoCard>
+
+      <InfoCard title="Driver licence">
+        <DetailGrid>
+          <DetailItem label="Licence number">{showValue(user.licence_number)}</DetailItem>
+          <DetailItem label="Issued in">{showValue(user.licence_state)}</DetailItem>
+          <DetailItem label="Expires">
+            <ExpiryDate day={user.licence_expiry} />
+          </DetailItem>
+          <DetailItem label="Date of birth">{dateOfBirth}</DetailItem>
         </DetailGrid>
       </InfoCard>
 

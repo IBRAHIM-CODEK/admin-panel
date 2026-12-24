@@ -37,6 +37,7 @@ import { Route as MainCarsQueriesRouteImport } from './routes/_main/Cars/Queries
 import { Route as MainComplaintsComplaintIdRouteImport } from './routes/_main/Complaints/$complaintId'
 import { Route as MainUsersIndexRouteImport } from './routes/_main/Users/index'
 import { Route as MainUsersUserIdRouteImport } from './routes/_main/Users/$userId'
+import { Route as MainBookingsBookingIdAgreementRouteImport } from './routes/_main/Bookings/$bookingId_.agreement'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -178,6 +179,12 @@ const MainUsersUserIdRoute = MainUsersUserIdRouteImport.update({
   path: '/Users/$userId',
   getParentRoute: () => MainRoute,
 } as any)
+const MainBookingsBookingIdAgreementRoute =
+  MainBookingsBookingIdAgreementRouteImport.update({
+    id: '/Bookings/$bookingId_/agreement',
+    path: '/Bookings/$bookingId/agreement',
+    getParentRoute: () => MainRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/Bookings/': typeof MainBookingsIndexRoute
   '/Cars/': typeof MainCarsIndexRoute
   '/Users/': typeof MainUsersIndexRoute
+  '/Bookings/$bookingId/agreement': typeof MainBookingsBookingIdAgreementRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -234,6 +242,7 @@ export interface FileRoutesByTo {
   '/Bookings': typeof MainBookingsIndexRoute
   '/Cars': typeof MainCarsIndexRoute
   '/Users': typeof MainUsersIndexRoute
+  '/Bookings/$bookingId/agreement': typeof MainBookingsBookingIdAgreementRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -265,6 +274,7 @@ export interface FileRoutesById {
   '/_main/Bookings/': typeof MainBookingsIndexRoute
   '/_main/Cars/': typeof MainCarsIndexRoute
   '/_main/Users/': typeof MainUsersIndexRoute
+  '/_main/Bookings/$bookingId_/agreement': typeof MainBookingsBookingIdAgreementRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/Bookings/'
     | '/Cars/'
     | '/Users/'
+    | '/Bookings/$bookingId/agreement'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/Bookings'
     | '/Cars'
     | '/Users'
+    | '/Bookings/$bookingId/agreement'
   id:
     | '__root__'
     | '/'
@@ -353,6 +365,7 @@ export interface FileRouteTypes {
     | '/_main/Bookings/'
     | '/_main/Cars/'
     | '/_main/Users/'
+    | '/_main/Bookings/$bookingId_/agreement'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -559,6 +572,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainUsersUserIdRouteImport
       parentRoute: typeof MainRoute
     }
+    '/_main/Bookings/$bookingId_/agreement': {
+      id: '/_main/Bookings/$bookingId_/agreement'
+      path: '/Bookings/$bookingId/agreement'
+      fullPath: '/Bookings/$bookingId/agreement'
+      preLoaderRoute: typeof MainBookingsBookingIdAgreementRouteImport
+      parentRoute: typeof MainRoute
+    }
   }
 }
 
@@ -586,6 +606,7 @@ interface MainRouteChildren {
   MainBookingsIndexRoute: typeof MainBookingsIndexRoute
   MainCarsIndexRoute: typeof MainCarsIndexRoute
   MainUsersIndexRoute: typeof MainUsersIndexRoute
+  MainBookingsBookingIdAgreementRoute: typeof MainBookingsBookingIdAgreementRoute
 }
 
 const MainRouteChildren: MainRouteChildren = {
@@ -612,6 +633,7 @@ const MainRouteChildren: MainRouteChildren = {
   MainBookingsIndexRoute: MainBookingsIndexRoute,
   MainCarsIndexRoute: MainCarsIndexRoute,
   MainUsersIndexRoute: MainUsersIndexRoute,
+  MainBookingsBookingIdAgreementRoute: MainBookingsBookingIdAgreementRoute,
 }
 
 const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)

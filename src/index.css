@@ -136,3 +136,19 @@
     @apply font-sans;
   }
 }
+
+/* Printing (for example the rental agreement): only the page itself,
+   on white paper. Elements with print:hidden are hidden too. */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-print-hide] {
+    display: none !important;
+  }
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}
