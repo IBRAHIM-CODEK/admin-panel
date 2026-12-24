@@ -53,6 +53,7 @@ export type PermissionKey =
   | "branches.write"
   | "staff.read"
   | "staff.write"
+  | "reports.read"
   | "bookings.read"
   | "bookings.write"
   | "pricing.manage"
@@ -275,6 +276,15 @@ export const PERMISSIONS: PermissionDefinition[] = [
     key: "staff.write",
     group: "Staff",
     description: "Add, edit and archive staff (and get their contract and licence reminders)",
+    defaultRoles: ["admin"],
+  },
+
+  // ---- Reports ----
+  {
+    key: "reports.read",
+    group: "Reports",
+    description:
+      "View and export reports and analytics: money in and out, GST, bookings, fleet use and growth",
     defaultRoles: ["admin"],
   },
 
