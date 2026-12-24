@@ -74,6 +74,12 @@ export interface AppUser {
   city: string | null;
   status: UserStatus;
   verification_status: VerificationStatus;
+  // Driver licence. Needed (with date_of_birth) before a car is handed
+  // over; the database checks it is valid until the car is due back.
+  licence_number: string | null;
+  licence_state: CarRegistrationState | null;
+  licence_expiry: string | null;
+  date_of_birth: string | null;
   created_at: string;
   updated_at: string;
   // Set when "Delete" moved it to the Archive (see archiveService.ts).
@@ -258,7 +264,78 @@ export interface Booking {
   returned_at: string | null;
   cancelled_at: string | null;
   created_by: string | null;
+  // The rental agreement the customer signed at handover.
+  agreement_version: string | null;
+  agreement_signed_name: string | null;
+  agreement_signed_at: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+// handover = as the car leaves, return = as it comes back.
+export type InspectionStage = "handover" | "return";
+export type InspectionCleanliness = "clean" | "acceptable" | "dirty";
+
+// What the car looked like at handover or return. Never changed.
+export interface BookingInspection {
+  id: string;
+  booking_id: string;
+  stage: InspectionStage;
+  odometer_km: number;
+  // Fuel (or battery) in percent.
+  fuel_percent: number;
+  cleanliness: InspectionCleanliness;
+  exterior_ok: boolean;
+  interior_ok: boolean;
+  tyres_ok: boolean;
+  lights_ok: boolean;
+  damage_notes: string | null;
+  inspected_by: string | null;
+  created_at: string;
+}
+
+export type BookingChargeKind =
+  | "late_return"
+  | "fuel"
+  | "extra_km"
+  | "cleaning"
+  | "damage"
+  | "traffic_fine"
+  | "toll"
+  | "other";
+
+// Extra money a booking owes on top of the rental price. Never
+// deleted; a waived charge isn't owed any more.
+export interface BookingCharge {
+  id: string;
+  booking_id: string;
+  kind: BookingChargeKind;
+  description: string;
+  amount: number;
+  // true = added by the database when the car came back.
+  is_automatic: boolean;
+  waived_at: string | null;
+  waived_by: string | null;
+  waive_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// The one row of fees and rules (table rental_settings).
+export interface RentalSettings {
+  id: boolean;
+  late_grace_minutes: number;
+  refuel_fee_per_percent: number;
+  cleaning_fee: number;
+  // Free km per rental day; 0 = unlimited.
+  daily_km_allowance: number;
+  extra_km_fee: number;
+  minimum_driver_age: number;
+  fine_admin_fee: number;
+  agreement_version: string;
+  agreement_text: string;
+  updated_by: string | null;
   updated_at: string;
 }
 
@@ -345,8 +422,9 @@ export interface AdminNotification {
   title: string;
   body: string;
   complaint_id: string | null;
-  // The car a reminder is about.
+  // The car or customer a reminder is about.
   car_id: string | null;
+  user_id: string | null;
   actor_id: string | null;
   read_at: string | null;
   created_at: string;

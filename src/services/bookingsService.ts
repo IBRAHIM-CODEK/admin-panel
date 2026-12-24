@@ -283,24 +283,8 @@ export async function confirmBooking(bookingId: string, reason: string): Promise
   await updateBookingFields(bookingId, { status: "confirmed" }, reason);
 }
 
-// The customer collects the car. The database marks the car "in use".
-export async function pickUpBooking(
-  bookingId: string,
-  odometerOut: number,
-  reason: string,
-): Promise<void> {
-  await updateBookingFields(bookingId, { status: "active", odometer_out: odometerOut }, reason);
-}
-
-// The customer brings the car back. The database marks the car
-// "available" and saves the new odometer reading.
-export async function returnBooking(
-  bookingId: string,
-  odometerIn: number,
-  reason: string,
-): Promise<void> {
-  await updateBookingFields(bookingId, { status: "completed", odometer_in: odometerIn }, reason);
-}
+// Handing over and taking back a car: see rentalService.ts (they also
+// record the inspections and charges).
 
 // The cancel reason is saved on the booking and is also the reason kept
 // in the audit log, so the admin only types it once.

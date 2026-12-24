@@ -9,6 +9,7 @@ import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type {
   AppUser,
+  CarRegistrationState,
   Complaint,
   UserDevice,
   UserStatus,
@@ -37,6 +38,11 @@ export interface UserInput {
   phone: string;
   city: string;
   status: UserStatus;
+  // "" = not entered
+  licence_number: string;
+  licence_state: CarRegistrationState | "";
+  licence_expiry: string;
+  date_of_birth: string;
 }
 
 // Load one page of users that match the filters, newest first.
@@ -107,7 +113,20 @@ function toDatabaseRow(input: UserInput) {
     phone: phone,
     city: city,
     status: input.status,
+    licence_number: emptyToNull(input.licence_number.toUpperCase()),
+    licence_state: emptyToNull(input.licence_state),
+    licence_expiry: emptyToNull(input.licence_expiry),
+    date_of_birth: emptyToNull(input.date_of_birth),
   };
+}
+
+// An empty text box is saved as null.
+function emptyToNull(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  return trimmed;
 }
 
 export async function createUser(input: UserInput): Promise<AppUser> {

@@ -57,6 +57,8 @@ export function NotificationBell() {
       });
     } else if (notification.car_id !== null) {
       await navigate({ to: "/Cars/$carId", params: { carId: notification.car_id } });
+    } else if (notification.user_id !== null) {
+      await navigate({ to: "/Users/$userId", params: { userId: notification.user_id } });
     }
   }
 

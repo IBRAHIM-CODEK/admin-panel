@@ -58,7 +58,7 @@ function MainLayout() {
       {/* min-w-0 lets wide tables scroll inside the page instead of stretching it */}
       <SidebarInset className="min-w-0">
         {/* Top bar: open/close the sidebar, go back, and the bell on the right */}
-        <header className="flex h-14 items-center gap-2 px-4">
+        <header data-print-hide className="flex h-14 items-center gap-2 px-4">
           <SidebarTrigger />
           {!isHomePage && (
             <Button variant="ghost" size="sm" onClick={() => router.history.back()}>
