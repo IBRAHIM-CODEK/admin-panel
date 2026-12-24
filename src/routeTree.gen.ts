@@ -13,12 +13,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as MainRouteImport } from './routes/_main'
 import { Route as RegistrationRouteImport } from './routes/_registration'
 import { Route as MainAdminsRouteImport } from './routes/_main/Admins'
+import { Route as MainAnalyticsRouteImport } from './routes/_main/Analytics'
 import { Route as MainBranchesRouteImport } from './routes/_main/Branches'
 import { Route as MainHomeRouteImport } from './routes/_main/Home'
 import { Route as MainLogsRouteImport } from './routes/_main/Logs'
 import { Route as MainMaintenanceRouteImport } from './routes/_main/Maintenance'
 import { Route as MainNotificationsRouteImport } from './routes/_main/Notifications'
 import { Route as MainPaymentsRouteImport } from './routes/_main/Payments'
+import { Route as MainReportsRouteImport } from './routes/_main/Reports'
 import { Route as MainRolesRouteImport } from './routes/_main/Roles'
 import { Route as MainTemporaryAccessRouteImport } from './routes/_main/TemporaryAccess'
 import { Route as MainVerificationRouteImport } from './routes/_main/Verification'
@@ -53,6 +55,11 @@ const MainAdminsRoute = MainAdminsRouteImport.update({
   path: '/Admins',
   getParentRoute: () => MainRoute,
 } as any)
+const MainAnalyticsRoute = MainAnalyticsRouteImport.update({
+  id: '/Analytics',
+  path: '/Analytics',
+  getParentRoute: () => MainRoute,
+} as any)
 const MainBranchesRoute = MainBranchesRouteImport.update({
   id: '/Branches',
   path: '/Branches',
@@ -81,6 +88,11 @@ const MainNotificationsRoute = MainNotificationsRouteImport.update({
 const MainPaymentsRoute = MainPaymentsRouteImport.update({
   id: '/Payments',
   path: '/Payments',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainReportsRoute = MainReportsRouteImport.update({
+  id: '/Reports',
+  path: '/Reports',
   getParentRoute: () => MainRoute,
 } as any)
 const MainRolesRoute = MainRolesRouteImport.update({
@@ -164,12 +176,14 @@ const MainUsersUserIdRoute = MainUsersUserIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/Admins': typeof MainAdminsRoute
+  '/Analytics': typeof MainAnalyticsRoute
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
   '/Maintenance': typeof MainMaintenanceRoute
   '/Notifications': typeof MainNotificationsRoute
   '/Payments': typeof MainPaymentsRoute
+  '/Reports': typeof MainReportsRoute
   '/Roles': typeof MainRolesRoute
   '/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/Verification': typeof MainVerificationRoute
@@ -189,12 +203,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/Admins': typeof MainAdminsRoute
+  '/Analytics': typeof MainAnalyticsRoute
   '/Branches': typeof MainBranchesRoute
   '/Home': typeof MainHomeRoute
   '/Logs': typeof MainLogsRoute
   '/Maintenance': typeof MainMaintenanceRoute
   '/Notifications': typeof MainNotificationsRoute
   '/Payments': typeof MainPaymentsRoute
+  '/Reports': typeof MainReportsRoute
   '/Roles': typeof MainRolesRoute
   '/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/Verification': typeof MainVerificationRoute
@@ -217,12 +233,14 @@ export interface FileRoutesById {
   '/_main': typeof MainRouteWithChildren
   '/_registration': typeof RegistrationRouteWithChildren
   '/_main/Admins': typeof MainAdminsRoute
+  '/_main/Analytics': typeof MainAnalyticsRoute
   '/_main/Branches': typeof MainBranchesRoute
   '/_main/Home': typeof MainHomeRoute
   '/_main/Logs': typeof MainLogsRoute
   '/_main/Maintenance': typeof MainMaintenanceRoute
   '/_main/Notifications': typeof MainNotificationsRoute
   '/_main/Payments': typeof MainPaymentsRoute
+  '/_main/Reports': typeof MainReportsRoute
   '/_main/Roles': typeof MainRolesRoute
   '/_main/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/_main/Verification': typeof MainVerificationRoute
@@ -244,12 +262,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/Admins'
+    | '/Analytics'
     | '/Branches'
     | '/Home'
     | '/Logs'
     | '/Maintenance'
     | '/Notifications'
     | '/Payments'
+    | '/Reports'
     | '/Roles'
     | '/TemporaryAccess'
     | '/Verification'
@@ -269,12 +289,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/Admins'
+    | '/Analytics'
     | '/Branches'
     | '/Home'
     | '/Logs'
     | '/Maintenance'
     | '/Notifications'
     | '/Payments'
+    | '/Reports'
     | '/Roles'
     | '/TemporaryAccess'
     | '/Verification'
@@ -296,12 +318,14 @@ export interface FileRouteTypes {
     | '/_main'
     | '/_registration'
     | '/_main/Admins'
+    | '/_main/Analytics'
     | '/_main/Branches'
     | '/_main/Home'
     | '/_main/Logs'
     | '/_main/Maintenance'
     | '/_main/Notifications'
     | '/_main/Payments'
+    | '/_main/Reports'
     | '/_main/Roles'
     | '/_main/TemporaryAccess'
     | '/_main/Verification'
@@ -355,6 +379,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainAdminsRouteImport
       parentRoute: typeof MainRoute
     }
+    '/_main/Analytics': {
+      id: '/_main/Analytics'
+      path: '/Analytics'
+      fullPath: '/Analytics'
+      preLoaderRoute: typeof MainAnalyticsRouteImport
+      parentRoute: typeof MainRoute
+    }
     '/_main/Branches': {
       id: '/_main/Branches'
       path: '/Branches'
@@ -395,6 +426,13 @@ declare module '@tanstack/react-router' {
       path: '/Payments'
       fullPath: '/Payments'
       preLoaderRoute: typeof MainPaymentsRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/Reports': {
+      id: '/_main/Reports'
+      path: '/Reports'
+      fullPath: '/Reports'
+      preLoaderRoute: typeof MainReportsRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/Roles': {
@@ -507,12 +545,14 @@ declare module '@tanstack/react-router' {
 
 interface MainRouteChildren {
   MainAdminsRoute: typeof MainAdminsRoute
+  MainAnalyticsRoute: typeof MainAnalyticsRoute
   MainBranchesRoute: typeof MainBranchesRoute
   MainHomeRoute: typeof MainHomeRoute
   MainLogsRoute: typeof MainLogsRoute
   MainMaintenanceRoute: typeof MainMaintenanceRoute
   MainNotificationsRoute: typeof MainNotificationsRoute
   MainPaymentsRoute: typeof MainPaymentsRoute
+  MainReportsRoute: typeof MainReportsRoute
   MainRolesRoute: typeof MainRolesRoute
   MainTemporaryAccessRoute: typeof MainTemporaryAccessRoute
   MainVerificationRoute: typeof MainVerificationRoute
@@ -530,12 +570,14 @@ interface MainRouteChildren {
 
 const MainRouteChildren: MainRouteChildren = {
   MainAdminsRoute: MainAdminsRoute,
+  MainAnalyticsRoute: MainAnalyticsRoute,
   MainBranchesRoute: MainBranchesRoute,
   MainHomeRoute: MainHomeRoute,
   MainLogsRoute: MainLogsRoute,
   MainMaintenanceRoute: MainMaintenanceRoute,
   MainNotificationsRoute: MainNotificationsRoute,
   MainPaymentsRoute: MainPaymentsRoute,
+  MainReportsRoute: MainReportsRoute,
   MainRolesRoute: MainRolesRoute,
   MainTemporaryAccessRoute: MainTemporaryAccessRoute,
   MainVerificationRoute: MainVerificationRoute,
