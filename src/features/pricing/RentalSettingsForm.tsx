@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------
-// The rental fees and the rental agreement (table rental_settings).
+// The rental fees, the rental agreement, GST and the business details
+// for receipts and invoices (table rental_settings).
 // take_back_car() uses these fees for the automatic extra charges, and
 // the agreement text is what the customer signs at handover.
 // ---------------------------------------------------------------------
@@ -14,6 +15,7 @@ import { InfoCard } from "@/components/shared/InfoCard";
 import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
+import { isValidAbn } from "@/features/payments/gst";
 import { updateRentalSettings } from "@/services/pricingService";
 import type { RentalSettings } from "@/types/database";
 
@@ -30,7 +32,27 @@ interface SettingsFormValues {
   fine_admin_fee: NumberBox;
   agreement_version: string;
   agreement_text: string;
+  gst_rate: NumberBox;
+  business_name: string;
+  business_abn: string;
+  business_address: string;
+  business_email: string;
+  business_phone: string;
   reason: string;
+}
+
+// "" -> null, for the optional text boxes.
+function emptyToNull(value: string): string | null {
+  const text = value.trim();
+  if (text === "") {
+    return null;
+  }
+  return text;
+}
+
+// The ABN without the spaces people type ("51 824 753 556").
+function cleanAbn(value: string): string {
+  return value.replace(/\s/g, "");
 }
 
 // A number between low and high (same limits as the database).
@@ -59,8 +81,30 @@ const settingsSchema = Yup.object({
     .min(20, "Use at least 20 characters")
     .max(20000, "Use 20,000 characters or fewer")
     .required("Enter the agreement"),
+  gst_rate: numberBetween(0, 30),
+  business_name: Yup.string()
+    .trim()
+    .min(2, "Use at least 2 characters")
+    .max(120, "Use 120 characters or fewer")
+    .required("Enter the business name"),
+  business_abn: Yup.string().test(
+    "abn",
+    "This isn't a valid ABN (11 digits that pass the ATO check)",
+    (value) => value === undefined || value.trim() === "" || isValidAbn(cleanAbn(value)),
+  ),
+  business_address: Yup.string().trim().max(300, "Use 300 characters or fewer"),
+  business_email: Yup.string().trim().email("Enter a valid email"),
+  business_phone: Yup.string().trim().max(30, "Use 30 characters or fewer"),
   reason: changeReasonRule,
 });
+
+// A text that may be null in the database, for a text box.
+function orEmpty(value: string | null): string {
+  if (value === null) {
+    return "";
+  }
+  return value;
+}
 
 function getInitialValues(settings: RentalSettings): SettingsFormValues {
   return {
@@ -73,6 +117,12 @@ function getInitialValues(settings: RentalSettings): SettingsFormValues {
     fine_admin_fee: String(settings.fine_admin_fee),
     agreement_version: settings.agreement_version,
     agreement_text: settings.agreement_text,
+    gst_rate: String(settings.gst_rate),
+    business_name: settings.business_name,
+    business_abn: orEmpty(settings.business_abn),
+    business_address: orEmpty(settings.business_address),
+    business_email: orEmpty(settings.business_email),
+    business_phone: orEmpty(settings.business_phone),
     reason: "",
   };
 }
@@ -96,10 +146,16 @@ export function RentalSettingsForm({ settings, onSaved }: RentalSettingsFormProp
           fine_admin_fee: Number(values.fine_admin_fee),
           agreement_version: values.agreement_version.trim(),
           agreement_text: values.agreement_text.trim(),
+          gst_rate: Number(values.gst_rate),
+          business_name: values.business_name.trim(),
+          business_abn: emptyToNull(cleanAbn(values.business_abn)),
+          business_address: emptyToNull(values.business_address),
+          business_email: emptyToNull(values.business_email),
+          business_phone: emptyToNull(values.business_phone),
         },
         values.reason,
       );
-      toast.success("Rental fees and agreement saved");
+      toast.success("Pricing settings saved");
       onSaved();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -170,6 +226,30 @@ export function RentalSettingsForm({ settings, onSaved }: RentalSettingsFormProp
             </FieldGroup>
           </InfoCard>
 
+          <InfoCard title="Business and tax">
+            <FieldGroup className="gap-4">
+              <p className="text-sm text-muted-foreground">
+                Shown on receipts and tax invoices. A tax invoice can only be issued once the ABN is
+                filled in. Prices include GST.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField name="business_name" label="Business name" />
+                <TextField name="business_abn" label="ABN" placeholder="11 digits" />
+                <TextField name="business_email" label="Email (optional)" type="email" />
+                <TextField name="business_phone" label="Phone (optional)" type="tel" />
+              </div>
+              <TextField name="business_address" label="Address (optional)" />
+              <div className="sm:max-w-xs">
+                <TextField
+                  name="gst_rate"
+                  label="GST rate (%)"
+                  type="number"
+                  description="10 in Australia. Used for new invoices and receipts."
+                />
+              </div>
+            </FieldGroup>
+          </InfoCard>
+
           <InfoCard title="Save changes">
             <FieldGroup className="gap-4">
               <p className="text-sm text-muted-foreground">
@@ -179,7 +259,7 @@ export function RentalSettingsForm({ settings, onSaved }: RentalSettingsFormProp
               <ChangeReasonField />
               <div>
                 <Button type="submit" disabled={formik.isSubmitting || !formik.dirty}>
-                  {formik.isSubmitting ? "Saving..." : "Save fees and agreement"}
+                  {formik.isSubmitting ? "Saving..." : "Save settings"}
                 </Button>
               </div>
             </FieldGroup>

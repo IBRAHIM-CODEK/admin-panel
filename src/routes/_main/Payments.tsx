@@ -97,7 +97,7 @@ function PaymentsPage() {
               <TableHead>Method</TableHead>
               <TableHead className="text-right">Amount</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Reference</TableHead>
+              <TableHead>Receipt</TableHead>
               <ArrowColumnHead />
             </TableRow>
           </TableHeader>

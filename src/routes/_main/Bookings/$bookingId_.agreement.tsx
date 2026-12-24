@@ -10,10 +10,13 @@
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { PrinterIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
+import {
+  DocumentLine as Line,
+  DocumentSection as Section,
+  PrintableDocument,
+} from "@/components/shared/PrintableDocument";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, formatDay, formatMoney } from "@/lib/format";
 import { requirePermission } from "@/lib/routeGuards";
@@ -56,25 +59,6 @@ async function loadAgreement(bookingId: string): Promise<AgreementData> {
     fetchOrNull(() => fetchCarById(booking.car_id)),
   ]);
   return { booking: booking, settings: settings, customer: customer, car: car };
-}
-
-// One "label: value" line of the agreement.
-function Line({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex gap-2 py-1">
-      <dt className="w-44 shrink-0 text-muted-foreground print:text-gray-600">{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-1 break-inside-avoid">
-      <h2 className="border-b pb-1 font-semibold">{title}</h2>
-      <dl className="text-sm">{children}</dl>
-    </section>
-  );
 }
 
 function orNotRecorded(value: string | null): string {
@@ -195,18 +179,10 @@ function AgreementPage() {
   }
 
   return (
-    <article className="mx-auto flex w-full max-w-3xl flex-col gap-6 print:max-w-none print:text-black">
-      <PageHeader
-        title={`Rental agreement · ${booking.booking_number}`}
-        description={`Flux car rental · terms version ${settings.agreement_version}`}
-        actions={
-          <Button onClick={() => window.print()} data-print-hide>
-            <PrinterIcon data-icon="inline-start" />
-            Print
-          </Button>
-        }
-      />
-
+    <PrintableDocument
+      title={`Rental agreement · ${booking.booking_number}`}
+      description={`${settings.business_name} · terms version ${settings.agreement_version}`}
+    >
       <Section title="Customer">
         <Line label="Name" value={customerName} />
         <Line label="Email" value={customerEmail} />
@@ -257,6 +233,6 @@ function AgreementPage() {
       </section>
 
       {signature}
-    </article>
+    </PrintableDocument>
   );
 }

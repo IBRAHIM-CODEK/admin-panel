@@ -21,6 +21,12 @@ export const PAYMENT_METHOD_OPTIONS: SelectOption[] = [
   { value: "bank_transfer", label: "Bank transfer" },
 ];
 
+// Rental and extra charges can also be paid from the deposit held.
+export const DEPOSIT_METHOD_OPTION: SelectOption = {
+  value: "deposit",
+  label: "From the deposit",
+};
+
 // When recording a payment: is the money already in?
 export const PAYMENT_STATUS_OPTIONS: SelectOption[] = [
   { value: "paid", label: "Paid" },

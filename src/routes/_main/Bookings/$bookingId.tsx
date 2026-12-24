@@ -12,6 +12,7 @@ import { BookingActions } from "@/features/bookings/BookingActions";
 import { BookingChargesCard } from "@/features/bookings/BookingChargesCard";
 import { BookingInspectionsCard } from "@/features/bookings/BookingInspectionsCard";
 import { BookingMoneyCard } from "@/features/bookings/BookingMoneyCard";
+import { BookingInvoicesCard } from "@/features/bookings/BookingInvoicesCard";
 import { BookingPaymentsCard } from "@/features/bookings/BookingPaymentsCard";
 import { BookingRentalCard } from "@/features/bookings/BookingRentalCard";
 import { DriverProblemNotice } from "@/features/bookings/DriverProblemNotice";
@@ -23,9 +24,10 @@ import { useHasPermission } from "@/store/hooks";
 import { fetchBookingById } from "@/services/bookingsService";
 import type { BookingRow } from "@/services/bookingsService";
 import { fetchCarById } from "@/services/carsService";
+import { fetchInvoicesForBooking } from "@/services/invoicesService";
 import { fetchPaymentsForBooking } from "@/services/paymentsService";
 import { fetchCharges, fetchDriverProblem, fetchInspections } from "@/services/rentalService";
-import type { BookingCharge, BookingInspection, Payment } from "@/types/database";
+import type { BookingCharge, BookingInspection, Invoice, Payment } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
 
 export const Route = createFileRoute("/_main/Bookings/$bookingId")({
@@ -37,6 +39,8 @@ export const Route = createFileRoute("/_main/Bookings/$bookingId")({
 interface BookingPageData {
   booking: BookingRow;
   payments: Payment[];
+  // Tax invoices (empty without "payments.read").
+  invoices: Invoice[];
   inspections: BookingInspection[];
   charges: BookingCharge[];
   // Why the customer can't take the car yet (licence, age...), or null.
@@ -67,14 +71,26 @@ async function fetchPaymentsIfAllowed(
   return fetchPaymentsForBooking(bookingId);
 }
 
+// An admin without "payments.read" gets an empty list.
+async function fetchInvoicesIfAllowed(
+  bookingId: string,
+  canSeePayments: boolean,
+): Promise<Invoice[]> {
+  if (!canSeePayments) {
+    return [];
+  }
+  return fetchInvoicesForBooking(bookingId);
+}
+
 async function loadBookingPage(
   bookingId: string,
   canSeePayments: boolean,
 ): Promise<BookingPageData> {
   // Start both requests at the same time and wait for both.
-  const [booking, payments, inspections, charges] = await Promise.all([
+  const [booking, payments, invoices, inspections, charges] = await Promise.all([
     fetchBookingById(bookingId),
     fetchPaymentsIfAllowed(bookingId, canSeePayments),
+    fetchInvoicesIfAllowed(bookingId, canSeePayments),
     fetchInspections(bookingId),
     fetchCharges(bookingId),
   ]);
@@ -92,6 +108,7 @@ async function loadBookingPage(
   return {
     booking: booking,
     payments: payments,
+    invoices: invoices,
     inspections: inspections,
     charges: charges,
     driverProblem: driverProblem,
@@ -229,6 +246,14 @@ function BookingDetailsPage() {
           booking={booking}
           payments={payments}
           money={money}
+          onChanged={() => void reloadPage()}
+        />
+      )}
+
+      {money !== null && (
+        <BookingInvoicesCard
+          booking={booking}
+          invoices={pageData.invoices}
           onChanged={() => void reloadPage()}
         />
       )}

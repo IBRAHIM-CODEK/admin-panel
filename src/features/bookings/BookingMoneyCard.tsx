@@ -36,6 +36,7 @@ function PaidSoFar({ money }: PaidSoFarProps) {
         <span className={owedClassName}>{formatMoney(owedAmount)}</span>
       </DetailItem>
       <DetailItem label="Deposit taken">{formatMoney(money.depositTaken)}</DetailItem>
+      <DetailItem label="Deposit still held">{formatMoney(money.depositHeld)}</DetailItem>
       <DetailItem label="Extra charges due">{formatMoney(money.chargesDue)}</DetailItem>
       <DetailItem label="Extra charges paid">{formatMoney(money.extraCharges)}</DetailItem>
       <DetailItem label="Charges still owed">

@@ -15,6 +15,7 @@ import {
   getPaymentBookingNumber,
   getPaymentCustomerName,
   getPaymentDate,
+  getPaymentMethodLabel,
 } from "./paymentText";
 
 interface PaymentTableRowProps {
@@ -48,12 +49,15 @@ export function PaymentTableRow({ payment, canOpenBooking }: PaymentTableRowProp
       {bookingCell}
       <TableCell>{getPaymentCustomerName(payment)}</TableCell>
       <TableCell>{formatLabel(payment.kind)}</TableCell>
-      <TableCell>{formatLabel(payment.method)}</TableCell>
+      <TableCell>{getPaymentMethodLabel(payment)}</TableCell>
       <TableCell className="text-right tabular-nums">{formatPaymentAmount(payment)}</TableCell>
       <TableCell>
         <StatusBadge value={payment.status} />
       </TableCell>
-      <TableCell className="text-muted-foreground">{showValue(payment.reference)}</TableCell>
+      <TableCell>
+        <div>{showValue(payment.receipt_number)}</div>
+        <div className="text-xs text-muted-foreground">{showValue(payment.reference)}</div>
+      </TableCell>
     </>
   );
 

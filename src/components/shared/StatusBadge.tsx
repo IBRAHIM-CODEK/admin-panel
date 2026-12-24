@@ -27,6 +27,7 @@ const STATUS_COLOURS: Record<string, string> = {
   paid: GREEN,
   confirmed: GREEN,
   charged: GREEN,
+  issued: GREEN,
 
   pending: AMBER,
   open: AMBER,
