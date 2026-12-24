@@ -141,6 +141,10 @@ export type CarCategory = "economy" | "compact" | "midsize" | "suv" | "van" | "l
 export type CarTransmission = "automatic" | "manual";
 export type CarFuelType = "petrol" | "diesel" | "hybrid" | "electric";
 
+export type CarInsuranceCover = "comprehensive" | "third_party_fire_theft" | "third_party_property";
+
+export type CarRegistrationState = "ACT" | "NSW" | "NT" | "QLD" | "SA" | "TAS" | "VIC" | "WA";
+
 export interface Car {
   id: string;
   plate_number: string;
@@ -162,6 +166,19 @@ export interface Car {
   // Dates like "2027-03-01", or null if not entered.
   registration_expiry: string | null;
   insurance_expiry: string | null;
+  // Insurance details (all optional).
+  insurance_provider: string | null;
+  insurance_policy_number: string | null;
+  insurance_cover: CarInsuranceCover | null;
+  // What the business pays towards a claim, in dollars.
+  insurance_excess: number | null;
+  // Australian state or territory, e.g. "NSW".
+  registration_state: CarRegistrationState | null;
+  // When the next service is due, by date and/or odometer.
+  next_service_due_date: string | null;
+  next_service_due_km: number | null;
+  // Worked out by the database: odometer within 1000 km of the service.
+  service_due_by_km: boolean;
   // Photo for the customer website (https only).
   image_url: string | null;
   created_at: string;
@@ -316,7 +333,9 @@ export interface ComplaintStaff {
   can_resolve: boolean;
 }
 
-export type AdminNotificationKind = "complaint_assigned";
+// complaint_assigned: a complaint was assigned to you
+// expiry_reminder: a car's registration, insurance or service is due
+export type AdminNotificationKind = "complaint_assigned" | "expiry_reminder";
 
 // A message for one admin, shown in the bell (table: admin_notifications).
 export interface AdminNotification {
@@ -326,6 +345,8 @@ export interface AdminNotification {
   title: string;
   body: string;
   complaint_id: string | null;
+  // The car a reminder is about.
+  car_id: string | null;
   actor_id: string | null;
   read_at: string | null;
   created_at: string;

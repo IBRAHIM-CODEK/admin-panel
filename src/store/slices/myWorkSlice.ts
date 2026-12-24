@@ -9,6 +9,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { countMyOpenComplaints } from "@/services/complaintsService";
 import {
+  sendExpiryReminders,
   countMyUnreadNotifications,
   fetchMyNotifications,
 } from "@/services/adminNotificationsService";
@@ -31,6 +32,9 @@ export interface LoadMyWorkArgs {
   myAdminId: string;
   // Admins without "complaints.read" have no complaints to count.
   canSeeComplaints: boolean;
+  // Also send any due registration / insurance / service reminders
+  // first (see sendExpiryReminders). Done about once an hour.
+  sendReminders: boolean;
 }
 
 // Load all three numbers at once.
@@ -38,6 +42,15 @@ export const loadMyWork = createAsyncThunk("myWork/load", async (args: LoadMyWor
   let openComplaintCount = 0;
   if (args.canSeeComplaints) {
     openComplaintCount = await countMyOpenComplaints(args.myAdminId);
+  }
+  if (args.sendReminders) {
+    // A failed reminder check must not hide the bell, so it is ignored
+    // here; the next refresh tries again.
+    try {
+      await sendExpiryReminders();
+    } catch {
+      // ignored on purpose
+    }
   }
   const notifications = await fetchMyNotifications();
   const unreadCount = await countMyUnreadNotifications();

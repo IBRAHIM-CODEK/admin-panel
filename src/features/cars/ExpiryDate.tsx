@@ -4,9 +4,7 @@
 // ---------------------------------------------------------------------
 import { Badge } from "@/components/ui/badge";
 import { daysUntil, formatDay } from "@/lib/format";
-
-// Start warning this many days before the date.
-const WARN_DAYS_BEFORE = 30;
+import { EXPIRY_WARNING_DAYS } from "./carExpiry";
 
 interface ExpiryDateProps {
   // A calendar day like "2027-03-01", or null if not entered.
@@ -27,7 +25,7 @@ export function ExpiryDate({ day }: ExpiryDateProps) {
         Expired
       </Badge>
     );
-  } else if (daysLeft <= WARN_DAYS_BEFORE) {
+  } else if (daysLeft <= EXPIRY_WARNING_DAYS) {
     warning = (
       <Badge variant="secondary" className="bg-amber-500/15 text-amber-300">
         {daysLeft} days left
