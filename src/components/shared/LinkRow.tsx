@@ -18,7 +18,6 @@ import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { shouldRowHandleClick } from "./rowClicks";
 
 interface LinkRowProps {
-  // The page to open, e.g. "/Users/1234".
   href: string;
   children: ReactNode;
 }

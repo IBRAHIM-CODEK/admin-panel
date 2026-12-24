@@ -1,6 +1,3 @@
-// ---------------------------------------------------------------------
-// All users page: searchable, filterable, paginated table of customers.
-// ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
@@ -42,7 +39,6 @@ export const Route = createFileRoute("/_main/Users/")({
   component: UsersPage,
 });
 
-// Number of columns in the table (used by the loading / empty rows).
 const COLUMN_COUNT = 7;
 
 function UsersPage() {
@@ -60,7 +56,6 @@ function UsersPage() {
     void dispatch(loadUsers(filters));
   }
 
-  // Decide what goes in the table body.
   let tableBody;
   if (loadStatus === "loading" && rows.length === 0) {
     tableBody = <TableLoadingRows columns={COLUMN_COUNT} />;

@@ -47,6 +47,7 @@ import { formatDateTime, formatLabel } from "@/lib/format";
 import { getAdminDisplayName } from "@/features/admins/adminText";
 import { supabase } from "@/lib/supabaseClient";
 import type { MyTemporaryAccess } from "@/services/adminProfileService";
+import { Button } from "../ui/button";
 
 interface NavItem {
   title: string;
@@ -278,17 +279,13 @@ export function AppSidebar() {
       {/* The brand. When the sidebar is collapsed to icons only the "F" mark
           shows, lined up with the icons below it. */}
       <SidebarHeader className="py-3">
-        <div className="flex h-8 items-center gap-2 px-2 group-data-[collapsible=icon]:px-1">
-          <span
-            aria-hidden="true"
-            className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground"
-          >
-            F
-          </span>
-          <span className="truncate text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-            Flux
-          </span>
-        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-12 group-data-[collapsible=icon]:size-8"
+        >
+          <img src="/favicon.png" alt="Home" className="size-full object-contain" />
+        </Button>
       </SidebarHeader>
 
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">

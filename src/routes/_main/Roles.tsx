@@ -301,11 +301,13 @@ function RolesPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <RolesTable
-          roles={roles}
-          selectedRole={selectedRole}
-          onSelectRole={(role) => setSelectedRoleId(role.id)}
-        />
+        <div className="lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+          <RolesTable
+            roles={roles}
+            selectedRole={selectedRole}
+            onSelectRole={(role) => setSelectedRoleId(role.id)}
+          />
+        </div>
         {permissionsCard}
       </div>
 
