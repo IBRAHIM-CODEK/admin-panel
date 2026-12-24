@@ -20,6 +20,7 @@ import {
 import { useAppSelector } from "@/store/hooks";
 import type { AdminNotification } from "@/types/database";
 import { useReloadMyWork } from "./useRefreshMyWork";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Above this the badge shows "9+".
 const MAX_BADGE_NUMBER = 9;
@@ -109,20 +110,28 @@ export function NotificationBell() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        aria-label={label}
-        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}
-      >
-        <BellIcon />
-        {unreadCount > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums"
-          >
-            {getBadgeText(unreadCount)}
-          </span>
-        )}
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              aria-label={label}
+              className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}
+            />
+          }
+        >
+          <BellIcon />
+          {unreadCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums"
+            >
+              {getBadgeText(unreadCount)}
+            </span>
+          )}
+        </TooltipTrigger>
+        <TooltipContent side="left">Your messages</TooltipContent>
+      </Tooltip>
+
       <PopoverContent align="end" className="w-80 gap-2">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-medium">Messages</h2>

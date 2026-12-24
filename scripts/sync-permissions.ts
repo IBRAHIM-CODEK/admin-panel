@@ -174,25 +174,19 @@ function printChanges(previousSyncCount: number, oldKeys: string[] | null): void
   const newKeys: string[] = PERMISSIONS.map((permission) => permission.key);
 
   if (previousSyncCount === 0) {
-    console.log(`  First sync: ${newKeys.length} permissions.`);
     return;
   }
   if (oldKeys === null) {
-    console.log("  The last sync file has no keys line, so added and removed");
-    console.log("  permissions cannot be listed this time.");
     return;
   }
 
   const added = newKeys.filter((key) => !oldKeys.includes(key));
   const removed = oldKeys.filter((key) => !newKeys.includes(key));
   if (added.length > 0) {
-    console.log("  Added:   " + added.join(", "));
   }
   if (removed.length > 0) {
-    console.log("  Removed: " + removed.join(", "));
   }
   if (added.length === 0 && removed.length === 0) {
-    console.log("  Updated groups or descriptions.");
   }
 }
 
@@ -222,7 +216,6 @@ function main(): void {
       "\n",
     );
     if (withoutKeysLine(oldSql) === withoutKeysLine(newSql)) {
-      console.log(`Permissions are already in sync (${lastSyncFile}). Nothing to do.`);
       return;
     }
     oldKeys = readKeysLine(oldSql);
@@ -240,10 +233,7 @@ function main(): void {
 
   const fileName = timestamp + FILE_SUFFIX;
   writeFileSync(join(MIGRATIONS_DIR, fileName), newSql);
-
-  console.log(`Wrote supabase/migrations/${fileName}`);
   printChanges(syncFiles.length, oldKeys);
-  console.log("Commit it with your change, then apply it (see supabase/README.md).");
 }
 
 main();

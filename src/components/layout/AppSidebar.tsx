@@ -48,6 +48,7 @@ import { getAdminDisplayName } from "@/features/admins/adminText";
 import { supabase } from "@/lib/supabaseClient";
 import type { MyTemporaryAccess } from "@/services/adminProfileService";
 import { Button } from "../ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 interface NavItem {
   title: string;
@@ -279,13 +280,24 @@ export function AppSidebar() {
       {/* The brand. When the sidebar is collapsed to icons only the "F" mark
           shows, lined up with the icons below it. */}
       <SidebarHeader className="py-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-12 group-data-[collapsible=icon]:size-8"
-        >
-          <img src="/favicon.png" alt="Home" className="size-full object-contain" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={(props) => (
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon"
+                className="size-12 group-data-[collapsible=icon]:size-8"
+                onClick={() => {
+                  void navigate({ to: "/" });
+                }}
+              >
+                <img src="/favicon.png" alt="Home" className="size-full object-contain" />
+              </Button>
+            )}
+          />
+          <TooltipContent side="right">Go to Home</TooltipContent>
+        </Tooltip>
       </SidebarHeader>
 
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
