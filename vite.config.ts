@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { contentSecurityPolicy } from "./contentSecurityPolicy.ts";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -41,5 +42,6 @@ export default defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    contentSecurityPolicy(),
   ]),
 });

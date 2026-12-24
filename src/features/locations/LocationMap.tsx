@@ -33,6 +33,10 @@ export function LocationMap({ label, latitude, longitude }: LocationMapProps) {
         src={embedUrl}
         className="h-72 w-full rounded-2xl border"
         loading="lazy"
+        // Security fix P-6 (docs/security-review.md): don't tell
+        // OpenStreetMap which admin page (and record) the map is on.
+        // (A sandbox was tried too, but it stops the map tiles loading.)
+        referrerPolicy="no-referrer"
       />
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>
