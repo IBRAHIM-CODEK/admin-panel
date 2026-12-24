@@ -53,3 +53,4 @@ function GlobalNotFound() {
 //Improve the deletion in the system, don't delete anything permanently from the database.
 //Add tooltips and guidance components for any interaction in the system so the user of the system knows what happens or will happen when this operation is performed
 //Be a senior professional penetration tester and penetrate the system. Make it iterative, what I mean by this is, first find all of the causes and vulnerbilities in iterative manner and then go towards the solution. After penetration, record and report the causes. After that fix the causes and then report how did you fix the causes.
+//I have added the Reports and Analytics Tab in the sidebar. Make those pages accordingly and refactor the home page to exclude things that are not needed now due to existance of these two pages
