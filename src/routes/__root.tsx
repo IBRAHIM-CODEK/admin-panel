@@ -32,3 +32,22 @@ function GlobalNotFound() {
     </div>
   );
 }
+//Some things for you to add in the system:
+//Handover and return inspections	Odometer out/in and a maintenance "inspection" type only
+//Rental agreement	Nothing found
+//Invoices, receipts and tax	Payment records only
+//Automatic extra charges	Manual extra_charge entries
+//Flexible pricing	Daily rate and discount
+//Licence expiry checks	Nothing found for customers
+//Traffic fines	Nothing found
+//Expiry alerts	Partial: ExpiryDate.tsx shows a warning for car registration and insurance, but I found no reminders
+//Reports and exports	Partial: dashboard charts, including revenue, but I found no CSV export or utilisation report
+//Add functionality to add workers and their details. Other than admins and supports. Categorize them by branch. What operation do the perform on their job on that branch? Whether they are a permanent employee or a contractural and so on.
+//Add more details for car management. Like insurance things
+//Add more details and finer control/management for payments. Currently, it is just a generic CRUD or approve reject.
+//Add more details and finer control/management for branches. Currently, it is just a generic CRUD. I want you to actually add things that car rental systems do for handling branches.
+//Add reports and anaytics. Relating to finance and growth of the busines. The reports and analytics should be in much detail and should be exportable in CSV or XLSX
+//Add and improve the admin and other roles like support control/management
+//Improve the deletion in the system, don't delete anything permanently from the database.
+//Add tooltips and guidance components for any interaction in the system so the user of the system knows what happens or will happen when this operation is performed
+//Be a senior professional penetration tester and penetrate the system. After penetration, record and report the causes. After that fix the causes
