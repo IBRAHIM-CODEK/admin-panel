@@ -156,6 +156,24 @@ function ComplaintDetails({
     );
   }
 
+  // The booking a customer complained about on the website, linked to
+  // its page, with where the rental stands (e.g. Active: car is out).
+  let bookingLink = <span>—</span>;
+  if (complaint.booking !== null && complaint.booking_id !== null) {
+    bookingLink = (
+      <span className="flex flex-wrap items-center gap-2">
+        <Link
+          to="/Bookings/$bookingId"
+          params={{ bookingId: complaint.booking_id }}
+          className="hover:underline"
+        >
+          {complaint.booking.booking_number}
+        </Link>
+        <StatusBadge value={complaint.booking.status} />
+      </span>
+    );
+  }
+
   // The customer who made the complaint, linked to their page.
   let reporter = <span>Staff (no customer)</span>;
   if (complaint.user !== null && complaint.user_id !== null) {
@@ -257,6 +275,7 @@ function ComplaintDetails({
             <StatusBadge value={complaint.priority} />
           </DetailItem>
           <DetailItem label="Car">{carLink}</DetailItem>
+          <DetailItem label="Booking">{bookingLink}</DetailItem>
           <DetailItem label="Reported by">{reporter}</DetailItem>
           <DetailItem label="Contact">{contact}</DetailItem>
           <DetailItem label="Assigned to">{assignedTo}</DetailItem>
