@@ -3,6 +3,7 @@
 // status and write the resolution note (what was done).
 // Only shown to the assignee (with "complaints.resolve") and the super
 // admin. "Resolved" needs a resolution note; the database checks this.
+// Saving "Resolved" or "Closed" also unassigns the complaint.
 // ---------------------------------------------------------------------
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -12,7 +13,7 @@ import { SelectField, TextareaField } from "@/components/form/FormFields";
 import { ChangeReasonField } from "@/components/form/ChangeReasonField";
 import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
-import { updateComplaintWork } from "@/services/complaintsService";
+import { FINISHED_COMPLAINT_STATUSES, updateComplaintWork } from "@/services/complaintsService";
 import type { ComplaintRow } from "@/services/complaintsService";
 import type { ComplaintStatus } from "@/types/database";
 import { COMPLAINT_STATUS_OPTIONS } from "./complaintOptions";
@@ -70,24 +71,37 @@ export function ComplaintWorkForm({ complaint, onSaved }: ComplaintWorkFormProps
       onSubmit={handleSubmit}
       enableReinitialize
     >
-      {(formik) => (
-        <Form noValidate className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField name="status" label="Status" options={COMPLAINT_STATUS_OPTIONS} />
-          </div>
-          <TextareaField
-            name="resolution_note"
-            label="Resolution note"
-            placeholder="What was done, e.g. 'Refunded one day and had the AC regassed.'"
-          />
-          <ChangeReasonField />
-          <div>
-            <Button type="submit" disabled={formik.isSubmitting || !formik.dirty}>
-              {formik.isSubmitting ? "Saving..." : "Save"}
-            </Button>
-          </div>
-        </Form>
-      )}
+      {(formik) => {
+        // Warn that finishing it takes it off the assignee's list.
+        const isFinishingNow =
+          formik.values.status !== complaint.status &&
+          FINISHED_COMPLAINT_STATUSES.includes(formik.values.status);
+
+        return (
+          <Form noValidate className="flex flex-col gap-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField name="status" label="Status" options={COMPLAINT_STATUS_OPTIONS} />
+            </div>
+            {isFinishingNow && (
+              <p className="text-sm text-muted-foreground">
+                Saving this finishes the complaint: it is unassigned and leaves the assignee's list.
+                The history keeps who finished it.
+              </p>
+            )}
+            <TextareaField
+              name="resolution_note"
+              label="Resolution note"
+              placeholder="What was done, e.g. 'Refunded one day and had the AC regassed.'"
+            />
+            <ChangeReasonField />
+            <div>
+              <Button type="submit" disabled={formik.isSubmitting || !formik.dirty}>
+                {formik.isSubmitting ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </Form>
+        );
+      }}
     </Formik>
   );
 }

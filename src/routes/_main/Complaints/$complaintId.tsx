@@ -28,7 +28,11 @@ import { useComplaintStaff } from "@/features/complaints/useComplaintStaff";
 import { useReloadMyWork } from "@/features/myWork/useRefreshMyWork";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, showValue } from "@/lib/format";
-import { deleteComplaint, fetchComplaintById } from "@/services/complaintsService";
+import {
+  deleteComplaint,
+  fetchComplaintById,
+  FINISHED_COMPLAINT_STATUSES,
+} from "@/services/complaintsService";
 import type { ComplaintRow } from "@/services/complaintsService";
 import type { ComplaintStaff } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
@@ -204,6 +208,9 @@ function ComplaintDetails({
   let notMineText = "Assign this complaint to someone so they can work on it.";
   if (complaint.assigned_admin_id !== null) {
     notMineText = `Only ${getStaffName(complaint.assigned_admin_id)}, who it is assigned to, can change the status and contact the customer.`;
+  } else if (FINISHED_COMPLAINT_STATUSES.includes(complaint.status)) {
+    notMineText =
+      "This complaint is finished, so it isn't assigned to anyone. To reopen it, assign it to someone; they can then change the status.";
   }
 
   let canNotifyCustomer = false;

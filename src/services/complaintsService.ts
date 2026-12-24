@@ -55,6 +55,10 @@ const COMPLAINT_SELECT = "*, car:cars(plate_number), user:users(full_name, email
 // Complaints that still need work.
 export const OPEN_COMPLAINT_STATUSES: ComplaintStatus[] = ["open", "in_progress"];
 
+// Finished complaints. Saving one of these statuses also unassigns the
+// complaint (the database does it), so it leaves the assignee's list.
+export const FINISHED_COMPLAINT_STATUSES: ComplaintStatus[] = ["resolved", "closed"];
+
 // Load one page of complaints that match the filters.
 // myAdminId is needed for the "Assigned to me" filter.
 export async function fetchComplaints(
