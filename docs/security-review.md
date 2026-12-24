@@ -32,7 +32,7 @@ checked with `pnpm audit`.
 | --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | P-1 | Medium   | Privileged checks ran before the permission check on new rows: any signed-in customer could use up receipt and refund numbers and learn things from error messages |
 | P-2 | Medium   | Adding an admin with a customer's email took over the customer's login                                                                                             |
-| P-3 | Low      | Search text was pasted into database filters unescaped                                                                                                             |
+| P-3 | None     | Search text in database filters: a false alarm, see below                                                                                                          |
 | P-4 | Low      | No Content Security Policy                                                                                                                                         |
 | P-5 | Low      | `create-admin` sent raw database errors back                                                                                                                       |
 | P-6 | Info     | The map sent the admin page's address to OpenStreetMap                                                                                                             |
@@ -72,16 +72,17 @@ customer asking to be "added") would change the customer's password and turn
 their login into an admin login, including any session already open in the
 customer app.
 
-### P-3 Search text pasted into database filters (Low)
+### P-3 Search text in database filters (false alarm)
 
-**Cause.** Eight search boxes built the filter by pasting the text in, e.g.
-`` `full_name.ilike.%${search}%,email.ilike.%${search}%` ``. Commas and
-brackets have a meaning in that filter language.
+**Suspected cause.** Eight search boxes build their filter by putting the
+text in, e.g. `` `full_name.ilike.%${search}%,email.ilike.%${search}%` ``.
+Commas and brackets have a meaning in that filter language, so typed text
+could break the search or add conditions of its own.
 
-**What could happen.** Typing `Smith, John` broke the search with an error,
-and crafted text could add conditions of its own. Row Level Security still
-limited what could be seen, so no data leaked, but input should never change
-the shape of a query.
+**Checked:** every one of them first passes the text through
+`cleanSearchText()` (`src/lib/format.ts`), which replaces commas, brackets,
+`%`, `*` and backslashes with spaces. Typing `Smith, John` searches for
+`Smith  John`; nothing can change the filter. No change needed.
 
 ### P-4 No Content Security Policy (Low)
 
@@ -149,4 +150,79 @@ These attacks were tried and failed, so no change was needed:
 
 ## How each problem was fixed
 
-_Filled in below as each fix lands._
+### P-1 fixed: check the permission first
+
+Migration `20261225000800_check_permission_before_insert.sql` adds one more
+`before insert` trigger, `a0_check_insert_permission`, to each of the ten
+tables. Triggers of the same kind run in name order, so it runs before all
+the others. It checks the same permission as the table's insert policy
+(`payments.write` for payments, and so on) and refuses with
+"You don't have permission to add this." before any privileged trigger runs.
+It runs with the caller's rights, so our own database functions (which run
+as the owner and check permissions themselves), migrations, the seed and the
+service role are not affected, just as they are not affected by Row Level
+Security.
+
+**Retest.** The same 25 refused payments by a customer now leave the receipt
+number where it was (46 before, 46 after; it was 71). Every customer,
+suspended and archived admin insert into the ten tables gets the one generic
+message. All 16 existing database test suites still pass (531 checks).
+
+### P-2 fixed: never reuse a customer's login
+
+`create-admin` now looks the email's login up in `users` (customers) before
+reusing it, and refuses with "This email is a customer's login for the Flux
+app. Use a different email for the admin." The password is never touched.
+If either lookup (admins or customers) fails, it stops instead of carrying
+on, so an error can't lead to changing a password it couldn't check.
+
+**Retest.** The function's unit tests gained three cases (a customer's email
+is refused and the password is not changed; a failed customer lookup stops;
+a failed admin lookup stops). All 22 pass. **Not live yet:** the function on
+the Supabase project changes only when it is deployed again.
+
+### P-3: no change (false alarm, see above)
+
+### P-4 fixed: a Content Security Policy
+
+`contentSecurityPolicy.ts` (a small Vite plugin) adds a policy to
+`index.html` when the app is built. Scripts may only come from the app's own
+files (no inline scripts, no `eval`), data may only be sent to the app and
+its Supabase project, frames only from OpenStreetMap, and plugins (`object`)
+not at all. It is left out of the dev server, which needs an inline script
+for hot reload.
+
+**Retest** on the built app: Home, Car locations (with the map), Analytics
+(charts) and Reports all work with no policy errors, and the Excel export's
+lazily loaded code still builds a file. A script injected into the page did
+not run, and a request to another site was blocked.
+
+**Still to do on the host** (a `<meta>` policy can't do it): send the header
+`Content-Security-Policy: frame-ancestors 'none'` so other sites can't show
+the panel in a frame (clickjacking).
+
+### P-5 fixed: no database messages to the caller
+
+When reading the caller's own admin row fails, `create-admin` now answers
+"Could not check your account. Please try again." and writes the database's
+message to the function's log instead. The two new lookups in P-2 do the same.
+
+### P-6 fixed: no referrer for the map
+
+The map `<iframe>` has `referrerPolicy="no-referrer"`, so OpenStreetMap no
+longer learns which admin page or record it is shown on. A sandbox was tried
+as well, but it stops the map tiles loading, so it was left off.
+
+### P-7: for the owner to decide
+
+The dashboard settings listed under P-7 change the live Supabase project, so
+they were not changed. They are worth turning on, MFA for admins first.
+
+## Round 3: the attacks again, after the fixes
+
+Every round 2 attack was run again against the fixed migrations. Nothing
+got through that shouldn't: 0 unexpected results. The only results left are
+the ones that are meant to work (support editing complaints and car queries,
+which its role allows; suspended and archived admins seeing their own admin
+row; a viewer using the read-only booking and complaint helpers its role
+allows).
