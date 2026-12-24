@@ -9,10 +9,17 @@
 // Each one reads its value and error from Formik with useField(name),
 // and shows the error under the input once the field has been touched.
 // ---------------------------------------------------------------------
+import { useState } from "react";
 import { useField } from "formik";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { SelectOption } from "@/types/options";
 
@@ -64,26 +71,55 @@ interface SelectFieldProps {
   disabled?: boolean;
 }
 
+// Radix does not allow <SelectItem value="">, so empty values are mapped to this.
+const EMPTY_VALUE = "__empty__";
+const SELECT_PLACEHOLDER = "Select an option";
+
 export function SelectField({ name, label, options, disabled = false }: SelectFieldProps) {
-  const [field, meta] = useField<string>(name);
+  const [field, meta, helpers] = useField<string>(name);
+  const [open, setOpen] = useState(false);
   const showError = meta.touched === true && meta.error !== undefined;
+  const selected = options.find((option) => option.value === field.value);
 
   return (
     <Field data-invalid={showError}>
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <NativeSelect
-        id={name}
-        className="w-full"
+      <Select
+        name={name}
         disabled={disabled}
-        aria-invalid={showError}
-        {...field}
+        open={open}
+        onOpenChange={setOpen}
+        value={selected ? selected.value || EMPTY_VALUE : ""}
+        onValueChange={(value: string | null) => {
+          if (value === null) return;
+          void helpers.setValue(value === EMPTY_VALUE ? "" : value);
+        }}
       >
-        {options.map((option) => (
-          <NativeSelectOption key={option.value} value={option.value}>
-            {option.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+        <SelectTrigger
+          id={name}
+          className="w-full cursor-pointer gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-invalid={showError}
+          onBlur={() => {
+            // Focus moving into the open list is not a real blur.
+            if (!open) void helpers.setTouched(true);
+          }}
+        >
+          <SelectValue placeholder={SELECT_PLACEHOLDER}>
+            {selected?.label ?? SELECT_PLACEHOLDER}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem
+              key={option.value}
+              value={option.value || EMPTY_VALUE}
+              className="cursor-pointer gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {showError && <FieldError>{meta.error}</FieldError>}
     </Field>
   );

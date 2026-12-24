@@ -133,7 +133,7 @@ function BranchesPage() {
     <>
       <PageHeader
         title="Branches"
-        description="Where customers pick up and return cars."
+        description="Where customers pick up and return cars. Click on the row to edit."
         actions={actions}
       />
 
