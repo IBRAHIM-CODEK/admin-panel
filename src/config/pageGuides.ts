@@ -120,7 +120,35 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
     ],
     tips: [
       "A customer whose licence has expired, or who is too young, can't be handed a car.",
+      "The Website card shows when they signed up and were last seen on the website, and what they did there.",
+      "Status controls the website too: Suspended puts the account on hold (they can look and cancel, not book), Banned closes it.",
       NOTHING_IS_DELETED,
+    ],
+  },
+
+  "/_main/WebsiteActivity": {
+    intro: "What customers do on the customer website, newest first.",
+    actions: [
+      {
+        label: "Filter by what they did",
+        result: "Shows only sign-ups, booking requests, cancellations and so on.",
+      },
+      {
+        label: "Customer name",
+        result: "Opens the customer's page, where you can change their status.",
+      },
+      {
+        label: "Open booking",
+        result: "Opens the booking the activity is about, to confirm or cancel it.",
+      },
+      {
+        label: "Booking requests waiting",
+        result: "Opens Bookings filtered to website requests that still wait for an admin.",
+      },
+    ],
+    tips: [
+      "Admins who can act also get a bell message for each new booking request, licence check, complaint and question from the website.",
+      "To stop someone using the website, set their status on their page: Suspended (on hold) or Banned (closed). It applies straight away.",
     ],
   },
 
@@ -155,6 +183,7 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
     ],
     tips: [
       "A pickup or return outside the branch's opening hours shows a warning, but is allowed.",
+      "Bookings with a Website badge were asked for by the customer on the website. They stay Pending until you confirm them; use the source filter to see only those.",
     ],
   },
 

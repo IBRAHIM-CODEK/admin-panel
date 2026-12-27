@@ -42,6 +42,24 @@ insert into public.cars (plate_number, make, model, year, color, seats, vin, sta
   ('FLX-111', 'Nissan',    'Leaf',         2021, 'Blue',   5, '1N4AZ1CP5MC000111', 'available'),
   ('FLX-112', 'BYD',       'Atto 3',       2024, 'Orange', 5, 'LGXCE4CB5P0000112', 'in_use');
 
+-- Photos for the cars on the customer website (free Unsplash photos,
+-- linked from Unsplash's image server; the website asks it for the size
+-- it needs). The colours match the photos.
+update public.cars as c set image_url = v.url, color = v.color
+from (values
+  ('FLX-101', 'Grey', 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-102', 'White', 'https://images.unsplash.com/photo-1638618164682-12b986ec2a75?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-103', 'White', 'https://images.unsplash.com/photo-1647418552401-f3958302b72a?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-104', 'Blue', 'https://images.unsplash.com/photo-1721178819979-7ca54a9ee7b5?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-105', 'White', 'https://images.unsplash.com/photo-1771289083523-35928b27b03e?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-107', 'Black', 'https://images.unsplash.com/photo-1634737581963-5a22ba471961?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-108', 'Black', 'https://images.unsplash.com/photo-1743114713466-f12a85992a75?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-109', 'White', 'https://images.unsplash.com/photo-1593914370442-49d414beca24?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-111', 'Black', 'https://images.unsplash.com/photo-1704950774537-d55937a76e84?auto=format&fit=crop&w=1600&q=80'),
+  ('FLX-112', 'Blue', 'https://images.unsplash.com/photo-1793002814597-32fed695f754?auto=format&fit=crop&w=1600&q=80')
+) as v(plate, color, url)
+where c.plate_number = v.plate;
+
 -- ---------------------------------------------------------------------
 -- Users (customers)
 -- ---------------------------------------------------------------------

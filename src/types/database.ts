@@ -358,9 +358,14 @@ export interface Booking {
   agreement_version: string | null;
   agreement_signed_name: string | null;
   agreement_signed_at: string | null;
+  // "desk" = entered in this panel, "website" = the customer asked for
+  // it on the website (it stays pending until an admin confirms it).
+  source: BookingSource;
   created_at: string;
   updated_at: string;
 }
+
+export type BookingSource = "desk" | "website";
 
 // handover = as the car leaves, return = as it comes back.
 export type InspectionStage = "handover" | "return";
@@ -568,6 +573,9 @@ export interface Complaint {
   assigned_admin_id: string | null;
   resolution_note: string | null;
   resolved_at: string | null;
+  // The booking a customer complained about on the website (null for
+  // complaints entered here).
+  booking_id: string | null;
   created_at: string;
   updated_at: string;
   // Set when "Delete" moved it to the Archive (see archiveService.ts).
@@ -603,9 +611,19 @@ export interface ComplaintStaff {
   can_resolve: boolean;
 }
 
-// complaint_assigned: a complaint was assigned to you
-// expiry_reminder: a car's registration, insurance or service is due
-export type AdminNotificationKind = "complaint_assigned" | "expiry_reminder";
+// complaint_assigned:   a complaint was assigned to you
+// expiry_reminder:      a car's registration, insurance or service is due
+// website_booking:      a customer asked for or cancelled a booking on the website
+// website_verification: a customer sent their licence to be checked
+// website_complaint:    a customer raised a complaint on the website
+// website_question:     a customer asked a question on the website
+export type AdminNotificationKind =
+  | "complaint_assigned"
+  | "expiry_reminder"
+  | "website_booking"
+  | "website_verification"
+  | "website_complaint"
+  | "website_question";
 
 // A message for one admin, shown in the bell (table: admin_notifications).
 export interface AdminNotification {
@@ -620,6 +638,9 @@ export interface AdminNotification {
   user_id: string | null;
   // The staff member a reminder is about.
   staff_id: string | null;
+  // The booking or customer question a website message is about.
+  booking_id: string | null;
+  query_id: string | null;
   actor_id: string | null;
   read_at: string | null;
   created_at: string;
@@ -705,5 +726,42 @@ export interface AuditLog {
   new_data: Record<string, unknown> | null;
   // Why the admin made the change (asked for on every update and delete).
   reason: string | null;
+  created_at: string;
+}
+
+// ---------------------------------------------------------------------
+// The customer website (see supabase/README.md, "The customer website")
+// ---------------------------------------------------------------------
+
+// One customer who uses the website (table: website_accounts).
+export interface WebsiteAccount {
+  user_id: string;
+  signed_up_at: string;
+  // Updated at most every 5 minutes while they use the website.
+  last_seen_at: string;
+  inbox_read_at: string | null;
+  // "email" (email + password), "google" or "other".
+  sign_in_method: string;
+}
+
+// What a customer did on the website (table: customer_activity).
+export type CustomerActivityKind =
+  | "signed_up"
+  | "linked_account"
+  | "profile_updated"
+  | "verification_submitted"
+  | "document_uploaded"
+  | "booking_requested"
+  | "booking_cancelled"
+  | "complaint_raised"
+  | "question_asked";
+
+export interface CustomerActivity {
+  id: number;
+  user_id: string;
+  kind: CustomerActivityKind;
+  // One line, e.g. "Asked to book Toyota Corolla, 3 Jan 10:00 to 5 Jan 10:00 (BK-000123)".
+  summary: string;
+  booking_id: string | null;
   created_at: string;
 }

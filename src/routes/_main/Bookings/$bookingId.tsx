@@ -17,6 +17,7 @@ import { BookingPaymentsCard } from "@/features/bookings/BookingPaymentsCard";
 import { BookingRentalCard } from "@/features/bookings/BookingRentalCard";
 import { DriverProblemNotice } from "@/features/bookings/DriverProblemNotice";
 import { UnverifiedCustomerWarning } from "@/features/bookings/UnverifiedCustomerWarning";
+import { WebsiteRequestNotice } from "@/features/bookings/WebsiteRequestNotice";
 import { addUpPayments } from "@/features/bookings/bookingMoney";
 import type { BookingMoney } from "@/features/bookings/bookingMoney";
 import { getErrorMessage } from "@/lib/errors";
@@ -208,11 +209,16 @@ function BookingDetailsPage() {
   }
 
   // --- The page ---
+  let headerDescription = `${customerName} · ${carPlate}`;
+  if (booking.source === "website") {
+    headerDescription = headerDescription + " · Booked on the website";
+  }
+
   return (
     <>
       <PageHeader
         title={booking.booking_number}
-        description={`${customerName} · ${carPlate}`}
+        description={headerDescription}
         actions={
           canEdit && (
             <BookingActions
@@ -227,6 +233,10 @@ function BookingDetailsPage() {
           )
         }
       />
+
+      {booking.source === "website" && booking.status === "pending" && (
+        <WebsiteRequestNotice booking={booking} />
+      )}
 
       {showVerificationWarning && (
         <UnverifiedCustomerWarning userId={booking.user_id} customerName={customerName} />

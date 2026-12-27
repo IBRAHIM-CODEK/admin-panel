@@ -30,6 +30,7 @@ import {
   FileSpreadsheet,
   Archive,
   ChartLine,
+  Globe,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -112,6 +113,13 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/Verification",
         icon: ShieldCheck,
         permission: "verification.read",
+      },
+      {
+        title: "Website activity",
+        tooltip: "What customers do on the website",
+        to: "/WebsiteActivity",
+        icon: Globe,
+        permission: "users.read",
       },
     ],
   },

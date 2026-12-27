@@ -25,9 +25,11 @@ import { TablePagination } from "@/components/shared/TablePagination";
 import { TableLoadingRows, TableMessageRow } from "@/components/shared/TableStateRows";
 import { BookingFormDialog } from "@/features/bookings/BookingFormDialog";
 import {
+  BOOKING_SOURCE_FILTER_OPTIONS,
   BOOKING_STATUS_FILTER_OPTIONS,
   BOOKING_TIMING_FILTER_OPTIONS,
 } from "@/features/bookings/bookingOptions";
+import { WebsiteBadge } from "@/features/bookings/WebsiteBadge";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import type { BookingRow } from "@/services/bookingsService";
 import { useAppDispatch, useAppSelector, useHasPermission } from "@/store/hooks";
@@ -35,6 +37,7 @@ import {
   loadBookings,
   setBookingsPage,
   setBookingsSearch,
+  setBookingsSourceFilter,
   setBookingsStatusFilter,
   setBookingsTimingFilter,
 } from "@/store/slices/bookingsSlice";
@@ -86,6 +89,7 @@ function BookingTableRow({ booking }: BookingTableRowProps) {
         >
           {booking.booking_number}
         </Link>
+        {booking.source === "website" && <WebsiteBadge className="ml-2" />}
       </TableCell>
       <TableCell>{customerName}</TableCell>
       <TableCell>
@@ -175,6 +179,12 @@ function BookingsPage() {
               value={filters.timing}
               options={BOOKING_TIMING_FILTER_OPTIONS}
               onChange={(value) => dispatch(setBookingsTimingFilter(value))}
+            />
+            <FilterSelect
+              label="Filter by where the booking came from"
+              value={filters.source}
+              options={BOOKING_SOURCE_FILTER_OPTIONS}
+              onChange={(value) => dispatch(setBookingsSourceFilter(value))}
             />
           </>
         }

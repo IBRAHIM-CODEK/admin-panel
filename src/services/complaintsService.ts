@@ -16,6 +16,7 @@ import { CHANGE_REASON_HEADER, encodeChangeReason } from "@/lib/changeReason";
 import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type {
+  BookingStatus,
   Complaint,
   ComplaintActivity,
   ComplaintPriority,
@@ -41,17 +42,21 @@ export interface ComplaintFilters {
   page: number;
 }
 
-// A complaint plus the car and customer it links to. Supabase fills
+// A complaint plus the car, customer and booking it links to. Supabase fills
 // these in from the "embedded" parts of the select below.
 // The assignee's name comes from fetchComplaintStaff(), because admins
 // without "admins.read" can't read the admins table.
 export interface ComplaintRow extends Complaint {
   car: { plate_number: string } | null;
   user: { full_name: string; email: string | null; phone: string | null } | null;
+  // Only for complaints made on the website. Null when there is none, or
+  // when this admin can't read bookings.
+  booking: { booking_number: string; status: BookingStatus } | null;
 }
 
 // The related rows we ask Supabase to include with every complaint.
-const COMPLAINT_SELECT = "*, car:cars(plate_number), user:users(full_name, email, phone)";
+const COMPLAINT_SELECT =
+  "*, car:cars(plate_number), user:users(full_name, email, phone), booking:bookings(booking_number, status)";
 
 // Complaints that still need work.
 export const OPEN_COMPLAINT_STATUSES: ComplaintStatus[] = ["open", "in_progress"];

@@ -27,6 +27,7 @@ const initialState: BookingsState = {
     search: "",
     status: "all",
     timing: "all",
+    source: "all",
     page: 1,
   },
   latestRequestId: "",
@@ -56,6 +57,10 @@ const bookingsSlice = createSlice({
     },
     setBookingsTimingFilter(state, action: PayloadAction<string>) {
       state.filters.timing = action.payload;
+      state.filters.page = 1;
+    },
+    setBookingsSourceFilter(state, action: PayloadAction<string>) {
+      state.filters.source = action.payload;
       state.filters.page = 1;
     },
     setBookingsPage(state, action: PayloadAction<number>) {
@@ -90,6 +95,7 @@ export const {
   setBookingsSearch,
   setBookingsStatusFilter,
   setBookingsTimingFilter,
+  setBookingsSourceFilter,
   setBookingsPage,
 } = bookingsSlice.actions;
 export default bookingsSlice.reducer;

@@ -21,6 +21,7 @@ import staffReducer from "./slices/staffSlice";
 import reportPeriodReducer from "./slices/reportPeriodSlice";
 import maintenanceReducer from "./slices/maintenanceSlice";
 import myWorkReducer from "./slices/myWorkSlice";
+import websiteActivityReducer from "./slices/websiteActivitySlice";
 
 export const store = configureStore({
   reducer: {
@@ -43,6 +44,7 @@ export const store = configureStore({
     reportPeriod: reportPeriodReducer,
     maintenance: maintenanceReducer,
     myWork: myWorkReducer,
+    websiteActivity: websiteActivityReducer,
   },
 });
 

@@ -25,6 +25,7 @@ import { Route as MainReportsRouteImport } from './routes/_main/Reports'
 import { Route as MainRolesRouteImport } from './routes/_main/Roles'
 import { Route as MainTemporaryAccessRouteImport } from './routes/_main/TemporaryAccess'
 import { Route as MainVerificationRouteImport } from './routes/_main/Verification'
+import { Route as MainWebsiteActivityRouteImport } from './routes/_main/WebsiteActivity'
 import { Route as RegistrationAccessPendingRouteImport } from './routes/_registration/AccessPending'
 import { Route as RegistrationLoginRouteImport } from './routes/_registration/Login'
 import { Route as MainAdminsIndexRouteImport } from './routes/_main/Admins/index'
@@ -123,6 +124,11 @@ const MainTemporaryAccessRoute = MainTemporaryAccessRouteImport.update({
 const MainVerificationRoute = MainVerificationRouteImport.update({
   id: '/Verification',
   path: '/Verification',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainWebsiteActivityRoute = MainWebsiteActivityRouteImport.update({
+  id: '/WebsiteActivity',
+  path: '/WebsiteActivity',
   getParentRoute: () => MainRoute,
 } as any)
 const RegistrationAccessPendingRoute =
@@ -249,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/Roles': typeof MainRolesRoute
   '/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/Verification': typeof MainVerificationRoute
+  '/WebsiteActivity': typeof MainWebsiteActivityRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
   '/Admins/$adminId': typeof MainAdminsAdminIdRoute
@@ -286,6 +293,7 @@ export interface FileRoutesByTo {
   '/Roles': typeof MainRolesRoute
   '/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/Verification': typeof MainVerificationRoute
+  '/WebsiteActivity': typeof MainWebsiteActivityRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
   '/Login': typeof RegistrationLoginRoute
   '/Admins/$adminId': typeof MainAdminsAdminIdRoute
@@ -326,6 +334,7 @@ export interface FileRoutesById {
   '/_main/Roles': typeof MainRolesRoute
   '/_main/TemporaryAccess': typeof MainTemporaryAccessRoute
   '/_main/Verification': typeof MainVerificationRoute
+  '/_main/WebsiteActivity': typeof MainWebsiteActivityRoute
   '/_registration/AccessPending': typeof RegistrationAccessPendingRoute
   '/_registration/Login': typeof RegistrationLoginRoute
   '/_main/Admins/$adminId': typeof MainAdminsAdminIdRoute
@@ -365,6 +374,7 @@ export interface FileRouteTypes {
     | '/Roles'
     | '/TemporaryAccess'
     | '/Verification'
+    | '/WebsiteActivity'
     | '/AccessPending'
     | '/Login'
     | '/Admins/$adminId'
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/Roles'
     | '/TemporaryAccess'
     | '/Verification'
+    | '/WebsiteActivity'
     | '/AccessPending'
     | '/Login'
     | '/Admins/$adminId'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/_main/Roles'
     | '/_main/TemporaryAccess'
     | '/_main/Verification'
+    | '/_main/WebsiteActivity'
     | '/_registration/AccessPending'
     | '/_registration/Login'
     | '/_main/Admins/$adminId'
@@ -582,6 +594,13 @@ declare module '@tanstack/react-router' {
       path: '/Verification'
       fullPath: '/Verification'
       preLoaderRoute: typeof MainVerificationRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/WebsiteActivity': {
+      id: '/_main/WebsiteActivity'
+      path: '/WebsiteActivity'
+      fullPath: '/WebsiteActivity'
+      preLoaderRoute: typeof MainWebsiteActivityRouteImport
       parentRoute: typeof MainRoute
     }
     '/_registration/AccessPending': {
@@ -748,6 +767,7 @@ interface MainRouteChildren {
   MainRolesRoute: typeof MainRolesRoute
   MainTemporaryAccessRoute: typeof MainTemporaryAccessRoute
   MainVerificationRoute: typeof MainVerificationRoute
+  MainWebsiteActivityRoute: typeof MainWebsiteActivityRoute
   MainAdminsAdminIdRoute: typeof MainAdminsAdminIdRoute
   MainBookingsBookingIdRoute: typeof MainBookingsBookingIdRoute
   MainBranchesBranchIdRoute: typeof MainBranchesBranchIdRoute
@@ -783,6 +803,7 @@ const MainRouteChildren: MainRouteChildren = {
   MainRolesRoute: MainRolesRoute,
   MainTemporaryAccessRoute: MainTemporaryAccessRoute,
   MainVerificationRoute: MainVerificationRoute,
+  MainWebsiteActivityRoute: MainWebsiteActivityRoute,
   MainAdminsAdminIdRoute: MainAdminsAdminIdRoute,
   MainBookingsBookingIdRoute: MainBookingsBookingIdRoute,
   MainBranchesBranchIdRoute: MainBranchesBranchIdRoute,

@@ -47,6 +47,7 @@ import type { AppUser, UserDevice, VerificationRequest } from "@/types/database"
 import { platformLabel } from "@/features/notifications/notificationOptions";
 import { requirePermission } from "@/lib/routeGuards";
 import { ExpiryDate } from "@/features/cars/ExpiryDate";
+import { WebsiteCard } from "@/features/website/WebsiteCard";
 
 export const Route = createFileRoute("/_main/Users/$userId")({
   beforeLoad: () => requirePermission("users.read"),
@@ -235,6 +236,8 @@ function UserDetailsPage() {
           <DetailItem label="Date of birth">{dateOfBirth}</DetailItem>
         </DetailGrid>
       </InfoCard>
+
+      <WebsiteCard userId={user.id} status={user.status} />
 
       <InfoCard title="Customer app">
         <Table>
