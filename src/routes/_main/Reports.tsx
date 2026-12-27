@@ -178,7 +178,7 @@ function ReportsPage() {
       {data !== null && (
         <>
           <p className="text-xs text-muted-foreground">Showing {describePeriod(period)}</p>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <FinanceSummaryCard
               summary={data.summary}
               fileName={makeFileName("money-and-gst", period)}
