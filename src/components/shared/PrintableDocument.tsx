@@ -47,8 +47,10 @@ export function PrintableDocument({ title, description, children }: PrintableDoc
 export function DocumentLine({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-2 py-1">
-      <dt className="w-44 shrink-0 text-muted-foreground print:text-gray-600">{label}</dt>
-      <dd>{value}</dd>
+      <dt className="w-32 shrink-0 text-muted-foreground sm:w-44 print:w-44 print:text-gray-600">
+        {label}
+      </dt>
+      <dd className="min-w-0 wrap-anywhere">{value}</dd>
     </div>
   );
 }

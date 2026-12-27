@@ -40,7 +40,7 @@ export function TodayAtCounterCard({
 }: TodayAtCounterCardProps) {
   return (
     <InfoCard title="Today at the counter">
-      <div className="grid gap-6 2xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
         <CounterTable
           heading="Pickups"
           bookings={pickups}
