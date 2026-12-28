@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------
-// Layout for the signed-out pages (Login, Access pending): the page is
+// Layout for the signed-out pages (Login, ForgotPassword, NewPassword,
+// Access pending): the page is
 // centred in the window, with no sidebar.
 // ---------------------------------------------------------------------
 import { createFileRoute, Outlet } from "@tanstack/react-router";

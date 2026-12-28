@@ -3,7 +3,7 @@
 // there is no sign-up; the super admin adds new admins.
 // ---------------------------------------------------------------------
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
 import { Button } from "@/components/ui/button";
@@ -102,6 +102,12 @@ function LoginPage() {
                 autoComplete="current-password"
                 placeholder="********"
               />
+              <Link
+                to="/ForgotPassword"
+                className="self-start text-sm text-muted-foreground underline underline-offset-4"
+              >
+                Forgot your password?
+              </Link>
 
               {loginError !== "" && (
                 <p role="alert" className="text-sm text-destructive">

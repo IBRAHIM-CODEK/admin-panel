@@ -27,7 +27,9 @@ import { Route as MainTemporaryAccessRouteImport } from './routes/_main/Temporar
 import { Route as MainVerificationRouteImport } from './routes/_main/Verification'
 import { Route as MainWebsiteActivityRouteImport } from './routes/_main/WebsiteActivity'
 import { Route as RegistrationAccessPendingRouteImport } from './routes/_registration/AccessPending'
+import { Route as RegistrationForgotPasswordRouteImport } from './routes/_registration/ForgotPassword'
 import { Route as RegistrationLoginRouteImport } from './routes/_registration/Login'
+import { Route as RegistrationNewPasswordRouteImport } from './routes/_registration/NewPassword'
 import { Route as MainAdminsIndexRouteImport } from './routes/_main/Admins/index'
 import { Route as MainAdminsAdminIdRouteImport } from './routes/_main/Admins/$adminId'
 import { Route as MainBookingsIndexRouteImport } from './routes/_main/Bookings/index'
@@ -137,9 +139,20 @@ const RegistrationAccessPendingRoute =
     path: '/AccessPending',
     getParentRoute: () => RegistrationRoute,
   } as any)
+const RegistrationForgotPasswordRoute =
+  RegistrationForgotPasswordRouteImport.update({
+    id: '/ForgotPassword',
+    path: '/ForgotPassword',
+    getParentRoute: () => RegistrationRoute,
+  } as any)
 const RegistrationLoginRoute = RegistrationLoginRouteImport.update({
   id: '/Login',
   path: '/Login',
+  getParentRoute: () => RegistrationRoute,
+} as any)
+const RegistrationNewPasswordRoute = RegistrationNewPasswordRouteImport.update({
+  id: '/NewPassword',
+  path: '/NewPassword',
   getParentRoute: () => RegistrationRoute,
 } as any)
 const MainAdminsIndexRoute = MainAdminsIndexRouteImport.update({
@@ -257,7 +270,9 @@ export interface FileRoutesByFullPath {
   '/Verification': typeof MainVerificationRoute
   '/WebsiteActivity': typeof MainWebsiteActivityRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
+  '/ForgotPassword': typeof RegistrationForgotPasswordRoute
   '/Login': typeof RegistrationLoginRoute
+  '/NewPassword': typeof RegistrationNewPasswordRoute
   '/Admins/$adminId': typeof MainAdminsAdminIdRoute
   '/Bookings/$bookingId': typeof MainBookingsBookingIdRoute
   '/Branches/$branchId': typeof MainBranchesBranchIdRoute
@@ -295,7 +310,9 @@ export interface FileRoutesByTo {
   '/Verification': typeof MainVerificationRoute
   '/WebsiteActivity': typeof MainWebsiteActivityRoute
   '/AccessPending': typeof RegistrationAccessPendingRoute
+  '/ForgotPassword': typeof RegistrationForgotPasswordRoute
   '/Login': typeof RegistrationLoginRoute
+  '/NewPassword': typeof RegistrationNewPasswordRoute
   '/Admins/$adminId': typeof MainAdminsAdminIdRoute
   '/Bookings/$bookingId': typeof MainBookingsBookingIdRoute
   '/Branches/$branchId': typeof MainBranchesBranchIdRoute
@@ -336,7 +353,9 @@ export interface FileRoutesById {
   '/_main/Verification': typeof MainVerificationRoute
   '/_main/WebsiteActivity': typeof MainWebsiteActivityRoute
   '/_registration/AccessPending': typeof RegistrationAccessPendingRoute
+  '/_registration/ForgotPassword': typeof RegistrationForgotPasswordRoute
   '/_registration/Login': typeof RegistrationLoginRoute
+  '/_registration/NewPassword': typeof RegistrationNewPasswordRoute
   '/_main/Admins/$adminId': typeof MainAdminsAdminIdRoute
   '/_main/Bookings/$bookingId': typeof MainBookingsBookingIdRoute
   '/_main/Branches/$branchId': typeof MainBranchesBranchIdRoute
@@ -376,7 +395,9 @@ export interface FileRouteTypes {
     | '/Verification'
     | '/WebsiteActivity'
     | '/AccessPending'
+    | '/ForgotPassword'
     | '/Login'
+    | '/NewPassword'
     | '/Admins/$adminId'
     | '/Bookings/$bookingId'
     | '/Branches/$branchId'
@@ -414,7 +435,9 @@ export interface FileRouteTypes {
     | '/Verification'
     | '/WebsiteActivity'
     | '/AccessPending'
+    | '/ForgotPassword'
     | '/Login'
+    | '/NewPassword'
     | '/Admins/$adminId'
     | '/Bookings/$bookingId'
     | '/Branches/$branchId'
@@ -454,7 +477,9 @@ export interface FileRouteTypes {
     | '/_main/Verification'
     | '/_main/WebsiteActivity'
     | '/_registration/AccessPending'
+    | '/_registration/ForgotPassword'
     | '/_registration/Login'
+    | '/_registration/NewPassword'
     | '/_main/Admins/$adminId'
     | '/_main/Bookings/$bookingId'
     | '/_main/Branches/$branchId'
@@ -610,11 +635,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegistrationAccessPendingRouteImport
       parentRoute: typeof RegistrationRoute
     }
+    '/_registration/ForgotPassword': {
+      id: '/_registration/ForgotPassword'
+      path: '/ForgotPassword'
+      fullPath: '/ForgotPassword'
+      preLoaderRoute: typeof RegistrationForgotPasswordRouteImport
+      parentRoute: typeof RegistrationRoute
+    }
     '/_registration/Login': {
       id: '/_registration/Login'
       path: '/Login'
       fullPath: '/Login'
       preLoaderRoute: typeof RegistrationLoginRouteImport
+      parentRoute: typeof RegistrationRoute
+    }
+    '/_registration/NewPassword': {
+      id: '/_registration/NewPassword'
+      path: '/NewPassword'
+      fullPath: '/NewPassword'
+      preLoaderRoute: typeof RegistrationNewPasswordRouteImport
       parentRoute: typeof RegistrationRoute
     }
     '/_main/Admins/': {
@@ -829,12 +868,16 @@ const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)
 
 interface RegistrationRouteChildren {
   RegistrationAccessPendingRoute: typeof RegistrationAccessPendingRoute
+  RegistrationForgotPasswordRoute: typeof RegistrationForgotPasswordRoute
   RegistrationLoginRoute: typeof RegistrationLoginRoute
+  RegistrationNewPasswordRoute: typeof RegistrationNewPasswordRoute
 }
 
 const RegistrationRouteChildren: RegistrationRouteChildren = {
   RegistrationAccessPendingRoute: RegistrationAccessPendingRoute,
+  RegistrationForgotPasswordRoute: RegistrationForgotPasswordRoute,
   RegistrationLoginRoute: RegistrationLoginRoute,
+  RegistrationNewPasswordRoute: RegistrationNewPasswordRoute,
 }
 
 const RegistrationRouteWithChildren = RegistrationRoute._addFileChildren(

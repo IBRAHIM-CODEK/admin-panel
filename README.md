@@ -44,7 +44,7 @@ src/
   routes/              Pages. The file path is the URL (TanStack Router).
     _main.tsx          Layout + guard for signed-in admin pages
     _main/Users/       /Users (list) and /Users/$userId (details)
-    _registration/     Login, AccessPending ("no access" screen)
+    _registration/     Login, ForgotPassword, NewPassword, AccessPending ("no access" screen)
   features/<name>/     Pieces used by one feature: form dialogs, dropdown options
   services/            All Supabase calls, one file per table/feature
   store/
@@ -185,6 +185,11 @@ with Google, if the email is a Google account). The form calls the
 `create-admin` Edge Function in `supabase/functions/create-admin`,
 because creating a login needs the secret service-role key, which must
 never be in the browser.
+
+An admin who forgets their password uses **Forgot your password?** on the
+Login page. Supabase emails a link that opens `/NewPassword`. This needs
+two Supabase settings; see "Password reset emails" in
+[supabase/README.md](supabase/README.md).
 
 ```tsx
 const isSuperAdmin = useIsSuperAdmin();
