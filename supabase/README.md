@@ -104,6 +104,19 @@ add it for a real project: the seed is sample data.
 For a local database with sample data: `pnpm dlx supabase start` then
 `pnpm dlx supabase db reset` (runs the migrations and `seed.sql`).
 
+## Password reset emails
+
+"Forgot your password?" on the Login page emails a link that opens
+`/NewPassword`. In the Supabase dashboard:
+
+1. **Authentication → URL Configuration → Redirect URLs:** add
+   `http://localhost:5173/NewPassword`, and the same path on the panel's
+   own address once it is hosted. Without it the link opens the Site URL
+   instead.
+2. **Authentication → Emails → SMTP Settings:** connect an email service.
+   Until then Supabase only sends to members of the project's
+   organization, and only a few emails an hour.
+
 ## Making the first admin
 
 Sign-ups are off, so create the first login by hand: in the Supabase
