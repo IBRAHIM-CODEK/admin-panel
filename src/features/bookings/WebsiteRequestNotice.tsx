@@ -24,7 +24,7 @@ export function WebsiteRequestNotice({ booking }: WebsiteRequestNoticeProps) {
       <AlertDescription>
         The customer asked for this booking on {formatDateTime(booking.created_at)}. {signedText}{" "}
         The website already checked their licence, age and the branch hours. Confirm it, or cancel
-        it with a reason: the customer sees the change on the website.
+        it with a reason: the customer gets a message on the website either way.
       </AlertDescription>
     </Alert>
   );
