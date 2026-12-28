@@ -3,7 +3,6 @@
 // Pass `record={null}` to add, or a record to edit.
 // Pass `carId` to add work for one car (the car picker is then hidden).
 // ---------------------------------------------------------------------
-import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -30,6 +29,8 @@ import {
 import type { MaintenanceInput, MaintenanceRow } from "@/services/maintenanceService";
 import type { SelectOption } from "@/types/options";
 import { MAINTENANCE_KIND_OPTIONS, MAINTENANCE_STATUS_OPTIONS } from "./maintenanceOptions";
+import { businessToday } from "@/lib/businessTime";
+import { withCurrency } from "@/lib/region";
 
 const MAX_COST = 1000000;
 const MAX_ODOMETER_KM = 2000000;
@@ -70,7 +71,7 @@ interface MaintenanceFormDialogProps {
 
 // Today as "2026-12-23", the default date for new work.
 function getTodayText(): string {
-  return dayjs().format("YYYY-MM-DD");
+  return businessToday();
 }
 
 // The form's values: the record fields plus the reason for an edit.
@@ -214,12 +215,12 @@ export function MaintenanceFormDialog({
                 <TextareaField
                   name="description"
                   label="What needs doing"
-                  placeholder="20,000 km service"
+                  placeholder="Yearly service"
                   rows={3}
                 />
                 <TextField name="scheduled_for" label="Date" type="date" />
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="cost" label="Cost ($, optional)" type="number" />
+                  <TextField name="cost" label={withCurrency("Cost", "optional")} type="number" />
                   <TextField name="odometer_km" label="Odometer (km, optional)" type="number" />
                 </div>
                 {record !== null && <ChangeReasonField />}

@@ -2,7 +2,6 @@
 // Pop-up form to create a new car or edit an existing one.
 // Pass `car={null}` to create, or a car to edit.
 // ---------------------------------------------------------------------
-import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
@@ -24,17 +23,18 @@ import { getErrorMessage } from "@/lib/errors";
 import { createCar, updateCar } from "@/services/carsService";
 import type { CarInput } from "@/services/carsService";
 import { fetchBranches } from "@/services/branchesService";
-import type { Branch, Car, CarInsuranceCover, CarRegistrationState } from "@/types/database";
+import type { Branch, Car, CarInsuranceCover } from "@/types/database";
 import type { SelectOption } from "@/types/options";
 import {
   CAR_CATEGORY_OPTIONS,
   CAR_FUEL_TYPE_OPTIONS,
   CAR_INSURANCE_COVER_OPTIONS,
-  CAR_REGISTRATION_STATE_OPTIONS,
   CAR_STATUS_OPTIONS,
   CAR_TRANSMISSION_OPTIONS,
 } from "./carOptions";
 import { EXPIRY_WARNING_DAYS } from "./carExpiry";
+import { businessToday } from "@/lib/businessTime";
+import { distanceUnit, withCurrency } from "@/lib/region";
 
 // Allowed values. Keep in step with the database constraints on cars.
 const MIN_CAR_YEAR = 1980;
@@ -43,9 +43,9 @@ const MIN_SEATS = 1;
 const MAX_SEATS = 20;
 // Seats filled in for a new car.
 const DEFAULT_SEATS = 5;
-const MAX_DAILY_RATE = 10000;
+const MAX_DAILY_RATE = 1_000_000_000;
 const MAX_ODOMETER_KM = 2000000;
-const MAX_EXCESS = 100000;
+const MAX_EXCESS = 1_000_000_000;
 
 const YEAR_RANGE_MESSAGE = `Year must be between ${MIN_CAR_YEAR} and ${MAX_CAR_YEAR}`;
 const SEATS_RANGE_MESSAGE = `Seats must be a whole number from ${MIN_SEATS} to ${MAX_SEATS}`;
@@ -84,8 +84,8 @@ function isEmptyOrOdometerInRange(value: string | undefined): boolean {
 }
 
 function isOdometerInRange(value: string | undefined): boolean {
-  const kilometres = Number(value);
-  return Number.isInteger(kilometres) && kilometres >= 0 && kilometres <= MAX_ODOMETER_KM;
+  const reading = Number(value);
+  return Number.isInteger(reading) && reading >= 0 && reading <= MAX_ODOMETER_KM;
 }
 
 // Same rules as the database constraints, so errors show before saving.
@@ -104,7 +104,7 @@ const carSchema = Yup.object({
     .test("seat-range", SEATS_RANGE_MESSAGE, isSeatCountInRange),
   vin: Yup.string()
     .trim()
-    .matches(/^[A-HJ-NPR-Z0-9]{17}$/i, "A VIN is 17 letters and numbers (no I, O or Q)"),
+    .matches(/^[A-Z0-9-]{5,20}$/i, "Use 5 to 20 letters, numbers or dashes"),
   status: Yup.string().oneOf(["available", "in_use", "maintenance", "inactive"]).required(),
   category: Yup.string().required(),
   transmission: Yup.string().required(),
@@ -114,10 +114,14 @@ const carSchema = Yup.object({
     .test("rate-range", `Price must be between 0 and ${MAX_DAILY_RATE}`, isDailyRateInRange),
   odometer_km: Yup.string()
     .required("Enter the odometer reading")
-    .test("odometer-range", "Odometer must be a whole number of kilometres", isOdometerInRange),
+    .test("odometer-range", "Odometer must be a whole number", isOdometerInRange),
   image_url: Yup.string()
     .trim()
     .matches(/^https:\/\//, "The photo link must start with https://"),
+  registration_state: Yup.string()
+    .trim()
+    .min(2, "Use at least 2 characters")
+    .max(60, "Use 60 characters or fewer"),
   insurance_provider: Yup.string().trim().max(80, "Use 80 characters or fewer"),
   insurance_policy_number: Yup.string().trim().max(60, "Use 60 characters or fewer"),
   insurance_excess: Yup.string().test(
@@ -127,7 +131,7 @@ const carSchema = Yup.object({
   ),
   next_service_due_km: Yup.string().test(
     "service-km-range",
-    "Enter a whole number of kilometres",
+    "Enter a whole number",
     isEmptyOrOdometerInRange,
   ),
 });
@@ -202,7 +206,7 @@ function getInitialValues(car: Car | null): CarFormValues {
       plate_number: "",
       make: "",
       model: "",
-      year: String(dayjs().year()),
+      year: businessToday().slice(0, 4),
       color: "",
       seats: String(DEFAULT_SEATS),
       vin: "",
@@ -231,7 +235,7 @@ function getInitialValues(car: Car | null): CarFormValues {
   if (car.insurance_cover !== null) {
     insuranceCover = car.insurance_cover;
   }
-  let registrationState: CarRegistrationState | "" = "";
+  let registrationState = "";
   if (car.registration_state !== null) {
     registrationState = car.registration_state;
   }
@@ -337,7 +341,7 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   <TextField name="seats" label="Seats" type="number" />
                   <TextField name="color" label="Colour (optional)" />
                 </div>
-                <TextField name="vin" label="VIN (optional)" />
+                <TextField name="vin" label="VIN or chassis number (optional)" />
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <SelectField name="category" label="Category" options={CAR_CATEGORY_OPTIONS} />
@@ -351,13 +355,17 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField
                     name="daily_rate"
-                    label="Price per day ($)"
+                    label={withCurrency("Price per day")}
                     help={
                       "The base price per day. Pricing rules on the Pricing page can make it dearer or cheaper. Bookings already made keep their price."
                     }
                     type="number"
                   />
-                  <TextField name="odometer_km" label="Odometer (km)" type="number" />
+                  <TextField
+                    name="odometer_km"
+                    label={`Odometer (${distanceUnit()})`}
+                    type="number"
+                  />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <SelectField
@@ -380,10 +388,10 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
 
                 <FormSectionTitle title="Registration and service" description={REMINDER_HINT} />
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <SelectField
+                  <TextField
                     name="registration_state"
                     label="Registered in (optional)"
-                    options={CAR_REGISTRATION_STATE_OPTIONS}
+                    placeholder="State, province or region"
                   />
                   <TextField
                     name="registration_expiry"
@@ -399,7 +407,7 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   />
                   <TextField
                     name="next_service_due_km"
-                    label="Next service at (km, optional)"
+                    label={`Next service at (${distanceUnit()}, optional)`}
                     type="number"
                   />
                 </div>
@@ -412,7 +420,7 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   <TextField
                     name="insurance_provider"
                     label="Insurer (optional)"
-                    placeholder="NRMA Insurance"
+                    placeholder="Name of the insurer"
                   />
                   <TextField name="insurance_policy_number" label="Policy number (optional)" />
                 </div>
@@ -424,7 +432,7 @@ export function CarFormDialog({ open, onOpenChange, car, onSaved }: CarFormDialo
                   />
                   <TextField
                     name="insurance_excess"
-                    label="Excess ($, optional)"
+                    label={withCurrency("Excess", "optional")}
                     help={"What we pay ourselves on a claim before the insurer pays."}
                     type="number"
                   />

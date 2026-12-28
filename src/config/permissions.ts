@@ -157,7 +157,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
     key: "pricing.manage",
     group: "Bookings",
     description:
-      "Change pricing rules, rental fees, the rental agreement, GST and business details",
+      "Change pricing rules, rental fees, the rental agreement, and the business's country, currency, tax and details",
     defaultRoles: ["admin"],
   },
   {
@@ -284,7 +284,7 @@ export const PERMISSIONS: PermissionDefinition[] = [
     key: "reports.read",
     group: "Reports",
     description:
-      "View and export reports and analytics: money in and out, GST, bookings, fleet use and growth",
+      "View and export reports and analytics: money in and out, tax, bookings, fleet use and growth",
     defaultRoles: ["admin"],
   },
 

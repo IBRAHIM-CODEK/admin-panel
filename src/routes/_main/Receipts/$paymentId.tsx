@@ -12,7 +12,7 @@ import {
   DocumentSection,
   PrintableDocument,
 } from "@/components/shared/PrintableDocument";
-import { formatAbn, getGstIncluded } from "@/features/payments/gst";
+import { getTaxIncluded, showTaxNumber } from "@/features/payments/tax";
 import { getPaymentMethodLabel } from "@/features/payments/paymentText";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, formatLabel, formatMoney, showValue } from "@/lib/format";
@@ -32,18 +32,18 @@ interface ReceiptData {
   settings: RentalSettings;
 }
 
-// What the GST line says for this payment.
-function describeGst(payment: ReceiptPayment, settings: RentalSettings): string {
+// What the tax line says for this payment.
+function describeTax(payment: ReceiptPayment, settings: RentalSettings): string {
   if (payment.kind === "deposit") {
-    return "No GST: a refundable security deposit";
+    return `No ${settings.tax_name}: a refundable security deposit`;
   }
   if (payment.kind === "refund") {
     return "Money given back to the customer";
   }
   if (payment.method === "deposit") {
-    return `Paid from the deposit. Includes GST of ${formatMoney(getGstIncluded(payment.amount, settings.gst_rate))}`;
+    return `Paid from the deposit. Includes ${settings.tax_name} of ${formatMoney(getTaxIncluded(payment.amount, settings.tax_rate))}`;
   }
-  return `Includes GST of ${formatMoney(getGstIncluded(payment.amount, settings.gst_rate))} (${settings.gst_rate}%)`;
+  return `Includes ${settings.tax_name} of ${formatMoney(getTaxIncluded(payment.amount, settings.tax_rate))} (${settings.tax_rate}%)`;
 }
 
 // "Rental", or for a refund "Refund of RC-000038 (deposit)".
@@ -120,7 +120,12 @@ function ReceiptPage() {
     <PrintableDocument title={title} description={settings.business_name}>
       <DocumentSection title="From">
         <DocumentLine label="Business" value={settings.business_name} />
-        <DocumentLine label="ABN" value={formatAbn(settings.business_abn)} />
+        {settings.tax_rate > 0 && (
+          <DocumentLine
+            label={settings.tax_number_label}
+            value={showTaxNumber(settings.business_tax_number)}
+          />
+        )}
         <DocumentLine label="Address" value={showValue(settings.business_address)} />
         <DocumentLine label="Email" value={showValue(settings.business_email)} />
         <DocumentLine label="Phone" value={showValue(settings.business_phone)} />
@@ -138,7 +143,9 @@ function ReceiptPage() {
         <DocumentLine label="Method" value={getPaymentMethodLabel(payment)} />
         <DocumentLine label="Reference" value={showValue(payment.reference)} />
         <DocumentLine label={amountLabel} value={formatMoney(payment.amount)} />
-        <DocumentLine label="GST" value={describeGst(payment, settings)} />
+        {settings.tax_rate > 0 && (
+          <DocumentLine label={settings.tax_name} value={describeTax(payment, settings)} />
+        )}
       </DocumentSection>
     </PrintableDocument>
   );

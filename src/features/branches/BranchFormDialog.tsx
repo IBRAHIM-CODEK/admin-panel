@@ -31,6 +31,7 @@ import { useHasPermission } from "@/store/hooks";
 import type { Branch } from "@/types/database";
 import { BranchCarsField } from "./BranchCarsField";
 import { BRANCH_STATUS_OPTIONS } from "./branchOptions";
+import { withCurrency } from "@/lib/region";
 
 // Same rules as the database constraints, so errors show before saving.
 const branchSchema = Yup.object({
@@ -53,7 +54,7 @@ const branchSchema = Yup.object({
     .trim()
     .matches(
       /^\+?[0-9 ()-]{6,20}$/,
-      "Use digits, spaces, brackets or dashes, e.g. +61 2 9000 1000",
+      "Use digits, spaces, brackets or dashes, e.g. +44 20 7946 0123",
     ),
   opening_hours: Yup.string().trim().max(200, "Use 200 characters or fewer"),
   status: Yup.string().oneOf(["open", "closed"]).required(),
@@ -66,7 +67,7 @@ const branchSchema = Yup.object({
   one_way_fee: Yup.number()
     .typeError("Enter an amount")
     .min(0, "Can't be negative")
-    .max(10000, "At most $10,000"),
+    .max(1_000_000_000, "At most 1,000,000,000"),
 });
 
 interface BranchFormDialogProps {
@@ -313,10 +314,10 @@ function BranchForm({ branch, onOpenChange, onSaved }: BranchFormProps) {
         return (
           <Form noValidate className="flex flex-col gap-6">
             <FieldGroup className="gap-4">
-              <TextField name="name" label="Name" placeholder="Sydney Airport" />
+              <TextField name="name" label="Name" placeholder="City Airport" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextField name="address" label="Address" placeholder="Domestic Terminal 2" />
-                <TextField name="city" label="City" placeholder="Sydney" />
+                <TextField name="city" label="City" placeholder="London" />
               </div>
               <TextField name="phone" label="Phone (optional)" type="tel" />
               <TextField
@@ -334,7 +335,7 @@ function BranchForm({ branch, onOpenChange, onSaved }: BranchFormProps) {
                 />
                 <TextField
                   name="one_way_fee"
-                  label="One-way fee ($)"
+                  label={withCurrency("One-way fee")}
                   type="number"
                   description="Added when a car from another branch is returned here."
                 />

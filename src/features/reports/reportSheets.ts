@@ -14,8 +14,9 @@ import type {
   InvoiceExportRow,
   PaymentExportRow,
 } from "@/services/reportsService";
+import { taxName } from "@/lib/region";
 
-// ----- Money and GST statement -----
+// ----- Money and tax statement -----
 
 export interface StatementLine {
   label: string;
@@ -30,7 +31,7 @@ export interface StatementLine {
   isPart?: boolean;
 }
 
-// Money going out shows as negative, but 0 stays 0 (not "-$0.00").
+// Money going out shows as negative, but 0 stays 0 (not "-0.00").
 function moneyOut(amount: number): number {
   if (amount === 0) {
     return 0;
@@ -57,8 +58,8 @@ export function buildStatementLines(summary: FinanceSummary): StatementLine[] {
       amount: summary.invoices_issued,
       isCount: true,
     },
-    { label: "Invoiced, GST included", amount: summary.invoiced },
-    { label: "GST on those invoices", amount: summary.gst, isTotal: true },
+    { label: `Invoiced, ${taxName()} included`, amount: summary.invoiced },
+    { label: `${taxName()} on those invoices`, amount: summary.tax, isTotal: true },
     {
       label: "Extra charges added",
       hint: "Fuel, damage, cleaning, late return, one-way and so on",
@@ -77,7 +78,7 @@ const STATEMENT_COLUMNS: ExportColumn<StatementLine>[] = [
 ];
 
 export function statementSheet(summary: FinanceSummary): ExportSheet {
-  return buildSheet("Money and GST", STATEMENT_COLUMNS, buildStatementLines(summary));
+  return buildSheet("Money and tax", STATEMENT_COLUMNS, buildStatementLines(summary));
 }
 
 // ----- By branch -----
@@ -183,9 +184,10 @@ const INVOICE_COLUMNS: ExportColumn<InvoiceExportRow>[] = [
   { header: "Status", value: (row) => formatLabel(row.status) },
   { header: "Booking", value: (row) => row.booking?.booking_number ?? null },
   { header: "Customer", value: (row) => row.customer_name },
-  { header: "Total incl. GST", value: (row) => row.total, kind: "money" },
-  { header: "GST %", value: (row) => row.gst_rate, kind: "percent" },
-  { header: "GST", value: (row) => row.gst_amount, kind: "money" },
+  { header: "Total incl. tax", value: (row) => row.total, kind: "money" },
+  { header: "Currency", value: (row) => row.currency_code },
+  { header: "Tax %", value: (row) => row.tax_rate, kind: "percent" },
+  { header: "Tax", value: (row) => row.tax_amount, kind: "money" },
   { header: "Void reason", value: (row) => row.void_reason },
 ];
 

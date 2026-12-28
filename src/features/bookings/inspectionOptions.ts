@@ -6,6 +6,7 @@ import * as Yup from "yup";
 import type { InspectionInput } from "@/services/rentalService";
 import type { BookingChargeKind, InspectionCleanliness } from "@/types/database";
 import type { SelectOption } from "@/types/options";
+import { distanceUnit } from "@/lib/region";
 
 // Same limit as the database constraint on odometer readings.
 export const MAX_ODOMETER_KM = 2000000;
@@ -86,15 +87,13 @@ function isFuelInRange(value: string | undefined): boolean {
 // lower than this (the handover reading, at return).
 export function buildInspectionRules(lowestOdometer: number) {
   function isOdometerOk(value: string | undefined): boolean {
-    const kilometres = Number(value);
-    return (
-      Number.isInteger(kilometres) && kilometres >= lowestOdometer && kilometres <= MAX_ODOMETER_KM
-    );
+    const reading = Number(value);
+    return Number.isInteger(reading) && reading >= lowestOdometer && reading <= MAX_ODOMETER_KM;
   }
 
-  let odometerMessage = "Enter a whole number of kilometres";
+  let odometerMessage = "Enter a whole number";
   if (lowestOdometer > 0) {
-    odometerMessage = `The car left with ${lowestOdometer} km, so enter ${lowestOdometer} or more`;
+    odometerMessage = `The car left with ${lowestOdometer} ${distanceUnit()}, so enter ${lowestOdometer} or more`;
   }
 
   return {

@@ -34,6 +34,7 @@ import type { BreakdownTotal } from "@/services/dashboardChartsService";
 import { fetchCarUtilisation, fetchTrends } from "@/services/reportsService";
 import type { CarUtilisationRow, PeriodSize, TrendRow } from "@/services/reportsService";
 import { useAppSelector, useHasPermission } from "@/store/hooks";
+import { formatNumber } from "@/lib/region";
 
 export const Route = createFileRoute("/_main/Analytics")({
   beforeLoad: () => requirePermission("reports.read"),
@@ -168,9 +169,9 @@ function AnalyticsPage() {
   let cancellations = "";
   if (data !== null) {
     net = formatMoney(sumOf(data.trends, "net"));
-    bookings = sumOf(data.trends, "bookings_made").toLocaleString("en-AU");
-    customers = sumOf(data.trends, "new_customers").toLocaleString("en-AU");
-    complaints = sumOf(data.trends, "complaints_opened").toLocaleString("en-AU");
+    bookings = formatNumber(sumOf(data.trends, "bookings_made"));
+    customers = formatNumber(sumOf(data.trends, "new_customers"));
+    complaints = formatNumber(sumOf(data.trends, "complaints_opened"));
     let cancelled = 0;
     for (const row of data.trends) {
       cancelled = cancelled + row.cancellations;

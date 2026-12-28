@@ -132,7 +132,7 @@ export function BookingInvoicesCard({ booking, invoices, onChanged }: BookingInv
               <TableCell className="text-right">
                 <div>{formatMoney(invoice.total)}</div>
                 <div className="text-xs text-muted-foreground">
-                  GST {formatMoney(invoice.gst_amount)}
+                  {invoice.tax_name} {formatMoney(invoice.tax_amount, invoice.currency_code)}
                 </div>
               </TableCell>
               <TableCell>

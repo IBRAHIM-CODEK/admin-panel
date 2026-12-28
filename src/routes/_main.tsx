@@ -4,6 +4,8 @@
 // beforeLoad runs before any page inside it opens and checks:
 //   1. Is someone signed in?            If not -> Login page.
 //   2. Are they an ACTIVE admin?        If not -> Access pending page.
+// Then it loads the business's country, currency and time zone, which
+// every page needs to show money and times.
 // ---------------------------------------------------------------------
 import { createFileRoute, Outlet, redirect, useLocation, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
@@ -11,9 +13,12 @@ import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { store } from "@/store/store";
+import { setReportPreset } from "@/store/slices/reportPeriodSlice";
 import { setAdminProfile } from "@/store/slices/authSlice";
 import { fetchMyAdminProfile } from "@/services/adminProfileService";
+import { isRegionLoaded, setRegion } from "@/lib/region";
 import { requireSession } from "@/lib/routeGuards";
+import { fetchRentalSettings } from "@/services/rentalService";
 import { useRefreshMyAccess } from "@/features/admins/useRefreshMyAccess";
 import { NotificationBell } from "@/features/myWork/NotificationBell";
 import { useRefreshMyWork } from "@/features/myWork/useRefreshMyWork";
@@ -36,6 +41,13 @@ export const Route = createFileRoute("/_main")({
 
     if (admin === null || admin.status !== "active") {
       throw redirect({ to: "/AccessPending" });
+    }
+
+    // 3. The business's region, once (see lib/region.ts).
+    if (!isRegionLoaded()) {
+      setRegion(await fetchRentalSettings());
+      // "Last 30 days" ends today, which depends on the time zone.
+      store.dispatch(setReportPreset("last_30_days"));
     }
   },
 });

@@ -1,10 +1,12 @@
 // ---------------------------------------------------------------------
 // The periods you can pick on the Reports and Analytics pages, and the
 // dates each one covers. Dates are "YYYY-MM-DD", both days included,
-// in Sydney time. The Australian financial year runs 1 July - 30 June.
+// in the business's time. The financial year starts in the month set on
+// the Pricing page.
 // ---------------------------------------------------------------------
 import dayjs from "dayjs";
-import { sydneyToday } from "@/lib/sydneyTime";
+import { businessToday } from "@/lib/businessTime";
+import { getRegion } from "@/lib/region";
 import type { PeriodSize } from "@/services/reportsService";
 import type { SelectOption } from "@/types/options";
 
@@ -37,20 +39,21 @@ export interface ReportPeriod {
 
 const DATE_FORMAT = "YYYY-MM-DD";
 
-// 1 July of the financial year that today is in.
+// The first day of the financial year that today is in.
 function financialYearStart(today: dayjs.Dayjs): dayjs.Dayjs {
-  let year = today.year();
-  // Before July we're still in the year that started last July.
-  if (today.month() < 6) {
-    year = year - 1;
+  // dayjs counts January as 0, the setting counts it as 1.
+  const start = today.startOf("month").month(getRegion().financial_year_start_month - 1);
+  // Before that month we're still in the year that started last year.
+  if (start.isAfter(today)) {
+    return start.subtract(1, "year");
   }
-  return dayjs(`${year}-07-01`);
+  return start;
 }
 
-// The dates a preset covers, counted from today (in Sydney).
+// The dates a preset covers, counted from today (at the business).
 // "custom" keeps the dates it is given.
 export function getPresetDates(preset: PeriodPreset, current: ReportPeriod): ReportPeriod {
-  const today = dayjs(sydneyToday());
+  const today = dayjs(businessToday());
   let from = today;
   let to = today;
 

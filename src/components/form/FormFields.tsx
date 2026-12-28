@@ -4,6 +4,7 @@
 // Use them inside <Formik> ... <Form> like this:
 //   <TextField name="full_name" label="Full name" />
 //   <SelectField name="status" label="Status" options={STATUS_OPTIONS} />
+//   <SearchSelectField name="time_zone" label="Time zone" options={TIME_ZONES} />
 //   <TextareaField name="message" label="Message" />
 //   <CheckboxField name="tyres_ok" label="Tyres look fine" />
 //
@@ -12,6 +13,14 @@
 // ---------------------------------------------------------------------
 import { useState } from "react";
 import { useField } from "formik";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -171,6 +180,56 @@ export function SelectField({ name, label, options, disabled = false, help }: Se
           ))}
         </SelectContent>
       </Select>
+      {showError && <FieldError>{meta.error}</FieldError>}
+    </Field>
+  );
+}
+
+// Like SelectField, for long lists (countries, time zones): type to find
+// an option.
+export function SearchSelectField({
+  name,
+  label,
+  options,
+  disabled = false,
+  help,
+}: SelectFieldProps) {
+  const [field, meta, helpers] = useField<string>(name);
+  const showError = meta.touched === true && meta.error !== undefined;
+  const selected = options.find((option) => option.value === field.value) ?? null;
+
+  return (
+    <Field data-invalid={showError}>
+      <LabelWithHelp name={name} label={label} help={help} />
+      <Combobox
+        items={options}
+        value={selected}
+        disabled={disabled}
+        onValueChange={(option: SelectOption | null) => {
+          // Clearing the text keeps the saved choice.
+          if (option !== null) {
+            void helpers.setValue(option.value);
+          }
+        }}
+      >
+        <ComboboxInput
+          id={name}
+          className="w-full"
+          disabled={disabled}
+          aria-invalid={showError}
+          onBlur={() => void helpers.setTouched(true)}
+        />
+        <ComboboxContent>
+          <ComboboxEmpty>Nothing found</ComboboxEmpty>
+          <ComboboxList>
+            {(option: SelectOption) => (
+              <ComboboxItem key={option.value} value={option}>
+                {option.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
       {showError && <FieldError>{meta.error}</FieldError>}
     </Field>
   );

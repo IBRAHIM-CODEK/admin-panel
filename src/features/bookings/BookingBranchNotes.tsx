@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/format";
 import type { BookingInput } from "@/services/bookingsService";
 import { checkBookingBranchHours } from "@/services/branchesService";
 import type { Branch } from "@/types/database";
+import { fromDateTimeInputValue } from "@/lib/businessTime";
 
 // Wait this long after the last change before asking the database.
 const CHECK_DELAY_MS = 400;
@@ -42,9 +43,9 @@ export function BookingBranchNotes({ branches }: BookingBranchNotesProps) {
     const timer = setTimeout(() => {
       checkBookingBranchHours(
         values.pickup_branch_id,
-        dayjs(values.pickup_at).toISOString(),
+        fromDateTimeInputValue(values.pickup_at),
         values.return_branch_id,
-        dayjs(values.return_at).toISOString(),
+        fromDateTimeInputValue(values.return_at),
       )
         .then((found) => {
           if (stillWanted) {

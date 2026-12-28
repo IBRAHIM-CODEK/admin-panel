@@ -4,13 +4,12 @@
 // The totals come from database functions (see
 // supabase/migrations/20261225000700_reports.sql) that need the
 // reports.read permission, so we only download the totals, never every
-// payment. Dates are "YYYY-MM-DD", both days included, in Sydney time.
+// payment. Dates are "YYYY-MM-DD", both days included, in the business's time.
 //
 // The detailed lists at the end (bookings, payments, tax invoices) are
 // normal table reads, so they need bookings.read, payments.read etc.
 // ---------------------------------------------------------------------
-import dayjs from "dayjs";
-import { sydneyDayStart } from "@/lib/sydneyTime";
+import { addDays, businessDayStart } from "@/lib/businessTime";
 import { supabase } from "@/lib/supabaseClient";
 
 // ----- Totals -----
@@ -22,9 +21,9 @@ export interface FinanceSummary {
   extra_charges_paid: number;
   refunds: number;
   net: number;
-  // Tax invoices issued (void ones not counted), GST included.
+  // Tax invoices issued (void ones not counted), tax included.
   invoiced: number;
-  gst: number;
+  tax: number;
   invoices_issued: number;
   charges_raised: number;
   charges_waived: number;
@@ -148,10 +147,10 @@ export async function fetchTrends(
 export const EXPORT_ROW_LIMIT = 5000;
 
 // The start of the first day and the start of the day after the last
-// one (Sydney time, like the totals), for "between these dates" filters.
+// one (the business's time, like the totals), for "between these dates" filters.
 function periodBounds(fromDate: string, toDate: string): { start: string; end: string } {
-  const dayAfter = dayjs(toDate).add(1, "day").format("YYYY-MM-DD");
-  return { start: sydneyDayStart(fromDate), end: sydneyDayStart(dayAfter) };
+  const dayAfter = addDays(toDate, 1);
+  return { start: businessDayStart(fromDate), end: businessDayStart(dayAfter) };
 }
 
 export interface BookingExportRow {
@@ -231,8 +230,9 @@ export interface InvoiceExportRow {
   status: string;
   customer_name: string;
   total: number;
-  gst_rate: number;
-  gst_amount: number;
+  currency_code: string;
+  tax_rate: number;
+  tax_amount: number;
   void_reason: string | null;
   booking: { booking_number: string } | null;
 }
@@ -246,7 +246,7 @@ export async function fetchInvoicesForExport(
   const { data, error } = await supabase
     .from("invoices")
     .select(
-      "invoice_number, issued_at, status, customer_name, total, gst_rate, gst_amount, void_reason, " +
+      "invoice_number, issued_at, status, customer_name, total, currency_code, tax_rate, tax_amount, void_reason, " +
         "booking:bookings(booking_number)",
     )
     .gte("issued_at", start)

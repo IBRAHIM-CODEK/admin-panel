@@ -48,6 +48,7 @@ import { platformLabel } from "@/features/notifications/notificationOptions";
 import { requirePermission } from "@/lib/routeGuards";
 import { ExpiryDate } from "@/features/cars/ExpiryDate";
 import { WebsiteCard } from "@/features/website/WebsiteCard";
+import { businessToday } from "@/lib/businessTime";
 
 export const Route = createFileRoute("/_main/Users/$userId")({
   beforeLoad: () => requirePermission("users.read"),
@@ -178,7 +179,7 @@ function UserDetailsPage() {
   // "12 Mar 1990 (age 36)"
   let dateOfBirth = "Not entered";
   if (user.date_of_birth !== null) {
-    const age = dayjs().diff(dayjs(user.date_of_birth), "year");
+    const age = dayjs(businessToday()).diff(dayjs(user.date_of_birth), "year");
     dateOfBirth = `${formatDay(user.date_of_birth, "long")} (age ${age})`;
   }
 

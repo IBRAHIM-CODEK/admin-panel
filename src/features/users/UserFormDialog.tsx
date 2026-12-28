@@ -21,8 +21,7 @@ import { changeReasonRule } from "@/lib/changeReason";
 import { getErrorMessage } from "@/lib/errors";
 import { createUser, updateUser } from "@/services/usersService";
 import type { UserInput } from "@/services/usersService";
-import type { AppUser, CarRegistrationState } from "@/types/database";
-import { CAR_REGISTRATION_STATE_OPTIONS } from "@/features/cars/carOptions";
+import type { AppUser } from "@/types/database";
 import { USER_STATUS_OPTIONS } from "./userOptions";
 
 // Same rules as the database constraints, so errors show before saving.
@@ -36,8 +35,12 @@ const userSchema = Yup.object({
   status: Yup.string().oneOf(["active", "suspended", "banned"]).required(),
   licence_number: Yup.string()
     .trim()
-    .min(4, "Use at least 4 characters")
-    .max(20, "Use 20 characters or fewer"),
+    .min(3, "Use at least 3 characters")
+    .max(30, "Use 30 characters or fewer"),
+  licence_state: Yup.string()
+    .trim()
+    .min(2, "Use at least 2 characters")
+    .max(60, "Use 60 characters or fewer"),
 });
 
 // Editing also needs a reason (it is kept in the logs).
@@ -82,7 +85,7 @@ function getInitialValues(user: AppUser | null): UserFormValues {
     };
   }
 
-  let licenceState: CarRegistrationState | "" = "";
+  let licenceState = "";
   if (user.licence_state !== null) {
     licenceState = user.licence_state;
   }
@@ -169,10 +172,10 @@ export function UserFormDialog({ open, onOpenChange, user, onSaved }: UserFormDi
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField name="licence_number" label="Licence number (optional)" />
-                  <SelectField
+                  <TextField
                     name="licence_state"
                     label="Issued in (optional)"
-                    options={CAR_REGISTRATION_STATE_OPTIONS}
+                    placeholder="State, province or country"
                   />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">

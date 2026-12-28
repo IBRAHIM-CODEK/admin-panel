@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// Money and GST for the period, laid out like a simple statement:
+// Money and tax for the period, laid out like a simple statement:
 // what came in, what went back out, and the tax on invoices.
 // ---------------------------------------------------------------------
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -11,6 +11,7 @@ import type { FinanceSummary } from "@/services/reportsService";
 import { DownloadButtons } from "./DownloadButtons";
 import { buildStatementLines, statementSheet } from "./reportSheets";
 import type { StatementLine } from "./reportSheets";
+import { taxName } from "@/lib/region";
 
 function showAmount(line: StatementLine): string {
   if (line.isCount) {
@@ -31,8 +32,8 @@ export function FinanceSummaryCard({ summary, fileName }: FinanceSummaryCardProp
 
   return (
     <InfoCard
-      title="Money and GST"
-      actions={<DownloadButtons what="the money and GST statement" onDownload={handleDownload} />}
+      title={`Money and ${taxName()}`}
+      actions={<DownloadButtons what="the money and tax statement" onDownload={handleDownload} />}
     >
       <Table>
         <TableBody>

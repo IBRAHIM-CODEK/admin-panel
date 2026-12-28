@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// Reports page: the numbers for a period (money, GST, bookings, fleet
+// Reports page: the numbers for a period (money, tax, bookings, fleet
 // use), each table downloadable as CSV or Excel, plus the detailed
 // lists behind them. Needs the reports.read permission.
 // ---------------------------------------------------------------------
@@ -45,6 +45,7 @@ import type {
   FinanceSummary,
 } from "@/services/reportsService";
 import { useAppSelector, useHasPermission } from "@/store/hooks";
+import { taxName } from "@/lib/region";
 
 export const Route = createFileRoute("/_main/Reports")({
   beforeLoad: () => requirePermission("reports.read"),
@@ -155,7 +156,7 @@ function ReportsPage() {
     <>
       <PageHeader
         title="Reports"
-        description="Money, GST, bookings and fleet use for a period. Download any table as CSV or Excel."
+        description="Money, tax, bookings and fleet use for a period. Download any table as CSV or Excel."
         actions={
           <Button
             onClick={() => void handleDownloadAll()}
@@ -181,7 +182,7 @@ function ReportsPage() {
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <FinanceSummaryCard
               summary={data.summary}
-              fileName={makeFileName("money-and-gst", period)}
+              fileName={makeFileName("money-and-tax", period)}
             />
             <BranchFinanceCard rows={data.branches} fileName={makeFileName("branches", period)} />
           </div>
@@ -197,7 +198,7 @@ function ReportsPage() {
 function ReportTiles({ data, loading }: { data: ReportsData | null; loading: boolean }) {
   let net = "";
   let refunded = "";
-  let gst = "";
+  let tax = "";
   let invoices = "";
   let bookings = "";
   let booked = "";
@@ -205,7 +206,7 @@ function ReportTiles({ data, loading }: { data: ReportsData | null; loading: boo
   if (data !== null) {
     net = formatMoney(data.summary.net);
     refunded = `${formatMoney(data.summary.refunds)} refunded`;
-    gst = formatMoney(data.summary.gst);
+    tax = formatMoney(data.summary.tax);
     invoices = `${data.summary.invoices_issued} tax invoices issued`;
     bookings = String(data.summary.bookings_count);
     booked = `${formatMoney(data.summary.booked_value)} booked`;
@@ -215,7 +216,12 @@ function ReportTiles({ data, loading }: { data: ReportsData | null; loading: boo
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricTile label="Net money in" value={net} hint={refunded} loading={loading} />
-      <MetricTile label="GST on tax invoices" value={gst} hint={invoices} loading={loading} />
+      <MetricTile
+        label={`${taxName()} on tax invoices`}
+        value={tax}
+        hint={invoices}
+        loading={loading}
+      />
       <MetricTile label="Bookings picked up" value={bookings} hint={booked} loading={loading} />
       <MetricTile
         label="Fleet use"

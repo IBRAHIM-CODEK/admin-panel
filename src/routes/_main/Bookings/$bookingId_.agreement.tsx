@@ -26,6 +26,7 @@ import { fetchCarById } from "@/services/carsService";
 import { fetchRentalSettings } from "@/services/rentalService";
 import { fetchUserById } from "@/services/usersService";
 import type { AppUser, Car, RentalSettings } from "@/types/database";
+import { distanceUnit, formatDistance } from "@/lib/region";
 
 export const Route = createFileRoute("/_main/Bookings/$bookingId_/agreement")({
   beforeLoad: () => requirePermission("bookings.read"),
@@ -157,9 +158,9 @@ function AgreementPage() {
   }
 
   // --- Fees ---
-  let kmAllowance = "Unlimited kilometres";
+  let kmAllowance = "Unlimited";
   if (settings.daily_km_allowance > 0) {
-    kmAllowance = `${settings.daily_km_allowance} km per day, then ${formatMoney(settings.extra_km_fee)} per km`;
+    kmAllowance = `${formatDistance(settings.daily_km_allowance)} per day, then ${formatMoney(settings.extra_km_fee)} per ${distanceUnit()}`;
   }
 
   // --- Signature ---

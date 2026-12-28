@@ -30,6 +30,8 @@ import { createFine, setFineStatus, updateFine } from "@/services/finesService";
 import type { FineRow } from "@/services/finesService";
 import type { FineOffenceType, FineStatus } from "@/types/database";
 import { FINE_OFFENCE_OPTIONS, FINE_STATUS_OPTIONS } from "./fineOptions";
+import { fromDateTimeInputValue, toDateTimeInputValue } from "@/lib/businessTime";
+import { withCurrency } from "@/lib/region";
 
 interface FineFormValues {
   car_id: string;
@@ -49,7 +51,12 @@ const fineSchema = Yup.object({
   car_id: Yup.string().required("Pick the car"),
   offence_at: Yup.string()
     .required("Enter when it happened")
-    .test("not-future", "This is in the future", (value) => !dayjs(value).isAfter(dayjs())),
+    .test("not-future", "This is in the future", (value) => {
+      if (value === undefined || value === "") {
+        return true;
+      }
+      return !dayjs(fromDateTimeInputValue(value)).isAfter(dayjs());
+    }),
   offence_type: Yup.string().required(),
   issuer: Yup.string()
     .trim()
@@ -62,16 +69,13 @@ const fineSchema = Yup.object({
     .required("Enter the notice number"),
   amount: Yup.number()
     .typeError("Enter an amount")
-    .moreThan(0, "More than $0")
-    .max(100000, "At most $100,000")
+    .moreThan(0, "More than 0")
+    .max(1_000_000_000, "At most 1,000,000,000")
     .required("Enter the amount"),
   notes: Yup.string().max(1000, "Use 1,000 characters or fewer"),
 });
 
 const editFineSchema = fineSchema.shape({ reason: changeReasonRule });
-
-// The value an <input type="datetime-local"> uses.
-const DATE_TIME_INPUT_FORMAT = "YYYY-MM-DDTHH:mm";
 
 function getInitialValues(fine: FineRow | null): FineFormValues {
   if (fine === null) {
@@ -98,7 +102,7 @@ function getInitialValues(fine: FineRow | null): FineFormValues {
   }
   return {
     car_id: fine.car_id,
-    offence_at: dayjs(fine.offence_at).format(DATE_TIME_INPUT_FORMAT),
+    offence_at: toDateTimeInputValue(fine.offence_at),
     offence_type: fine.offence_type,
     issuer: fine.issuer,
     notice_number: fine.notice_number,
@@ -114,11 +118,8 @@ function getInitialValues(fine: FineRow | null): FineFormValues {
 // so an unchanged box keeps the saved time exactly (otherwise the
 // database would think the time changed and look for the rental again).
 function toFineInput(values: FineFormValues, fine: FineRow | null) {
-  let offenceAt = dayjs(values.offence_at).toISOString();
-  if (
-    fine !== null &&
-    values.offence_at === dayjs(fine.offence_at).format(DATE_TIME_INPUT_FORMAT)
-  ) {
+  let offenceAt = fromDateTimeInputValue(values.offence_at);
+  if (fine !== null && values.offence_at === toDateTimeInputValue(fine.offence_at)) {
     offenceAt = fine.offence_at;
   }
   return {
@@ -228,7 +229,7 @@ export function FineFormDialog({ open, onOpenChange, fine, onSaved }: FineFormDi
                   <TextField name="notice_number" label="Notice number" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField name="amount" label="Amount ($)" type="number" />
+                  <TextField name="amount" label={withCurrency("Amount")} type="number" />
                   <TextField name="due_date" label="Pay or nominate by (optional)" type="date" />
                 </div>
                 {fine !== null && !isCharged && (

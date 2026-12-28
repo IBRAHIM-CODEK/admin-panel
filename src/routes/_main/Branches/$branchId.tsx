@@ -41,6 +41,7 @@ import { fetchTransfersForBranch } from "@/services/transfersService";
 import type { TransferRow } from "@/services/transfersService";
 import { useHasPermission } from "@/store/hooks";
 import type { Branch, BranchHours } from "@/types/database";
+import { businessWeekday } from "@/lib/businessTime";
 
 export const Route = createFileRoute("/_main/Branches/$branchId")({
   beforeLoad: () => requirePermission("branches.read"),
@@ -351,11 +352,7 @@ function OpeningHours({ hours, note }: OpeningHoursProps) {
     return <p className="text-sm text-muted-foreground">{text}</p>;
   }
 
-  // dayjs: 0 = Sunday ... 6 = Saturday. Ours: 1 = Monday ... 7 = Sunday.
-  let today: number = dayjs().day();
-  if (today === 0) {
-    today = 7;
-  }
+  const today = businessWeekday();
 
   return (
     <dl className="grid max-w-sm grid-cols-[8rem_1fr] gap-y-1 text-sm">

@@ -40,6 +40,7 @@ import { fetchPricingRules, setPricingRuleActive } from "@/services/pricingServi
 import { fetchRentalSettings } from "@/services/rentalService";
 import type { Branch, PricingRule, RentalSettings } from "@/types/database";
 import type { LoadStatus } from "@/types/lists";
+import { setRegion } from "@/lib/region";
 
 export const Route = createFileRoute("/_main/Pricing")({
   beforeLoad: () => requirePermission("pricing.manage"),
@@ -67,6 +68,8 @@ function PricingPage() {
         fetchBranches(),
         fetchRentalSettings(),
       ]);
+      // Everything shown from now on uses the saved country and currency.
+      setRegion(rentalSettings);
       setRules(ruleList);
       setBranches(branchList);
       setSettings(rentalSettings);

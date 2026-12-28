@@ -11,6 +11,7 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { ChartCard, ChartDataTable } from "@/features/dashboard/ChartCard";
 import type { ChartTableCell } from "@/features/dashboard/ChartCard";
 import { formatMoney } from "@/lib/format";
+import { formatNumber, getRegion, numberLocale } from "@/lib/region";
 import type { PeriodSize, TrendRow } from "@/services/reportsService";
 
 // The numbers a trend chart can show.
@@ -23,7 +24,7 @@ interface TrendChartProps {
   rows: TrendRow[];
   value: TrendValue;
   periodSize: PeriodSize;
-  // Money is drawn as an area with $ labels; counts as bars.
+  // Money is drawn as an area with money labels; counts as bars.
   isMoney?: boolean;
   // e.g. "+12% vs the 30 days before", next to the total.
   note?: string;
@@ -51,9 +52,9 @@ function formatPeriodLong(periodStart: string, periodSize: PeriodSize): string {
 
 // Short money labels for the axis: "$850", "$1.2K".
 function formatMoneyTick(amount: number): string {
-  return amount.toLocaleString("en-AU", {
+  return amount.toLocaleString(numberLocale(), {
     style: "currency",
-    currency: "AUD",
+    currency: getRegion().currency_code,
     notation: "compact",
     maximumFractionDigits: 1,
   });
@@ -77,7 +78,7 @@ export function TrendChart({
     if (isMoney) {
       return formatMoney(amount);
     }
-    return amount.toLocaleString("en-AU");
+    return formatNumber(amount);
   }
 
   // The chart's points, the total for the headline, and the hidden table.

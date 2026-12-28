@@ -37,6 +37,7 @@ import {
 } from "@/features/payments/paymentOptions";
 import { getRefundableAmount } from "./bookingMoney";
 import type { BookingMoney } from "./bookingMoney";
+import { withCurrency } from "@/lib/region";
 
 // Same limits as the database constraints on payments.
 const MAX_PAYMENT_AMOUNT = 100000;
@@ -302,7 +303,7 @@ export function RecordPaymentDialog({
                   )}
                   {depositNote}
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <TextField name="amount" label="Amount ($)" type="number" />
+                    <TextField name="amount" label={withCurrency("Amount")} type="number" />
                     <SelectField
                       name="status"
                       label="Status"
