@@ -681,6 +681,8 @@ export interface AppNotification {
   app_versions: string[] | null;
   // Only for "app_versions": one platform, or null for both.
   app_platform: AppPlatform | null;
+  // The booking an automatic message is about; null for all others.
+  booking_id: string | null;
   status: NotificationStatus;
   created_by: string | null;
   sent_at: string | null;

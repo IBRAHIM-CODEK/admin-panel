@@ -100,7 +100,7 @@ export function BookingActions({
         <ConfirmDialog
           triggerLabel="Confirm"
           title="Confirm this booking?"
-          description="The customer can collect the car at the pickup time."
+          description="The customer can collect the car at the pickup time. If they have a website login, they get a message there."
           confirmLabel="Confirm booking"
           onConfirm={(reason) => handleConfirm(reason)}
         />

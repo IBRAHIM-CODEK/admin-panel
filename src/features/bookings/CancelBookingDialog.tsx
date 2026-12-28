@@ -65,7 +65,8 @@ export function CancelBookingDialog({
           <DialogTitle>Cancel this booking?</DialogTitle>
           <DialogDescription>
             The car becomes free for these dates again. A cancelled booking can't be reopened. If
-            the customer paid, record a refund afterwards.
+            the customer paid, record a refund afterwards. If they have a website login, they get a
+            message there with your reason, so write it for them to read.
           </DialogDescription>
         </DialogHeader>
 
@@ -79,7 +80,7 @@ export function CancelBookingDialog({
               <TextareaField
                 name="reason"
                 label="Reason"
-                placeholder="e.g. The customer changed their travel plans."
+                placeholder="e.g. The car needs a repair and won't be ready in time."
                 rows={3}
               />
               <DialogFooter>
