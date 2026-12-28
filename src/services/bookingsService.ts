@@ -16,6 +16,7 @@ import { cleanSearchText } from "@/lib/format";
 import { PAGE_SIZE } from "@/types/lists";
 import type { PagedResult } from "@/types/lists";
 import type { Booking, BookingStatus } from "@/types/database";
+import { fromDateTimeInputValue, getTodayRange } from "@/lib/businessTime";
 
 // The filters the Bookings page can apply.
 export interface BookingFilters {
@@ -47,16 +48,6 @@ const BOOKING_SELECT =
 
 // How many bookings the car and customer pages show.
 const RECENT_BOOKINGS_LIMIT = 10;
-
-// Midnight at the start of today and of tomorrow, as ISO text.
-function getTodayRange(): { startOfToday: string; startOfTomorrow: string } {
-  const startOfToday = dayjs().startOf("day");
-  const startOfTomorrow = startOfToday.add(1, "day");
-  return {
-    startOfToday: startOfToday.toISOString(),
-    startOfTomorrow: startOfTomorrow.toISOString(),
-  };
-}
 
 // Load one page of bookings that match the filters.
 export async function fetchBookings(filters: BookingFilters): Promise<PagedResult<BookingRow>> {
@@ -202,9 +193,9 @@ function toDatabaseRow(input: BookingInput) {
     car_id: input.car_id,
     pickup_branch_id: input.pickup_branch_id,
     return_branch_id: input.return_branch_id,
-    // The browser's local time, turned into a full date with time zone.
-    pickup_at: dayjs(input.pickup_at).toISOString(),
-    return_at: dayjs(input.return_at).toISOString(),
+    // The time at the business, turned into a full date with time zone.
+    pickup_at: fromDateTimeInputValue(input.pickup_at),
+    return_at: fromDateTimeInputValue(input.return_at),
     status: input.status,
     discount_amount: discount,
     deposit_amount: deposit,

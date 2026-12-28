@@ -26,6 +26,7 @@ import { takeBackCar } from "@/services/rentalService";
 import { InspectionFields } from "./InspectionFields";
 import { buildInspectionRules, emptyInspection, toInspectionInput } from "./inspectionOptions";
 import type { InspectionFormValues } from "./inspectionOptions";
+import { formatDistance, withCurrency } from "@/lib/region";
 
 const MAX_DAMAGE_AMOUNT = 100000;
 
@@ -92,7 +93,7 @@ export function TakeBackDialog({
 }: TakeBackDialogProps) {
   let odometerHint = "Read it from the car's dashboard.";
   if (odometerOut !== null) {
-    odometerHint = `It was ${odometerOut} km when the car left.`;
+    odometerHint = `It was ${formatDistance(odometerOut)} when the car left.`;
   }
   let fuelHint = "Less than when it left is charged automatically.";
   if (fuelOut !== null) {
@@ -146,7 +147,7 @@ export function TakeBackDialog({
               <InspectionFields odometerHint={odometerHint} fuelHint={fuelHint} />
               <TextField
                 name="damage_amount"
-                label="Charge for new damage ($, optional)"
+                label={withCurrency("Charge for new damage", "optional")}
                 type="number"
                 description="Leave empty if there is no new damage. The notes above become the charge's description."
               />

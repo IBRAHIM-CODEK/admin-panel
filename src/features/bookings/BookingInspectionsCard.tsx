@@ -11,6 +11,7 @@ import { InfoCard } from "@/components/shared/InfoCard";
 import { formatDateTime } from "@/lib/format";
 import type { Booking, BookingInspection } from "@/types/database";
 import { getCleanlinessLabel } from "./inspectionOptions";
+import { formatDistance } from "@/lib/region";
 
 // One checklist line, with a tick or a warning sign.
 function CheckLine({ ok, label }: { ok: boolean; label: string }) {
@@ -60,9 +61,7 @@ function InspectionColumn({ title, inspection, emptyText }: InspectionColumnProp
         </span>
       </h3>
       <DetailGrid>
-        <DetailItem label="Odometer">
-          {inspection.odometer_km.toLocaleString("en-AU")} km
-        </DetailItem>
+        <DetailItem label="Odometer">{formatDistance(inspection.odometer_km)}</DetailItem>
         <DetailItem label="Fuel / battery">{inspection.fuel_percent}%</DetailItem>
         <DetailItem label="Cleanliness">{getCleanlinessLabel(inspection.cleanliness)}</DetailItem>
       </DetailGrid>

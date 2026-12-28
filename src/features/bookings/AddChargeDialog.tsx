@@ -20,6 +20,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { addCharge } from "@/services/rentalService";
 import type { BookingChargeKind } from "@/types/database";
 import { CHARGE_KIND_OPTIONS } from "./inspectionOptions";
+import { withCurrency } from "@/lib/region";
 
 const MAX_CHARGE = 100000;
 
@@ -96,7 +97,7 @@ export function AddChargeDialog({ open, onOpenChange, bookingId, onDone }: AddCh
               />
               <TextField
                 name="amount"
-                label="Amount ($)"
+                label={withCurrency("Amount")}
                 help={
                   "Added to what the customer owes. A charge can be waived later with a reason; it is never deleted."
                 }

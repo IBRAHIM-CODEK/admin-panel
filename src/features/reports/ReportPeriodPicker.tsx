@@ -66,7 +66,7 @@ export function ReportPeriodPicker() {
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Both days are included. Days are counted in Sydney time.
+        Both days are included. Days are counted in the business's time zone.
       </p>
     </div>
   );

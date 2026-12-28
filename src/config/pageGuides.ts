@@ -46,12 +46,12 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
 
   "/_main/Reports": {
     intro:
-      "Totals for a period: money in and out, GST, bookings per branch and how busy each car was.",
+      "Totals for a period: money in and out, tax, bookings per branch and how busy each car was.",
     actions: [
       {
         label: "Period / From / To",
         result:
-          "Pick a ready-made period or your own dates. Days are Sydney days, both ends included.",
+          "Pick a ready-made period or your own dates. Days are counted in the business's time zone, both ends included.",
       },
       {
         label: "CSV / Excel",
@@ -65,7 +65,7 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
     ],
     tips: [
       "Money paid from a deposit is counted once, when the deposit was paid.",
-      "GST is taken from issued tax invoices; void ones don't count.",
+      "Tax is taken from issued tax invoices; void ones don't count.",
       "The period is shared with Analytics.",
     ],
   },
@@ -213,7 +213,7 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
       {
         label: "Issue invoice / Void",
         result:
-          "Issues a numbered tax invoice with GST. A void invoice stays on file; issue a new one after.",
+          "Issues a numbered tax invoice. A void invoice stays on file; issue a new one after.",
       },
       {
         label: "No-show / Cancel booking",
@@ -253,8 +253,7 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
   },
 
   "/_main/Invoices/$invoiceId": {
-    intro:
-      "A tax invoice with GST, as issued. Invoices never change: void one and issue a new one instead.",
+    intro: "A tax invoice, as issued. Invoices never change: void one and issue a new one instead.",
     actions: [
       {
         label: "Print",
@@ -294,9 +293,9 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
           "New bookings stop using it. Rules are never deleted, so old bookings still show what priced them.",
       },
       {
-        label: "Fees and GST",
+        label: "Fees, country and tax",
         result:
-          "Late return, fuel, cleaning and fine admin fees, the GST rate and the business details on invoices.",
+          "Late return, fuel, cleaning and fine admin fees; the country, currency, time zone, distance unit and tax; and the business details on invoices.",
       },
     ],
     tips: ["Bookings already made keep their price."],
@@ -323,7 +322,8 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
       { label: "Edit", result: "Change the details, manager, parking and one-way fee." },
       {
         label: "Set hours",
-        result: "Opening hours per day (Sydney time). Bookings outside them get a warning.",
+        result:
+          "Opening hours per day, in the business's time zone. Bookings outside them get a warning.",
       },
       {
         label: "Move a car",

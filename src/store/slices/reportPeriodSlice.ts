@@ -7,11 +7,9 @@ import type { PayloadAction } from "@reduxjs/toolkit";
 import { getPresetDates } from "@/features/reports/reportPeriods";
 import type { PeriodPreset, ReportPeriod } from "@/features/reports/reportPeriods";
 
-const initialState: ReportPeriod = getPresetDates("last_30_days", {
-  preset: "last_30_days",
-  from: "",
-  to: "",
-});
+// The dates are filled in by routes/_main.tsx once the business's time
+// zone is known: "today" depends on it.
+const initialState: ReportPeriod = { preset: "last_30_days", from: "", to: "" };
 
 const reportPeriodSlice = createSlice({
   name: "reportPeriod",

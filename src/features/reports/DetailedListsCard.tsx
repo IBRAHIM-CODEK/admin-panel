@@ -16,6 +16,7 @@ import { useHasPermission } from "@/store/hooks";
 import { DownloadButtons } from "./DownloadButtons";
 import { makeFileName } from "./reportPeriods";
 import { bookingsSheet, invoicesSheet, paymentsSheet } from "./reportSheets";
+import { formatNumber } from "@/lib/region";
 
 interface DetailedListsCardProps {
   period: { from: string; to: string };
@@ -93,7 +94,7 @@ export function DetailedListsCard({ period, disabled }: DetailedListsCardProps) 
         {canReadPayments && (
           <ListRow
             title="Tax invoices"
-            description="Every tax invoice issued in the period with its GST. Void invoices are listed and marked."
+            description="Every tax invoice issued in the period with its tax. Void invoices are listed and marked."
             what="the tax invoices list"
             disabled={disabled}
             onDownload={(format) =>
@@ -104,8 +105,8 @@ export function DetailedListsCard({ period, disabled }: DetailedListsCardProps) 
           />
         )}
         <p className="text-xs text-muted-foreground">
-          Each list holds up to {EXPORT_ROW_LIMIT.toLocaleString("en-AU")} rows. Pick a shorter
-          period for more.
+          Each list holds up to {formatNumber(EXPORT_ROW_LIMIT)} rows. Pick a shorter period for
+          more.
         </p>
       </div>
     </InfoCard>

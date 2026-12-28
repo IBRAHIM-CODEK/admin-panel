@@ -196,7 +196,7 @@ export async function setBranchHours(
 }
 
 // What doesn't fit the branches' opening hours for these times, e.g.
-// "Pickup: Sydney CBD is open 07:00–19:00 on Mondays." Empty = all fine.
+// "Pickup: City Airport is open 07:00–19:00 on Mondays." Empty = all fine.
 export async function checkBookingBranchHours(
   pickupBranchId: string,
   pickupAt: string,

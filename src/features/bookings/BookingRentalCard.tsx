@@ -8,13 +8,14 @@ import { InfoCard } from "@/components/shared/InfoCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatDateTime, showValue } from "@/lib/format";
 import type { BookingRow } from "@/services/bookingsService";
+import { formatDistance } from "@/lib/region";
 
 // 12345 -> "12,345 km", null -> "—"
-function formatOdometer(kilometres: number | null): string {
-  if (kilometres === null) {
+function formatOdometer(distance: number | null): string {
+  if (distance === null) {
     return "—";
   }
-  return `${kilometres.toLocaleString("en-AU")} km`;
+  return formatDistance(distance);
 }
 
 interface BookingRentalCardProps {

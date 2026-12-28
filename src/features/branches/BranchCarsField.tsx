@@ -21,7 +21,7 @@ interface BranchCarsFieldProps {
   branchId: string | null;
 }
 
-// Where the car is now, e.g. "Here now", "Now at Sydney Airport".
+// Where the car is now, e.g. "Here now", "Now at City Airport".
 function describeWhereCarIs(car: CarChoice, branchId: string | null): string {
   if (branchId !== null && car.branch_id === branchId) {
     return "Here now";

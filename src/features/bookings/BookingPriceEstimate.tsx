@@ -8,12 +8,12 @@
 // ---------------------------------------------------------------------
 import { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
-import dayjs from "dayjs";
 import { formatMoney } from "@/lib/format";
 import { getErrorMessage } from "@/lib/errors";
 import type { BookingInput, BookingRow } from "@/services/bookingsService";
 import { quoteBooking } from "@/services/pricingService";
-import { countRentalDays, toDateTimeInputValue } from "./bookingDates";
+import { countRentalDays } from "./bookingDates";
+import { fromDateTimeInputValue, toDateTimeInputValue } from "@/lib/businessTime";
 
 // Wait this long after the last change before asking the database, so
 // typing a date doesn't send a request per key.
@@ -86,8 +86,8 @@ export function BookingPriceEstimate({ booking }: BookingPriceEstimateProps) {
       quoteBooking(
         values.car_id,
         values.pickup_branch_id,
-        dayjs(values.pickup_at).toISOString(),
-        dayjs(values.return_at).toISOString(),
+        fromDateTimeInputValue(values.pickup_at),
+        fromDateTimeInputValue(values.return_at),
       )
         .then((quote) => {
           if (stillWanted) {

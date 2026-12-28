@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { daysUntil, formatDay } from "@/lib/format";
 import type { Car } from "@/types/database";
 import { isServiceDueSoon } from "./carExpiry";
+import { formatDistance } from "@/lib/region";
 
 interface ServiceDueProps {
   car: Car;
@@ -17,7 +18,7 @@ export function ServiceDue({ car }: ServiceDueProps) {
     parts.push(formatDay(car.next_service_due_date, "long"));
   }
   if (car.next_service_due_km !== null) {
-    parts.push(`${car.next_service_due_km.toLocaleString("en-AU")} km`);
+    parts.push(formatDistance(car.next_service_due_km));
   }
 
   if (parts.length === 0) {

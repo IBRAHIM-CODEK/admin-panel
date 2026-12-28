@@ -201,7 +201,7 @@ function ComplaintDetails({
         )}
         {complaint.user.phone !== null && complaint.user.phone !== "" && (
           <a
-            // Phone links can't have spaces: "+61 411 000 001" -> "+61411000001"
+            // Phone links can't have spaces: "+44 7700 900123" -> "+447700900123"
             href={`tel:${complaint.user.phone.replace(/\s/g, "")}`}
             className="inline-flex items-center gap-1.5 hover:underline"
           >

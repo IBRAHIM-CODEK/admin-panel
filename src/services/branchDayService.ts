@@ -3,9 +3,9 @@
 // (including late ones), and the cars that live there.
 // Every function throws an Error with Supabase's message if it fails.
 // ---------------------------------------------------------------------
-import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import type { BookingStatus, CarStatus } from "@/types/database";
+import { getTodayRange } from "@/lib/businessTime";
 
 // A booking line for the branch page.
 export interface BranchBooking {
@@ -24,13 +24,13 @@ const BRANCH_BOOKING_SELECT =
 // Pickups at this branch that are due by the end of today and not
 // handed over yet (so missed pickups from earlier days show too).
 export async function fetchPickupsDue(branchId: string): Promise<BranchBooking[]> {
-  const endOfToday = dayjs().endOf("day").toISOString();
+  const { startOfTomorrow } = getTodayRange();
   const { data, error } = await supabase
     .from("bookings")
     .select(BRANCH_BOOKING_SELECT)
     .eq("pickup_branch_id", branchId)
     .in("status", ["pending", "confirmed"])
-    .lte("pickup_at", endOfToday)
+    .lt("pickup_at", startOfTomorrow)
     .order("pickup_at");
   if (error) {
     throw new Error(error.message);
@@ -41,13 +41,13 @@ export async function fetchPickupsDue(branchId: string): Promise<BranchBooking[]
 
 // Cars due back at this branch by the end of today (late ones included).
 export async function fetchReturnsDue(branchId: string): Promise<BranchBooking[]> {
-  const endOfToday = dayjs().endOf("day").toISOString();
+  const { startOfTomorrow } = getTodayRange();
   const { data, error } = await supabase
     .from("bookings")
     .select(BRANCH_BOOKING_SELECT)
     .eq("return_branch_id", branchId)
     .eq("status", "active")
-    .lte("return_at", endOfToday)
+    .lt("return_at", startOfTomorrow)
     .order("return_at");
   if (error) {
     throw new Error(error.message);

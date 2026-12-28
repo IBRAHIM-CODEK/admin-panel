@@ -2,15 +2,22 @@
 // Small helpers for showing values on screen.
 // Dates use dayjs: https://day.js.org/docs/en/display/format lists the
 // format letters (D = day, MMM = "Dec", YYYY = year, h:mm a = "9:30 pm").
+// Moments are shown in the business's time zone (see businessTime.ts).
 // ---------------------------------------------------------------------
 import dayjs from "dayjs";
+import { businessToday, toBusinessTime } from "./businessTime";
+import { distanceUnit, getRegion, numberLocale } from "./region";
 
 // "2026-12-23T10:30:00Z" -> "23 Dec 2026"
+// A plain calendar day like "2027-03-01" (a licence expiry) is shown as is.
 export function formatDate(value: string | null): string {
   if (value === null || value === "") {
     return "—";
   }
-  return dayjs(value).format("D MMM YYYY");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return dayjs(value).format("D MMM YYYY");
+  }
+  return toBusinessTime(value).format("D MMM YYYY");
 }
 
 // "2026-12-23T10:30:00Z" -> "23 Dec 2026, 9:30 pm"
@@ -18,17 +25,17 @@ export function formatDateTime(value: string | null): string {
   if (value === null || value === "") {
     return "—";
   }
-  return dayjs(value).format("D MMM YYYY, h:mm a");
+  return toBusinessTime(value).format("D MMM YYYY, h:mm a");
 }
 
 // "2026-12-23T10:30:00Z" -> "9:30 pm" (just the time)
 export function formatTime(value: string): string {
-  return dayjs(value).format("h:mm a");
+  return toBusinessTime(value).format("h:mm a");
 }
 
 // A calendar day from the database, "2026-12-23".
 // short: "23 Dec"    long: "Wed 23 Dec 2026"
-// dayjs reads "2026-12-23" as that day in the admin's own time zone,
+// dayjs reads "2026-12-23" as that day, not as a moment in a time zone,
 // so the day never shifts.
 export function formatDay(day: string, style: "short" | "long"): string {
   if (style === "short") {
@@ -69,23 +76,33 @@ export function mapLink(latitude: number, longitude: number): string {
   return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=${MAP_ZOOM}/${latitude}/${longitude}`;
 }
 
-// 42.5 -> "42.5 km/h", null -> "—"
+const KM_PER_MILE = 1.609344;
+
+// 42.5 -> "42.5 km/h" (or "26.4 mph" where distances are in miles),
+// null -> "—". GPS speeds are always saved in km/h.
 export function formatSpeed(speedKmh: number | null): string {
   if (speedKmh === null) {
     return "—";
   }
+  if (distanceUnit() === "mi") {
+    return `${Math.round((speedKmh / KM_PER_MILE) * 10) / 10} mph`;
+  }
   return `${speedKmh} km/h`;
 }
 
-// 89 -> "$89.00"
-export function formatMoney(amount: number): string {
-  return amount.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
+// 89 -> "$89.00", in the business's currency. An issued invoice passes
+// its own currency, which stays the same if the business changes its.
+export function formatMoney(amount: number, currencyCode?: string): string {
+  return amount.toLocaleString(numberLocale(), {
+    style: "currency",
+    currency: currencyCode ?? getRegion().currency_code,
+  });
 }
 
 // How many days from today until a calendar day like "2027-03-01".
 // 0 = today, negative = already passed.
 export function daysUntil(day: string): number {
-  return dayjs(day).diff(dayjs().startOf("day"), "day");
+  return dayjs(day).diff(dayjs(businessToday()), "day");
 }
 
 const BYTES_PER_KB = 1024;

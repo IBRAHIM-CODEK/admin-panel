@@ -7,7 +7,8 @@
 import * as Yup from "yup";
 import { changeReasonRule } from "@/lib/changeReason";
 import type { BookingInput, BookingRow } from "@/services/bookingsService";
-import { countRentalDays, MAX_RENTAL_DAYS, toDateTimeInputValue } from "./bookingDates";
+import { toDateTimeInputValue } from "@/lib/businessTime";
+import { countRentalDays, MAX_RENTAL_DAYS } from "./bookingDates";
 
 // Everything the form holds: the booking's values plus the reason for
 // the change. The reason is sent separately, never saved as a column.
@@ -16,7 +17,7 @@ export interface BookingFormValues extends BookingInput {
 }
 
 // Same limits as the database constraints on bookings.
-const MAX_DEPOSIT = 100000;
+const MAX_DEPOSIT = 1_000_000_000;
 const MAX_NOTES_LENGTH = 2000;
 
 // The other form values, as Yup sees them. Formik turns empty boxes

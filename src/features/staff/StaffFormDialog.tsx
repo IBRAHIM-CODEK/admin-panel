@@ -35,6 +35,7 @@ import {
   STAFF_JOB_OPTIONS,
   STAFF_STATUS_OPTIONS,
 } from "./staffOptions";
+import { businessToday } from "@/lib/businessTime";
 
 interface StaffFormValues extends StaffInput {
   reason: string;
@@ -115,7 +116,7 @@ function getInitialValues(member: StaffMember | null, defaultBranchId: string): 
       employment_type: "permanent_full_time",
       employer: "",
       status: "active",
-      start_date: dayjs().format("YYYY-MM-DD"),
+      start_date: businessToday(),
       end_date: "",
       licence_number: "",
       licence_expiry: "",

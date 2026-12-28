@@ -35,6 +35,7 @@ import { addMissingOption, buildBranchOptions, buildCarOptions } from "./booking
 import { CustomerVerificationNote, ReturnBranchFollowsPickup } from "./BookingFormHelpers";
 import { BookingPriceEstimate, readMoneyBox } from "./BookingPriceEstimate";
 import { BookingBranchNotes } from "./BookingBranchNotes";
+import { withCurrency } from "@/lib/region";
 
 interface BookingFormDialogProps {
   open: boolean;
@@ -217,7 +218,7 @@ export function BookingFormDialog({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField
                     name="discount_amount"
-                    label="Discount ($, optional)"
+                    label={withCurrency("Discount", "optional")}
                     help={
                       "Taken off the total. Pricing rule discounts are added by themselves; use this for one-off deals."
                     }
@@ -225,7 +226,7 @@ export function BookingFormDialog({
                   />
                   <TextField
                     name="deposit_amount"
-                    label="Deposit ($, optional)"
+                    label={withCurrency("Deposit", "optional")}
                     type="number"
                     description="Held during the rental and given back after."
                   />

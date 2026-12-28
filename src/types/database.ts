@@ -81,7 +81,7 @@ export interface AppUser {
   // Driver licence. Needed (with date_of_birth) before a car is handed
   // over; the database checks it is valid until the car is due back.
   licence_number: string | null;
-  licence_state: CarRegistrationState | null;
+  licence_state: string | null;
   licence_expiry: string | null;
   date_of_birth: string | null;
   created_at: string;
@@ -235,8 +235,6 @@ export type CarFuelType = "petrol" | "diesel" | "hybrid" | "electric";
 
 export type CarInsuranceCover = "comprehensive" | "third_party_fire_theft" | "third_party_property";
 
-export type CarRegistrationState = "ACT" | "NSW" | "NT" | "QLD" | "SA" | "TAS" | "VIC" | "WA";
-
 export interface Car {
   id: string;
   plate_number: string;
@@ -264,12 +262,12 @@ export interface Car {
   insurance_cover: CarInsuranceCover | null;
   // What the business pays towards a claim, in dollars.
   insurance_excess: number | null;
-  // Australian state or territory, e.g. "NSW".
-  registration_state: CarRegistrationState | null;
+  // State, province or region, e.g. "Punjab".
+  registration_state: string | null;
   // When the next service is due, by date and/or odometer.
   next_service_due_date: string | null;
   next_service_due_km: number | null;
-  // Worked out by the database: odometer within 1000 km of the service.
+  // Worked out by the database: odometer within 1000 km (or miles) of the service.
   service_due_by_km: boolean;
   // Photo for the customer website (https only).
   image_url: string | null;
@@ -477,27 +475,49 @@ export interface TrafficFine {
   updated_at: string;
 }
 
+export type DistanceUnit = "km" | "mi";
+
 // The one row of fees and rules (table rental_settings).
 export interface RentalSettings {
   id: boolean;
   late_grace_minutes: number;
   refuel_fee_per_percent: number;
   cleaning_fee: number;
-  // Free km per rental day; 0 = unlimited.
+  // Free distance per rental day, in the distance unit; 0 = unlimited.
   daily_km_allowance: number;
   extra_km_fee: number;
   minimum_driver_age: number;
   fine_admin_fee: number;
   agreement_version: string;
   agreement_text: string;
-  // GST in % (prices include it), and the details a tax invoice shows.
-  gst_rate: number;
+  // Where the business is (see lib/region.ts).
+  // ISO 3166, e.g. "GB".
+  country_code: string;
+  // ISO 4217, e.g. "GBP".
+  currency_code: string;
+  // IANA, e.g. "Europe/London".
+  time_zone: string;
+  distance_unit: DistanceUnit;
+  // 1 = January ... 12 = December.
+  financial_year_start_month: number;
+  // The tax in % (prices include it), and the details a tax invoice shows.
+  tax_name: string;
+  tax_rate: number;
   business_name: string;
-  // 11 digits; needed before a tax invoice can be issued.
-  business_abn: string | null;
+  // "ABN", "VAT number"... and the number itself. It is needed before
+  // an invoice can be issued, unless the tax rate is 0.
+  tax_number_label: string;
+  business_tax_number: string | null;
   business_address: string | null;
   business_email: string | null;
   business_phone: string | null;
+  // Named on the website's legal pages; left out when null.
+  privacy_law_name: string | null;
+  privacy_regulator_name: string | null;
+  privacy_regulator_url: string | null;
+  consumer_law_name: string | null;
+  consumer_regulator_name: string | null;
+  consumer_regulator_url: string | null;
   updated_by: string | null;
   updated_at: string;
 }
@@ -527,7 +547,7 @@ export interface Payment {
   updated_at: string;
 }
 
-// One line of a tax invoice. Amounts include GST.
+// One line of a tax invoice. Amounts include the tax.
 export interface InvoiceLine {
   description: string;
   amount: number;
@@ -543,14 +563,18 @@ export interface Invoice {
   issued_at: string;
   issued_by: string | null;
   business_name: string;
-  business_abn: string;
+  tax_number_label: string;
+  business_tax_number: string | null;
   business_address: string | null;
   customer_name: string;
   customer_email: string;
   lines: InvoiceLine[];
   total: number;
-  gst_rate: number;
-  gst_amount: number;
+  // As they were when the invoice was issued.
+  currency_code: string;
+  tax_name: string;
+  tax_rate: number;
+  tax_amount: number;
   amount_paid: number;
   void_reason: string | null;
   voided_at: string | null;

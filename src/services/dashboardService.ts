@@ -8,6 +8,7 @@ import dayjs from "dayjs";
 import { supabase } from "@/lib/supabaseClient";
 import { isArchivableTable } from "@/services/archiveService";
 import type { Booking, Complaint, VerificationRequest } from "@/types/database";
+import { getTodayRange } from "@/lib/businessTime";
 
 // How many rows the two short lists on the dashboard show.
 const DASHBOARD_LIST_SIZE = 5;
@@ -19,17 +20,6 @@ const TODAY_AT_COUNTER_LIST_SIZE = 8;
 // A booking whose car is out with the customer is "active".
 const WAITING_FOR_PICKUP_STATUSES = ["pending", "confirmed"];
 const CAR_OUT_STATUSES = ["active"];
-
-// Midnight at the start of today and of tomorrow, in the admin's own
-// time zone, as ISO text for the database.
-function getTodayRange(): { startOfToday: string; startOfTomorrow: string } {
-  const startOfToday = dayjs().startOf("day");
-  const startOfTomorrow = startOfToday.add(1, "day");
-  return {
-    startOfToday: startOfToday.toISOString(),
-    startOfTomorrow: startOfTomorrow.toISOString(),
-  };
-}
 
 // Count every row in a table.
 async function countAllRows(tableName: string): Promise<number> {

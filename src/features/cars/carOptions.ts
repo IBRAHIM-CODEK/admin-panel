@@ -82,16 +82,3 @@ export function getInsuranceCoverLabel(cover: string): string {
   }
   return cover;
 }
-
-// Australian states and territories a car can be registered in.
-export const CAR_REGISTRATION_STATE_OPTIONS: SelectOption[] = [
-  { value: "", label: "Not entered" },
-  { value: "ACT", label: "ACT" },
-  { value: "NSW", label: "NSW" },
-  { value: "NT", label: "NT" },
-  { value: "QLD", label: "QLD" },
-  { value: "SA", label: "SA" },
-  { value: "TAS", label: "TAS" },
-  { value: "VIC", label: "VIC" },
-  { value: "WA", label: "WA" },
-];

@@ -155,7 +155,7 @@ function AdminsPage() {
       if (name === "") {
         name = "—";
       }
-      // "Night support lead · Sydney CBD", or what is known of it.
+      // "Night support lead · City centre", or what is known of it.
       const workParts: string[] = [];
       if (admin.job_title !== null) {
         workParts.push(admin.job_title);

@@ -15,7 +15,6 @@ import type {
   CarLatestLocation,
   CarQuery,
   CarStatus,
-  CarRegistrationState,
   CarTransmission,
   Complaint,
 } from "@/types/database";
@@ -73,7 +72,7 @@ export interface CarInput {
   // "" = not entered
   insurance_cover: CarInsuranceCover | "";
   insurance_excess: string;
-  registration_state: CarRegistrationState | "";
+  registration_state: string;
   next_service_due_date: string;
   next_service_due_km: string;
   image_url: string;
@@ -111,7 +110,7 @@ export async function fetchCars(filters: CarFilters): Promise<PagedResult<CarRow
   if (filters.attention === "attention") {
     const warningDay = getExpiryWarningDay();
     // service_due_by_km is worked out by the database (odometer
-    // within 1000 km of the next service).
+    // within 1000 km or miles of the next service).
     query = query.or(
       `registration_expiry.lte.${warningDay},insurance_expiry.lte.${warningDay},next_service_due_date.lte.${getServiceWarningDay()},service_due_by_km.is.true`,
     );
@@ -205,7 +204,7 @@ function toDatabaseRow(input: CarInput) {
     insurance_policy_number: emptyToNull(input.insurance_policy_number),
     insurance_cover: emptyToNull(input.insurance_cover),
     insurance_excess: emptyToNullNumber(input.insurance_excess),
-    registration_state: emptyToNull(input.registration_state),
+    registration_state: emptyToNull(input.registration_state.trim()),
     next_service_due_date: emptyToNull(input.next_service_due_date),
     next_service_due_km: emptyToNullNumber(input.next_service_due_km),
     image_url: emptyToNull(input.image_url),

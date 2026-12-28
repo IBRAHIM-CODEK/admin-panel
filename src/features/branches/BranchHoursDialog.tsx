@@ -130,7 +130,8 @@ export function BranchHoursDialog({
         <DialogHeader>
           <DialogTitle>Opening hours</DialogTitle>
           <DialogDescription>
-            Sydney time. The booking form warns when a pickup or return falls outside these hours.
+            In the business&apos;s time zone. The booking form warns when a pickup or return falls
+            outside these hours.
           </DialogDescription>
         </DialogHeader>
         <Formik

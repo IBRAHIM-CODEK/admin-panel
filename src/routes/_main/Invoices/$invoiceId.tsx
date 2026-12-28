@@ -22,7 +22,6 @@ import {
   DocumentSection,
   PrintableDocument,
 } from "@/components/shared/PrintableDocument";
-import { formatAbn } from "@/features/payments/gst";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime, formatMoney, showValue } from "@/lib/format";
 import { requirePermission } from "@/lib/routeGuards";
@@ -77,9 +76,23 @@ function InvoicePage() {
     balanceAmount = -balanceDue;
   }
 
+  // The invoice keeps the currency and tax it was issued with.
+  const currencyCode = invoice.currency_code;
+  function showMoney(amount: number): string {
+    return formatMoney(amount, currencyCode);
+  }
+
+  // A business that charges no tax gives a plain invoice.
+  let documentName = "Invoice";
+  let includingTax = "";
+  if (invoice.tax_rate > 0) {
+    documentName = "Tax invoice";
+    includingTax = ` (incl. ${invoice.tax_name})`;
+  }
+
   return (
     <PrintableDocument
-      title={`Tax invoice ${invoice.invoice_number}`}
+      title={`${documentName} ${invoice.invoice_number}`}
       description={`Issued ${formatDateTime(invoice.issued_at)}`}
     >
       {invoice.status === "void" && (
@@ -92,7 +105,9 @@ function InvoicePage() {
       <div className="grid gap-6 sm:grid-cols-2 print:grid-cols-2">
         <DocumentSection title="From">
           <DocumentLine label="Business" value={invoice.business_name} />
-          <DocumentLine label="ABN" value={formatAbn(invoice.business_abn)} />
+          {invoice.business_tax_number !== null && (
+            <DocumentLine label={invoice.tax_number_label} value={invoice.business_tax_number} />
+          )}
           <DocumentLine label="Address" value={showValue(invoice.business_address)} />
         </DocumentSection>
         <DocumentSection title="Bill to">
@@ -108,44 +123,45 @@ function InvoicePage() {
           <TableHeader>
             <TableRow>
               <TableHead>Description</TableHead>
-              <TableHead className="text-right">Amount (incl. GST)</TableHead>
+              <TableHead className="text-right">Amount{includingTax}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {invoice.lines.map((line, index) => (
               <TableRow key={index}>
                 <TableCell className="whitespace-normal">{line.description}</TableCell>
-                <TableCell className="text-right">{formatMoney(line.amount)}</TableCell>
+                <TableCell className="text-right">{showMoney(line.amount)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
           <TableFooter>
             <TableRow>
-              <TableCell className="font-semibold">Total (incl. GST)</TableCell>
-              <TableCell className="text-right font-semibold">
-                {formatMoney(invoice.total)}
-              </TableCell>
+              <TableCell className="font-semibold">Total{includingTax}</TableCell>
+              <TableCell className="text-right font-semibold">{showMoney(invoice.total)}</TableCell>
             </TableRow>
-            <TableRow>
-              <TableCell>GST included ({invoice.gst_rate}%)</TableCell>
-              <TableCell className="text-right">{formatMoney(invoice.gst_amount)}</TableCell>
-            </TableRow>
+            {invoice.tax_rate > 0 && (
+              <TableRow>
+                <TableCell>
+                  {invoice.tax_name} included ({invoice.tax_rate}%)
+                </TableCell>
+                <TableCell className="text-right">{showMoney(invoice.tax_amount)}</TableCell>
+              </TableRow>
+            )}
             <TableRow>
               <TableCell>Paid</TableCell>
-              <TableCell className="text-right">{formatMoney(invoice.amount_paid)}</TableCell>
+              <TableCell className="text-right">{showMoney(invoice.amount_paid)}</TableCell>
             </TableRow>
             <TableRow>
               <TableCell className="font-semibold">{balanceLabel}</TableCell>
-              <TableCell className="text-right font-semibold">
-                {formatMoney(balanceAmount)}
-              </TableCell>
+              <TableCell className="text-right font-semibold">{showMoney(balanceAmount)}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>
       </section>
 
       <p className="text-xs text-muted-foreground print:text-gray-600">
-        Prices include GST. Deposits are held as security and are not part of this invoice.
+        {invoice.tax_rate > 0 && `Prices include ${invoice.tax_name}. `}Deposits are held as
+        security and are not part of this invoice.
       </p>
     </PrintableDocument>
   );

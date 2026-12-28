@@ -53,6 +53,7 @@ import { CarStatusMenu } from "@/features/cars/CarStatusMenu";
 import type { BookingRow } from "@/services/bookingsService";
 import type { Branch, Car, CarLatestLocation, CarQuery, Complaint } from "@/types/database";
 import { requirePermission } from "@/lib/routeGuards";
+import { formatDistance } from "@/lib/region";
 
 export const Route = createFileRoute("/_main/Cars/$carId")({
   beforeLoad: () => requirePermission("cars.read"),
@@ -263,7 +264,7 @@ function CarDetailsPage() {
           <DetailItem label="Home branch">{branchName}</DetailItem>
           <DetailItem label="Gearbox">{formatLabel(car.transmission)}</DetailItem>
           <DetailItem label="Fuel">{formatLabel(car.fuel_type)}</DetailItem>
-          <DetailItem label="Odometer">{car.odometer_km.toLocaleString("en-AU")} km</DetailItem>
+          <DetailItem label="Odometer">{formatDistance(car.odometer_km)}</DetailItem>
           <DetailItem label="Photo">{photo}</DetailItem>
         </DetailGrid>
       </InfoCard>
