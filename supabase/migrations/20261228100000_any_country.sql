@@ -834,10 +834,11 @@ begin
     charge_count := charge_count + 1;
   end if;
 
-  -- Fuel or battery missing compared with the handover.
+  -- Fuel or battery missing compared with the handover. (A fee that
+  -- rounds to 0, possible in yen, isn't charged: a charge can't be 0.)
   if handover.id is not null then
     missing_percent := handover.fuel_percent - take_back_car.fuel_percent;
-    if missing_percent > 0 and settings.refuel_fee_per_percent > 0 then
+    if missing_percent > 0 and private.round_money(missing_percent * settings.refuel_fee_per_percent) > 0 then
       insert into public.booking_charges (booking_id, kind, description, amount, is_automatic)
       values (target_booking_id, 'fuel',
         'Fuel / charge returned at ' || take_back_car.fuel_percent || '% (left at '
@@ -851,7 +852,7 @@ begin
   if settings.daily_km_allowance > 0 and booking.odometer_out is not null then
     driven_km := take_back_car.odometer_km - booking.odometer_out;
     free_km := settings.daily_km_allowance * booking.rental_days;
-    if driven_km > free_km and settings.extra_km_fee > 0 then
+    if driven_km > free_km and private.round_money((driven_km - free_km) * settings.extra_km_fee) > 0 then
       insert into public.booking_charges (booking_id, kind, description, amount, is_automatic)
       values (target_booking_id, 'extra_km',
         (driven_km - free_km) || ' ' || settings.distance_unit || ' over the ' || free_km || ' ' || settings.distance_unit || ' allowance',
@@ -861,9 +862,9 @@ begin
   end if;
 
   -- Cleaning.
-  if take_back_car.cleanliness = 'dirty' and settings.cleaning_fee > 0 then
+  if take_back_car.cleanliness = 'dirty' and private.round_money(settings.cleaning_fee) > 0 then
     insert into public.booking_charges (booking_id, kind, description, amount, is_automatic)
-    values (target_booking_id, 'cleaning', 'Car returned dirty', settings.cleaning_fee, true);
+    values (target_booking_id, 'cleaning', 'Car returned dirty', private.round_money(settings.cleaning_fee), true);
     charge_count := charge_count + 1;
   end if;
 
