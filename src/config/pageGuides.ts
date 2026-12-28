@@ -190,7 +190,11 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
   "/_main/Bookings/$bookingId": {
     intro: "One rental from start to finish: confirm, hand over, take back, and settle the money.",
     actions: [
-      { label: "Confirm", result: "The booking is confirmed and the car is held for these dates." },
+      {
+        label: "Confirm",
+        result:
+          "The booking is confirmed and the car is held for these dates. A customer with a website login gets a message.",
+      },
       {
         label: "Hand over car",
         result:
@@ -462,6 +466,9 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
       },
       { label: "Send", result: "Sends it to the people you picked straight away." },
       { label: "Delete", result: "Moves a draft to the Archive." },
+    ],
+    tips: [
+      "Customers with a website login get a message by themselves when staff confirm or cancel their booking. Those are listed here too.",
     ],
   },
 
